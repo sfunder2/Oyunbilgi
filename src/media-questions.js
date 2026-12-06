@@ -15,7 +15,7 @@ const logo=[
  pic(['Bu düşen bloklardan oluşan görsel ipucu hangi bulmaca oyununa gönderme yapıyor?','Tetris','Pong','Frogger','Space Invaders'],'<g stroke="#111b32" stroke-width="3" fill="#a78bfa"><rect x="200" y="80" width="45" height="45"/><rect x="245" y="80" width="45" height="45"/><rect x="290" y="80" width="45" height="45"/><rect x="245" y="125" width="45" height="45"/></g><g stroke="#111b32" stroke-width="3" fill="#38bdf8"><rect x="340" y="160" width="45" height="45"/><rect x="385" y="160" width="45" height="45"/><rect x="340" y="205" width="45" height="45"/><rect x="385" y="205" width="45" height="45"/></g>')
 ];
 const maps=[
- pic(['Bu üç hedefli temsili şema hangi Valorant haritasının ayırt edici özelliğidir?','Haven','Bind','Split','Ascent'],path('M100 75L300 150 500 75M300 150V235')+site(100,75,'A')+site(300,150,'B')+site(500,75,'C')),
+ pic(['Bu üç hedefli temsili şema Valorant'ın çıkış haritalarından hangisinin ayırt edici özelliğidir?','Haven','Bind','Split','Ascent'],path('M100 75L300 150 500 75M300 150V235')+site(100,75,'A')+site(300,150,'B')+site(500,75,'C')),
  pic(['İki hedef bölgesi ve tek yönlü ışınlayıcılarla gösterilen bu temsili şema hangi Valorant haritasına gönderme yapar?','Bind','Haven','Ascent','Breeze'],path('M140 90H460M140 210H460')+site(140,90,'A')+site(460,210,'B')+text(300,160,'⇢')),
  pic(['Üç koridor, iki üs ve ortadaki nehirden oluşan bu temsili şema hangi oyun türünün klasik haritasıdır?','MOBA','Ritim oyunu','Kart oyunu','Platform oyunu'],path('M80 235V55H520V235M80 235H520M80 235L520 55')+'<path d="M80 55L520 235" stroke="#38bdf8" stroke-width="18" opacity=".7"/>'+site(80,235,'1')+site(520,55,'2')),
  pic(['Adalar arasında yarış çizgisi ve kontrol noktaları olan bu şema hangi oyun hedefini temsil eder?','Checkpoint yarışı','Kule savunması','Satranç','Kart destesi kurma'],path('M75 220Q120 30 290 60T525 220')+site(75,220,'1')+site(290,60,'2')+site(525,220,'3')),
@@ -34,7 +34,7 @@ const tones=[
  sound(['Oyun ses tasarımında kullanılan bu özgün kısa dizi kaç ayrı nota içeriyor?','Üç','İki','Dört','Beş'],{kind:'tones',notes:[262,330,392]}),
  sound(['Özgün ses dizisinin yönü nedir?','Yükselen','Alçalan','Sabit','İnişli çıkışlı'],{kind:'tones',notes:[262,294,330,392]}),
  sound(['Özgün ses dizisinin yönü nedir?','Alçalan','Yükselen','Sabit','İnişli çıkışlı'],{kind:'tones',notes:[523,440,392,330]}),
- sound(['Özgün ses dizisi kaç kez aynı notayı çalıyor?','Dört','İki','Üç','Beş'],{kind:'tones',notes:[440,440,440,440]}),
+ sound(['Özgün ses dizisinde aynı nota toplam kaç kez çalıyor?','Dört','İki','Üç','Beş'],{kind:'tones',notes:[440,440,440,440]}),
  sound(['Bu özgün dizide sesler nasıl değişiyor?','İnce ve kalın dönüşümlü','Sürekli yükseliyor','Sürekli alçalıyor','Hiç değişmiyor'],{kind:'tones',notes:[262,523,262,523]}),
  sound(['Özgün ses dizisinin ilk ve son notası nasıldır?','Aynı','Son nota daha kalın','Son nota daha ince','Yalnız bir nota var'],{kind:'tones',notes:[330,440,523,330]})
 ];
