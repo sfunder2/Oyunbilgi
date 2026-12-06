@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Oyunbilgi · Oyun Bilgi Yarışması</title>
-  <link rel="stylesheet" href="style.css?v=ui-1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <link rel="stylesheet" href="style.css?v=ui-2"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -36,6 +36,17 @@
     <!-- Lobi -->
     <section id="view-lobby" class="view hidden">
       <div class="arena-hero"><span>OYUNBİLGİ / ARENA</span><h2>Bilginle yüksel.</h2><p>Takımını kur, ligde ilerle, yeni rekorlar kır.</p></div>
+      <section id="homeStrip" class="home-strip" aria-label="Özet">
+        <div class="home-card home-daily" id="homeDaily"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div>
+        <div class="home-card" id="homeMe"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div>
+        <div class="home-card" id="homeDuel"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div>
+      </section>
+      <div class="quick-actions" id="quickActions">
+        <button data-qa="daily">📅 <span>Günlük sorular</span></button>
+        <button data-qa="quick">⚡ <span>Hızlı eşleşme</span></button>
+        <button data-qa="rival" class="hidden">🎯 <span>Rakip bul</span></button>
+        <button data-qa="team">🛡️ <span>Takımım</span></button>
+      </div>
       <div class="grid"><div class="card"><h2>🏆 Turnuva merkezi</h2><form id="cupForm" class="inline"><input name="name" required maxlength="48" placeholder="Turnuva adı"><select name="size"><option>4</option><option>8</option><option>16</option></select><button>Kur</button></form><div id="cups"></div><p id="cupStatus" role="status"></p></div><div class="card"><h2>Oyuncu merkezi</h2><div id="arenaProfile"></div><h3>Bilgi antrenörü</h3><div id="arenaCoach"></div><h3>Arkadaşlar</h3><div id="arenaFriends"></div><form id="friendForm" class="inline"><input name="username" placeholder="Oyuncu adı" required maxlength="20"><button>İstek gönder</button></form><p id="arenaStatus" role="status"></p><div id="arenaRequests"></div></div>
         <div class="card daily-card" id="dailyCard">
           <div class="row between"><h2>📅 Günün 3 sorusu</h2><span id="dailyStreak" class="pill hidden"></span></div>
@@ -266,6 +277,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
-  <script src="app.js?v=ui-1"></script>
+  <script src="app.js?v=ui-2"></script>
 </body>
 </html>

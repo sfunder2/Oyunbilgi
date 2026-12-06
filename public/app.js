@@ -23,6 +23,59 @@
     window.scrollTo({ top: 0 });
   }
 
+  // ---------- Ana sayfa özeti ----------
+  const home = { me: null, daily: null, team: null, duels: [], doneAt: 0 };
+  const pad = (n) => String(n).padStart(2, '0');
+  function countdownText(ms) {
+    const t = Math.max(0, Math.floor(ms / 1000));
+    return `${pad(Math.floor(t / 3600))}:${pad(Math.floor((t % 3600) / 60))}:${pad(t % 60)}`;
+  }
+  function renderHome() {
+    const d = home.daily;
+    if (d) {
+      const left = Math.max(0, d.resetsInMs - (Date.now() - home.doneAt));
+      const fire = d.streak > 0 ? `<span class="flame" aria-hidden="true">🔥</span> <b>${d.streak}</b> günlük seri` : 'Seri başlatmak için bugün oyna';
+      $('#homeDaily').innerHTML = d.state === 'done'
+        ? `<h3>📅 Bugün tamam ✓</h3><p class="big-num">${d.result.points} <small>puan</small></p><p class="muted">Yeni sorulara <b class="tick">${countdownText(left)}</b></p><p>${fire}</p>`
+        : `<h3>📅 Günün 3 sorusu</h3><p class="big-num">${d.state === 'inProgress' ? 'Yarım kaldı!' : 'Hazır'}</p><p class="muted">Günün bitmesine <b class="tick">${countdownText(left)}</b> · bugün ${d.players} kişi oynadı</p><p>${fire}</p>`;
+    }
+    const m = home.me;
+    if (m) {
+      const s = m.stats;
+      $('#homeMe').innerHTML = `<h3>${m.leagueIcon} ${esc(m.league)}</h3><p class="big-num">${s.elo} <small>ELO</small></p><p class="muted">${s.wins} galibiyet · ${s.matches} maç · %${s.answered ? Math.round((s.correct / s.answered) * 100) : 0} isabet</p>`;
+    }
+    const t = home.team;
+    if (!t) {
+      $('#homeDuel').innerHTML = '<h3>🛡️ Takım</h3><p class="big-num">Takımsız</p><p class="muted">Takım kur ya da açık takımlara katılma isteği gönder.</p>';
+    } else {
+      const open = home.duels.find((x) => x.status === 'pending' || x.status === 'scheduled');
+      const body = !open
+        ? `<p class="muted">Aktif düello yok.${t.isOwner ? ' 🎯 Rakip bul ile hemen başlat.' : ''}</p>`
+        : open.status === 'pending'
+          ? `<p class="muted">${esc(open.a.teamId === t.id ? open.b.name + ' yanıt bekleniyor' : open.a.name + ' düello istiyor')}</p>`
+          : `<p class="muted">${esc(open.a.name)} – ${esc(open.b.name)} · ${dayLabel(open.day)}</p>`;
+      $('#homeDuel').innerHTML = `<h3>🛡️ ${esc(t.name)}</h3><p class="big-num">${t.leagueIcon} ${t.elo} <small>takım ELO</small></p>${body}`;
+    }
+    $('#quickActions [data-qa=rival]').classList.toggle('hidden', !(t && t.isOwner && !home.duels.some((x) => x.status === 'pending' || x.status === 'scheduled')));
+    $('#quickActions [data-qa=daily] span').textContent = d && d.state === 'done' ? 'Sonucum' : d && d.state === 'inProgress' ? 'Devam et' : 'Günlük sorular';
+  }
+  setInterval(() => {
+    if (home.daily && !$('#view-lobby').classList.contains('hidden')) {
+      const left = Math.max(0, home.daily.resetsInMs - (Date.now() - home.doneAt));
+      document.querySelectorAll('#homeDaily .tick').forEach((e) => (e.textContent = countdownText(left)));
+    }
+  }, 1000);
+  $('#quickActions').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-qa]');
+    if (!b) return;
+    sfx.play('click');
+    const go = (id) => document.getElementById(id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    if (b.dataset.qa === 'daily') $('#dailyBtn').click();
+    else if (b.dataset.qa === 'quick') { go('playCard'); $('#quickForm button, #quickForm select')?.focus(); }
+    else if (b.dataset.qa === 'rival') teamAction('/api/teams/find-rival', {});
+    else go('teamCard');
+  });
+
   // ---------- Tema: otomatik → koyu → açık ----------
   const THEMES = ['auto', 'dark', 'light'];
   const themeIcon = { auto: '🌗', dark: '🌙', light: '☀️' };
@@ -84,6 +137,7 @@
       const [st, board] = await Promise.all([api('/api/daily'), api('/api/daily/leaderboard')]);
       state.today = st.day;
       state.daily = st;
+      home.daily = st; home.doneAt = Date.now(); renderHome();
       const btn = $('#dailyBtn');
       $('#dailyStreak').textContent = `🔥 ${st.streak} günlük seri`;
       $('#dailyStreak').classList.toggle('hidden', st.streak < 1);
@@ -192,6 +246,7 @@
     $('#teamInfo').classList.toggle('hidden', !team);
     $('#teamDirCard').classList.toggle('hidden', !!team);
     if (!team) {
+      home.team = null; home.duels = []; renderHome();
       loadDirectory();
       if (requests) renderMyRequests({ requests, invites });
       else refreshMyRequests();
@@ -199,6 +254,7 @@
     }
     renderOwnerBox(team);
     state.team = team;
+    home.team = team; home.duels = duels || []; renderHome();
     $('#teamName').textContent = team.name;
     $('#teamLeague').textContent = `${team.leagueIcon} ${team.league} · ${team.elo}`;
     $('#teamMeta').textContent = `${team.size}/${team.maxSize} kişi · ${team.wins} galibiyet, ${team.losses} mağlubiyet, ${team.draws} beraberlik`;
@@ -488,6 +544,7 @@
     refreshArena();
     try {
       const [me, board, history] = await Promise.all([api('/api/me'), api(boardPeriod === 'teams' ? '/api/teams/leaderboard' : `/api/leaderboard?period=${boardPeriod}`), api('/api/history')]);
+      home.me = me; renderHome();
       const s = me.stats;
       $('#myStats').innerHTML = `
         <div><b>${me.leagueIcon}</b>${esc(me.league)} · ${s.elo}</div>
