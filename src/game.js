@@ -209,6 +209,7 @@ class Room {
       bossHP: this.config.variant==='boss' ? this.bossHP : null,
       ...(this.config.variant==='boss'?{boss:require('./arena-progression').bossState(this.bossHP,this.bossStreak,0)}:{}),
       eliminated: [...this.players.values()].filter(p=>p.eliminated).map(p=>p.username),
+      ...(this.royale?{royaleScores:this.scores()}:{}),
       durationMs: this.current.endsAt - startedAt,
       remainingMs: Math.max(0, this.current.endsAt - Date.now()),
       answered: [...this.current.answers.keys()],
