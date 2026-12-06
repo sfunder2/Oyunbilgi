@@ -1,10 +1,10 @@
 # Oyunbilgi
 
-Kayıtlı kullanıcıların tek başına ya da takım halinde (1vs1'den 5vs5'e kadar) yarıştığı gerçek zamanlı bilgi yarışması.
+Kayıtlı kullanıcıların tek başına ya da takım halinde (1vs1'den 5vs5'e kadar) yarıştığı gerçek zamanlı **oyun bilgi yarışması**. Tüm sorular video oyunları hakkındadır.
 
 ## Nasıl çalışır?
 
-- **Maç yapısı:** 5 tur, her turda 3 soru. Her tur farklı bir kategoriden gelir (Genel Kültür, Tarih, Coğrafya, Bilim, Spor, Sanat ve Edebiyat).
+- **Maç yapısı:** 5 tur, her turda 3 soru. Her tur farklı bir kategoriden gelir (Retro ve Klasikler, Konsollar ve Donanım, Karakterler ve Seriler, PC Oyunları, Espor ve Rekabet, Oyun Dünyası ve Tarih).
 - **Süre:** Her soru için 15 saniye. Herkes cevap verirse soru erken kapanır.
 - **Puanlama:** Doğru cevap 100 puan, hızlı cevaba 50 puana kadar bonus (süre azaldıkça bonus azalır). Yanlış ya da cevapsız: 0.
 - **Takım puanı:** Takım üyelerinin puan ortalamasıdır. Böylece bir takım eksik kalsa bile maç adil olur.
