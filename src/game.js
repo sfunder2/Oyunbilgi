@@ -61,6 +61,7 @@ class Room {
     this.emit = emit;
     this.onFinish = onFinish || (() => {});
     this.config = { ...DEFAULTS, ...config };
+    if(this.royale)this.config.variant='royale';
     this.rand = rand || Math.random;
     this.status = 'lobby'; // lobby | playing | finished
     this.players = new Map(); // username -> { username, team, points, correct, connected }
@@ -146,11 +147,11 @@ class Room {
     }
     this.status = 'playing';
     for (const p of this.players.values()) p.jokers = this.royale || this.config.variant==='boss' ? {fifty:false,time:false,skip:false} : freshJokers();
-    this.rounds = buildRounds(this.config.rounds, this.config.questionsPerRound, this.rand, this.config.variant);
+    this.rounds = this.config.topic ? require('./radar-topics').rounds(require('./questions').BANK,this.config.topic,shuffle,require('./questions').makeQuestion,this.rand) : buildRounds(this.config.rounds, this.config.questionsPerRound, this.rand, this.config.variant);
     if (!this.rounds.length) { this.status='lobby'; throw Error('Yeterli soru bulunamadı.'); }
     this.roundIndex = 0;
     this.questionIndex = 0;
-    this.emit('game:start', { rounds: this.config.rounds, questionsPerRound: this.config.questionsPerRound });
+    this.emit('game:start', { rounds: this.rounds.length, questionsPerRound: this.rounds[0].questions.length, variant:this.config.variant||'classic' });
     this.askQuestion();
   }
 
@@ -171,7 +172,7 @@ class Room {
       round: this.roundIndex + 1,
       roundCount: this.rounds.length,
       question: this.questionIndex + 1,
-      perRound: this.config.questionsPerRound,
+      perRound: this.rounds[this.roundIndex].questions.length,
       category: q.category,
       text: q.text,
       options: q.options,
@@ -295,7 +296,7 @@ class Room {
     this.status = 'finished';
     const scores = this.scores();
     let winner = null;
-    if(this.royale){const alive=scores.filter(t=>!t.members[0].eliminated);const ranked=(alive.length?alive:scores).slice().sort((a,b)=>b.score-a.score||b.members[0].correct-a.members[0].correct);winner=ranked.length>1&&ranked[0].score===ranked[1].score&&ranked[0].members[0].correct===ranked[1].members[0].correct?'draw':ranked[0]?.id||'draw';}
+    if(this.royale){const alive=scores.filter(t=>!t.members[0].eliminated);const ranked=alive.slice().sort((a,b)=>b.members[0].lives-a.members[0].lives||b.score-a.score||b.members[0].correct-a.members[0].correct);winner=!ranked.length||ranked.length>1&&ranked[0].members[0].lives===ranked[1].members[0].lives&&ranked[0].score===ranked[1].score&&ranked[0].members[0].correct===ranked[1].members[0].correct?'draw':ranked[0].id;}
     else if (!this.solo) {
       const [a, b] = scores;
       const x=this.config.variant==='conquest'?a.territories:a.score,y=this.config.variant==='conquest'?b.territories:b.score;
@@ -306,6 +307,7 @@ class Room {
       code: this.code,
       mode: this.mode,
       variant:this.config.variant||'classic',
+      ...(this.config.topic?{topic:this.config.topic}:{}),
       finishedAt: new Date().toISOString(),
       winner,
       ...(this.config.variant==='boss'?{bossDefeated:this.bossHP===0,bossHP:this.bossHP}:{}),
@@ -330,6 +332,7 @@ class Room {
       mode: this.mode,
       modeLabel: modeLabel(this.mode),
       variant: this.config.variant || 'classic',
+      topic:this.config.topic||null,
       host: this.host,
       status: this.status,
       teamSize: this.teamSize,
