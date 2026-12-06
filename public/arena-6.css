@@ -366,3 +366,47 @@ html[data-graphics=low] .boss-world[data-phase="3"] .boss-creature { filter: non
   .royale-world .royale-player { flex-basis: 102px; }
   .royale-world .royale-avatar { width: 48px; height: 48px; }
 }
+
+.empire-viewport, .mastery-scroll {
+  overscroll-behavior: contain auto;
+  max-height: min(74vh, 720px);
+  cursor: grab;
+  user-select: none;
+}
+
+.empire-viewport:active, .mastery-scroll:active { cursor: grabbing; }
+.empire-svg, .mastery-svg { max-width: none; }
+.empire-svg { --world-map-min: 540px; }
+.mastery-svg { --world-map-min: 620px; }
+
+.mastery-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #111c2e;
+  padding: 12px 16px;
+}
+
+.mastery-tools select {
+  min-height: 44px;
+  background: #213049;
+  color: #fff3d9;
+  border-color: #786b50;
+}
+
+.mastery-tools .empire-zoom { margin-left: auto; }
+#skillTree .mastery-svg {
+  background: linear-gradient(#090e2033, #090e2033),
+    url('/arena-6/mastery.webp') center / cover no-repeat, #090e20;
+}
+.mastery-node:focus-visible circle { stroke-width: 5; }
+
+@media (max-width: 600px) {
+  .mastery-tools { padding-inline: 10px; }
+
+  .mastery-tools .empire-zoom {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}
