@@ -1,0 +1,4 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const read=n=>fs.readFileSync(path.join(__dirname,'../public',n),'utf8');
+test('cinematic launcher retains every mode and references existing art',()=>{const html=read('index.html'),sprite=read('arena-mode-art.svg');for(const mode of ['classic','sprint','marathon','conquest','royale','boss','media']){assert.ok(html.includes('data-variant="'+mode+'"'));assert.ok(sprite.includes('id="'+mode+'"'));}assert.equal([...html.matchAll(/data-feature-mode="/g)].length,3);assert.ok(read('arena-cinematic.svg').includes('<svg'));assert.match(read('arena-cinematic.css'),/prefers-reduced-motion/);assert.doesNotThrow(()=>new vm.Script(read('app.js')));});
