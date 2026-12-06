@@ -34,6 +34,33 @@
     <!-- Lobi -->
     <section id="view-lobby" class="view hidden">
       <div class="grid">
+        <div class="card daily-card" id="dailyCard">
+          <div class="row between"><h2>📅 Günün 3 sorusu</h2><span id="dailyStreak" class="pill hidden"></span></div>
+          <p class="muted" id="dailyText"></p>
+          <button id="dailyBtn" class="big"></button>
+          <h3>Bugünün tablosu</h3>
+          <ol id="dailyBoard" class="list ranked"></ol>
+        </div>
+        <div class="card" id="teamCard">
+          <h2>🛡️ Takımım</h2>
+          <div id="teamNone">
+            <p class="muted">Takım kur ya da bir arkadaşının takım koduyla katıl. Takımlar 1-5 kişilik olur ve günün 3 sorusunda başka takımlarla düello yapar.</p>
+            <form id="teamCreateForm" class="inline"><input name="name" placeholder="Takım adı" maxlength="20" required><button type="submit">Kur</button></form>
+            <form id="teamJoinForm" class="inline"><input name="code" placeholder="Takım kodu" maxlength="6" required><button type="submit">Katıl</button></form>
+          </div>
+          <div id="teamInfo" class="hidden">
+            <div class="row between"><h3 id="teamName" class="no-margin"></h3><span id="teamLeague" class="pill"></span></div>
+            <p class="muted" id="teamMeta"></p>
+            <div class="invite row"><input id="teamCode" readonly aria-label="Takım kodu"><button id="copyTeamCode" class="ghost small">Kodu kopyala</button></div>
+            <h3>Üyeler (bugün)</h3>
+            <ul id="teamMembers" class="list"></ul>
+            <form id="duelForm" class="inline hidden"><input name="opponentCode" placeholder="Rakip takım kodu" maxlength="6" required><button type="submit">Düello iste</button></form>
+            <h3>Düellolar</h3>
+            <ul id="duelList" class="list"></ul>
+            <button id="teamLeaveBtn" class="ghost small">Takımdan ayrıl</button>
+          </div>
+          <p class="error" id="teamError"></p>
+        </div>
         <div class="card">
           <h2>Yeni oyun</h2>
           <p class="muted">Her maç 5 tur, her turda 3 soru. Doğru cevap 100 puan, hızlı cevaba 50 puana kadar bonus. Takım puanı, üyelerin ortalamasıdır.</p>
@@ -74,6 +101,7 @@
             <button class="tab active" data-period="elo">Lig</button>
             <button class="tab" data-period="weekly">Bu hafta</button>
             <button class="tab" data-period="all">Tüm zamanlar</button>
+            <button class="tab" data-period="teams">Takımlar</button>
           </div>
           <div class="table-wrap">
             <table class="table">
@@ -89,6 +117,29 @@
           <ul id="history" class="list"></ul>
         </div>
       </div>
+    </section>
+
+    <!-- Günün 3 sorusu -->
+    <section id="view-daily" class="view hidden">
+      <div class="card question-card daily-q">
+        <div class="row between">
+          <span class="pill" id="dCategory"></span>
+          <span class="muted" id="dProgress"></span>
+        </div>
+        <div class="timer"><div id="dTimerBar"></div></div>
+        <h2 id="dText"></h2>
+        <div id="dOptions" class="options"></div>
+        <p id="dFeedback" class="feedback"></p>
+      </div>
+    </section>
+
+    <section id="view-dailyresult" class="view hidden card narrow center">
+      <h2>📅 Günün 3 sorusu tamamlandı</h2>
+      <p id="drSquares" class="squares"></p>
+      <p id="drPoints" class="big-number"></p>
+      <p id="drMeta" class="muted"></p>
+      <button id="drShare" class="ghost">Sonucu kopyala</button>
+      <button id="drBack" class="big">Lobiye dön</button>
     </section>
 
     <!-- Bekleme odası -->

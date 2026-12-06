@@ -14,6 +14,8 @@ Kayıtlı kullanıcıların tek başına ya da takım halinde (1vs1'den 5vs5'e k
 - **Joker hakları:** Her oyuncu her jokeri maç başına bir kez kullanır: 50:50 (iki yanlış şıkkı eler), +5 sn (soruya herkes için 5 saniye ekler), Pas (cevapsız 50 puan garanti).
 - **Sohbet ve emoji:** Bekleme odasında ve oyun sırasında oda sohbeti, emoji tepkileri. Odaya davet linki (`/?oda=KOD`) ile girilir.
 - **Ses ve mobil:** Ses efektleri tarayıcıda üretilir (dosya yok), sağ üstten kapatılabilir. Arayüz telefonda kullanılabilir.
+- **Günün 3 sorusu:** Her gün herkese aynı 3 soru (Türkiye saatine göre gece yarısı yenilenir), günde yalnızca 1 hak. Soru başına 15 saniye, puanlama canlı oyunla aynı (doğru 100 + hız bonusu en fazla 50). Bugünün ve haftanın tablosu, günlük seri (🔥) ve paylaşılabilir sonuç (🟩🟥🟩) var. Süre dolarsa soru cevapsız (0 puan) sayılır; yarım bırakılan oturum devam eder ve süre işlemeye devam eder.
+- **Takımlar ve düello:** Takım kur ya da takım koduyla katıl (1-5 kişi, bir kişi tek takımda). Kaptan, aynı büyüklükteki başka bir takıma düello isteyebilir (1vs1'den 5vs5'e). Rakip kaptan kabul edince kadrolar kilitlenir ve her üye günün 3 sorusunu kendi zamanında oynar. Takım puanı üyelerin ortalamasıdır (oynamayan üye 0 sayılır). Herkes oynayınca ya da gün bitince düello sonuçlanır; takımların ELO'su değişir ve "Takımlar" tablosuna yansır. Düello bugün kimse oynamadıysa bugüne, oynayan varsa adil olsun diye yarına planlanır. Planlı düello varken takımdan ayrılınamaz.
 - **Liderlik tablosu:** Lig (ELO), bu haftanın puanı ve tüm zamanların puanı sekmeleri. Lobide son maçların da listelenir.
 - Oyun sırasında sayfa yenilenirse oyuncu kaldığı yerden devam eder.
 
@@ -49,6 +51,10 @@ server.js            Giriş noktası
 src/app.js           HTTP API (kayıt, giriş, liderlik tablosu) ve Socket.IO olayları
 src/game.js          Oda, takım ve maç akışı
 src/scoring.js       Puanlama kuralları
+src/daily.js         Günün 3 sorusu (oturumlar, seri, günlük/haftalık tablo)
+src/teams.js         Kalıcı takımlar ve günlük takım düellosu
+src/ranking.js       ELO, ligler, haftalık anahtar
+src/routes.js        Günlük soru ve takım HTTP uçları
 src/questions.js     Soru bankası ve tur oluşturma
 src/store.js         JSON dosyası tabanlı veri deposu
 public/              Arayüz (HTML, CSS, JS)

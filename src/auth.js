@@ -7,7 +7,7 @@ const USERNAME_RE = /^[\p{L}\p{N}_.-]{3,20}$/u;
 
 class AuthError extends Error {}
 
-function createAuth(store) {
+function createAuth(store, now = Date.now) {
   const key = (name) => name.toLocaleLowerCase('tr');
 
   function issueToken(username) {
@@ -29,7 +29,7 @@ function createAuth(store) {
       username,
       passwordHash: bcrypt.hashSync(password, 10),
       createdAt: new Date().toISOString(),
-      stats: { matches: 0, wins: 0, points: 0, correct: 0, answered: 0, elo: 1000, weeklyPoints: 0, weekKey: weekKey() },
+      stats: { matches: 0, wins: 0, points: 0, correct: 0, answered: 0, elo: 1000, weeklyPoints: 0, weekKey: weekKey(new Date(now())) },
     };
     return { username, token: issueToken(username) };
   }
@@ -45,7 +45,7 @@ function createAuth(store) {
   function userFromToken(token) {
     const name = token && store.data.tokens[token];
     const user = name ? store.data.users[key(name)] : null;
-    return user ? normalizeUser(user) : null;
+    return user ? normalizeUser(user, new Date(now())) : null;
   }
 
   function logout(token) {
@@ -57,7 +57,7 @@ function createAuth(store) {
 
   function getUser(username) {
     const user = store.data.users[key(username)];
-    return user ? normalizeUser(user) : null;
+    return user ? normalizeUser(user, new Date(now())) : null;
   }
 
   return { register, login, logout, userFromToken, getUser };
