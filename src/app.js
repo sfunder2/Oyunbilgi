@@ -34,7 +34,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.disable('x-powered-by');
   app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'});next();});
   app.use(express.json({limit:'16kb'}));
-  app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store').json({release:'arena-main-v2',commit:process.env.RENDER_GIT_COMMIT||null});});
+  app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store').json({release:'arena-3.0',commit:process.env.RENDER_GIT_COMMIT||null});});
   const daily = createDaily({ store, auth, now });
   const teams = createTeams({ store, daily, auth, now });
   mountRoutes(app, { auth, daily, teams, store });
@@ -124,6 +124,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.get('/api/arena',arenaRoute(u=>{const p=platform.profile(u);return {profile:p,coaching:platform.recommend(p),requests:(store.data.friendRequests||[]).filter(r=>r.to===u.username)};}));
   app.post('/api/arena/friends',arenaRoute((u,req)=>{const other=auth.getUser(String(req.body.username||''));if(!other)throw Error('Oyuncu bulunamadı.');if(platform.profile(u).friends.includes(other.username))throw Error('Zaten arkadaşsınız.');platform.friendRequest(store,u.username,other.username);return {ok:true};}));
   app.post('/api/arena/accept',arenaRoute((u,req)=>{platform.acceptFriend(store,u,req.body.id,auth.getUser);return {ok:true};}));
+  app.get('/api/season',arenaRoute(u=>require('./season').snapshot(store,u.username,now())));
   app.get('/api/tournaments',arenaRoute(()=>tournaments.list(store).slice(-100)));
   app.post('/api/tournaments',arenaRoute((u,req)=>tournaments.create(store,u.username,req.body.name,Number(req.body.size))));
   app.post('/api/tournaments/join',arenaRoute((u,req)=>tournaments.join(store,req.body.id,u.username)));
@@ -131,7 +132,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   function recordMatch(summary) {
     // ELO yalnızca iki takımlı maçlarda değişir (tek başına mod antrenmandır).
     let delta = null;
-    if (summary.teams.length === 2) {
+    if (summary.mode !== 'royale' && summary.teams.length === 2) {
       const [ta, tb] = summary.teams;
       const rating = (t) => t.members.map((m) => (auth.getUser(m.username) || { stats: { elo: 1000 } }).stats.elo);
       const scoreA = summary.winner === 'draw' ? 0.5 : summary.winner === ta.id ? 1 : 0;
@@ -147,7 +148,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
         u.stats.points += m.points;
         u.stats.weeklyPoints += m.points;
         u.stats.correct += m.correct;
-        u.stats.answered += summary.totalQuestions;
+        u.stats.answered += summary.mode==='royale' ? Object.values(m.categories||{}).reduce((n,c)=>n+c.total,0) : summary.totalQuestions;
         if (won) u.stats.wins += 1;
         if (summary.winner !== null) {
           u.stats.winStreak = won ? (u.stats.winStreak || 0) + 1 : 0;
@@ -163,6 +164,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       }
     }
     platform.recordProgress(summary,auth.getUser);
+    require('./season').record(store,summary,now());
     store.data.matches.push(summary);
     if (store.data.matches.length > 500) store.data.matches.splice(0, store.data.matches.length - 500);
     store.save();
@@ -260,6 +262,9 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
 
     on('room:create', ({ mode, variant='classic' }) => {
       if (!parseMode(mode)) throw new Error('Geçersiz oyun modu.');
+      if(mode==='royale')variant='royale';
+      else if(variant==='royale')throw Error('Battle Royale için bireysel arena oluştur.');
+      if(variant==='boss' && mode!=='solo')throw Error('Boss Rush tek oyunculu başlar.');
       leaveCurrent();
       const code = newCode();
       const room = new Room({
@@ -380,7 +385,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       if (!room) throw new Error('Bir odada değilsin.');
       const result = room.answer(username, choice,questionId);
       if (!result) throw new Error('Cevap alınamadı.');
-      return result;
+      return { accepted:true };
     });
 
     socket.on('disconnect', () => {
