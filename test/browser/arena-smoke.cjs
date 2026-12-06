@@ -20,11 +20,11 @@ function watch(page) {
   });
 }
 
-async function capture(page, name, selector) {
+async function capture(page, name, selector, animations = 'disabled') {
   if (!screenshots) return;
   if (!selector) await page.evaluate(() => window.scrollTo(0, 0));
   const target = selector ? page.locator(selector) : page;
-  await target.screenshot({ path: path.join(screenshots, name + '.png'), animations: 'disabled' });
+  await target.screenshot({ path: path.join(screenshots, name + '.png'), animations });
 }
 
 async function register(page, name) {
@@ -92,11 +92,28 @@ async function openProfile(page) {
   await page.locator('.portrait-choice').last().waitFor();
 }
 
+async function answerQuestion(page, room, correct, input = 'click') {
+  const { answer, options } = room.current.q;
+  const choice = correct ? answer : (answer + 1) % options.length;
+  await page.locator('#options [data-choice="' + choice + '"]')[input]();
+}
+
+async function captureCombat(page, name) {
+  if (!screenshots) return;
+  await page.locator('.boss-world').evaluate(world => {
+    for (const animation of world.getAnimations({ subtree: true })) {
+      animation.pause();
+      animation.currentTime = 620;
+    }
+  });
+  await capture(page, name, '#bossWorld', 'allow');
+}
+
 async function run() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'oyunbilgi-browser-'));
   const { server, io, rooms } = createApp({
     dataFile: path.join(dir, 'test.json'),
-    gameConfig: { introMs: 0, questionMs: 45000 },
+    gameConfig: { introMs: 2300, questionMs: 45000, rounds: 1, questionsPerRound: 2, revealMs: 1500 },
   });
   let browser;
   try {
@@ -179,16 +196,37 @@ async function run() {
     assert.equal(await mobileGraph.evaluate(element => element.clientWidth <= element.parentElement.clientWidth), true);
     await mobile.locator('#bottomNav [data-goto=lobbyTop]').tap();
     await playMode(mobile, 'boss', true);
-    const boss = mobile.locator('#bossWorld img');
+    const boss = mobile.locator('#bossWorld .boss-creature');
     await boss.waitFor();
+    assert.equal(await mobile.locator('#chatPanel').evaluate(panel => getComputedStyle(panel).position), 'relative');
     await boss.evaluate(element => element.decode());
     assert.match(await boss.evaluate(element => element.currentSrc), /boss-small/);
     assert.match(await mobile.locator('.boss-hp').textContent(), /900/);
     assert.match(await mobile.locator('.boss-stage').evaluate(element => getComputedStyle(element, '::before').backgroundImage), /boss-cavern-small/);
     assert.equal(await mobile.locator('.boss-stage').evaluate(element => getComputedStyle(element, '::before').animationName), 'none');
     await capture(mobile, 'boss-mobil', '#bossWorld');
-    await mobile.locator('#options button').first().tap();
-    await mobile.waitForFunction(() => document.querySelector('.boss-damage').textContent.length > 0);
+    const bossRoom = [...rooms.values()].find(room => room.config.variant === 'boss');
+    await mobile.emulateMedia({ reducedMotion: 'no-preference' });
+    await answerQuestion(mobile, bossRoom, false, 'tap');
+    const counter = mobile.locator('#bossWorld[data-exchange=counter]');
+    await counter.waitFor();
+    assert.equal(await mobile.locator('.boss-actor').evaluate(element => getComputedStyle(element).animationName), 'guardian-lunge');
+    assert.match(await counter.locator('.boss-damage').textContent(), /karşı saldırdı/);
+    assert.match(await counter.locator('.boss-hp').textContent(), /^900/);
+    await captureCombat(mobile, 'boss-karsi-saldiri');
+    await mobile.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await mobile.locator('.boss-actor').evaluate(element => getComputedStyle(element).animationName), 'none');
+    assert.equal(await counter.locator('.boss-comic-word').evaluate(element => getComputedStyle(element).animationName), 'none');
+    await mobile.locator('#qProgress').filter({ hasText: 'Soru 2/2' }).waitFor();
+    assert.equal(await mobile.locator('#bossWorld').getAttribute('data-exchange'), null);
+    await mobile.emulateMedia({ reducedMotion: 'no-preference' });
+    await answerQuestion(mobile, bossRoom, true, 'tap');
+    const strike = mobile.locator('#bossWorld[data-exchange=strike]');
+    await strike.waitFor();
+    assert.equal(await mobile.locator('.boss-actor').evaluate(element => getComputedStyle(element).animationName), 'guardian-recoil');
+    assert.match(await strike.locator('.boss-damage').textContent(), /hasar verdin/);
+    assert.ok(bossRoom.bossHP < 900);
+    await captureCombat(mobile, 'boss-oyuncu-saldirisi');
 
     await desktop.locator('#sideNav [data-goto=lobbyTop]').click();
     await playMode(desktop, 'conquest');
@@ -240,8 +278,60 @@ async function run() {
     await desktop.locator('#royaleWorld').waitFor();
     assert.match(await desktop.locator('#royaleWorld .royale-count').textContent(), /2 \/ 2/);
     assert.equal(await desktop.locator('#royaleWorld .royale-player').count(), 2);
+    const royaleRoom = rooms.get(code);
+    for (let number = 1; number <= 2; number++) {
+      await desktop.locator('#qProgress').filter({ hasText: 'Soru ' + number + '/2' }).waitFor();
+      await mobile.locator('#qProgress').filter({ hasText: 'Soru ' + number + '/2' }).waitFor();
+      await answerQuestion(desktop, royaleRoom, true);
+      await answerQuestion(mobile, royaleRoom, false, 'tap');
+    }
+    await desktop.locator('#view-result').waitFor();
+    await mobile.locator('#view-result').waitFor();
+    assert.equal(await desktop.locator('#winnerBanner').getAttribute('data-outcome'), 'win');
+    assert.equal(await mobile.locator('#winnerBanner').getAttribute('data-outcome'), 'loss');
+    assert.equal(await desktop.locator('#resultCorrect').textContent(), '2/2');
+    assert.equal(await mobile.locator('#resultCorrect').textContent(), '0/2');
+    assert.equal(await desktop.locator('#mvpCard b').textContent(), 'desktop');
+    await assertFits(mobile);
+    await capture(desktop, 'zafer-desktop', '#view-result');
+    await capture(mobile, 'sonuc-mobil', '#view-result');
+
+    await desktop.locator('#rematchBtn').click();
+    await desktop.locator('#view-room').waitFor();
+    assert.notEqual(await desktop.locator('#roomCode').textContent(), code);
+    await desktop.locator('#leaveBtn').click();
+    await desktop.locator('#sideNav [data-goto=modesSection]').click();
+    await desktop.locator('#modeCards [data-variant=classic]').click();
+    await desktop.locator('.mode[data-mode="2"]').click();
+    await desktop.locator('#view-room').waitFor();
+    const teamCode = await desktop.locator('#roomCode').textContent();
+    await desktop.locator('#copyInvite').click();
+    await desktop.locator('#roomCopyStatus').waitFor();
+    assert.match(await desktop.locator('#roomCopyStatus').textContent(), /Davet (linki kopyalandı|bağlantısı seçildi)/);
+    const switchTeam = desktop.locator('#teams button[data-team=B]');
+    await switchTeam.focus();
+    await desktop.keyboard.press('Enter');
+    await desktop.locator('#teams [data-side=B] .match-player.is-local').waitFor();
+    assert.equal(await desktop.evaluate(() => document.activeElement.textContent), 'Mavi Takım');
+    await mobile.goto(origin + '/?oda=' + teamCode);
+    await mobile.locator('#teams [data-side=A] .match-player.is-local').waitFor();
+    assert.equal(await desktop.locator('#roomPopulation').textContent(), '2 / 4 oyuncu');
+    await mobile.setViewportSize({ width: 320, height: 720 });
+    await assertFits(mobile);
+    const mobileRoom = mobile.locator('#view-room .room-head');
+    assert.ok(await mobileRoom.evaluate(header => {
+      const right = header.getBoundingClientRect().right;
+      return [...header.querySelectorAll('button, code')].every(control => control.getBoundingClientRect().right <= right);
+    }));
+    await capture(desktop, 'bekleme-odasi-desktop', '#view-room');
+    await capture(mobile, 'bekleme-odasi-mobil', '#view-room');
+    await desktop.locator('#startBtn').click();
+    await desktop.locator('#view-intro').waitFor();
+    assert.deepEqual(await desktop.locator('.intro-players h3').allTextContents(), ['Kırmızı Takım', 'Mavi Takım']);
+    await capture(desktop, 'karsilasma', '#view-intro', 'allow');
+    await desktop.locator('#view-game').waitFor();
     assert.deepEqual(errors, []);
-    console.log('Chromium: seven game modes, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion and Battle Royale reconnect passed.');
+    console.log('Chromium: seven game modes, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results and both Boss Rush attacks passed.');
   } finally {
     if (browser) await browser.close();
     for (const room of rooms.values()) room.stop();
