@@ -19,7 +19,39 @@
   function show(view) {
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== `view-${view}`));
     $('#chatPanel').classList.toggle('hidden', !['room', 'game', 'break'].includes(view));
+    $('#bottomNav').classList.toggle('hidden', view !== 'lobby');
+    window.scrollTo({ top: 0 });
   }
+
+  // ---------- Tema: otomatik → koyu → açık ----------
+  const THEMES = ['auto', 'dark', 'light'];
+  const themeIcon = { auto: '🌗', dark: '🌙', light: '☀️' };
+  function applyTheme(t) {
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const light = t === 'light' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: light)').matches);
+    if (meta) meta.content = light ? '#f3f5ff' : '#0f1226';
+    $('#themeBtn').textContent = themeIcon[t];
+    $('#themeBtn').title = `Tema: ${{ auto: 'otomatik', dark: 'koyu', light: 'açık' }[t]}`;
+  }
+  let theme = localStorage.getItem('oyunbilgi.theme');
+  if (!THEMES.includes(theme)) theme = 'auto';
+  applyTheme(theme);
+  $('#themeBtn').addEventListener('click', () => {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    localStorage.setItem('oyunbilgi.theme', theme);
+    applyTheme(theme);
+  });
+
+  // ---------- Mobil alt gezinme ----------
+  $('#bottomNav').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-goto]');
+    if (!b) return;
+    const el = document.getElementById(b.dataset.goto);
+    if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    $('#bottomNav').querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+  });
 
   async function api(path, body) {
     const res = await fetch(path, {

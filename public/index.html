@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Oyunbilgi · Oyun Bilgi Yarışması</title>
-  <link rel="stylesheet" href="style.css?v=arena-main-v2"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <link rel="stylesheet" href="style.css?v=ui-1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
   <header class="topbar">
     <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA V2</small></h1>
     <div id="userbox" class="hidden">
+      <button id="themeBtn" class="ghost small" aria-label="Temayı değiştir (otomatik, koyu, açık)" title="Tema">🌗</button>
       <button id="muteBtn" class="ghost small" aria-label="Sesi aç/kapat">🔊</button>
       <span id="whoami"></span>
       <button id="logoutBtn" class="ghost small">Çıkış</button>
@@ -40,7 +42,7 @@
           <p class="muted" id="dailyText"></p>
           <button id="dailyBtn" class="big"></button>
           <h3>Bugünün tablosu</h3>
-          <ol id="dailyBoard" class="list ranked"></ol>
+          <ol id="dailyBoard" class="list ranked"><li class="skeleton sk-line"></li><li class="skeleton sk-line"></li><li class="skeleton sk-line"></li></ol>
         </div>
         <div class="card" id="teamCard">
           <h2>🛡️ Takımım</h2>
@@ -95,7 +97,7 @@
           <form id="teamSearchForm" class="inline search"><input name="q" placeholder="Takım adı ara" maxlength="20"><button type="submit">Ara</button></form>
           <ul id="teamDir" class="list"></ul>
         </div>
-        <div class="card">
+        <div class="card" id="playCard">
           <h2>⚡ Arena · Yeni oyun</h2><label>Yarışma biçimi <select id="variant"><option value="classic">Klasik</option><option value="sprint">Sprint</option><option value="marathon">Maraton</option><option value="conquest">Bilgi İmparatorluğu</option></select></label>
           <p class="muted">Klasik maç 5 tur, her turda 3 soru. Doğru cevap 100 puan, hızlı cevaba 50 puana kadar bonus. Takım puanı, üyelerin ortalamasıdır.</p>
           <div class="modes">
@@ -133,7 +135,7 @@
           <h2>🔔 Bildirimler</h2>
           <ul id="notifList" class="list"></ul>
         </div>
-        <div class="card">
+        <div class="card" id="boardCard">
           <h2>Liderlik tablosu</h2>
           <div class="tabs small" id="boardTabs">
             <button class="tab active" data-period="elo">Lig</button>
@@ -144,7 +146,7 @@
           <div class="table-wrap">
             <table class="table">
               <thead id="boardHead"></thead>
-              <tbody id="leaderboard"></tbody>
+              <tbody id="leaderboard"><tr><td colspan="5"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></td></tr></tbody>
             </table>
           </div>
           <div id="teamCompare" class="team-compare"></div>
@@ -240,6 +242,12 @@
   </main>
 
   <!-- Oda sohbeti: bekleme odasında ve oyun sırasında görünür -->
+  <nav id="bottomNav" class="bottomnav hidden" aria-label="Hızlı gezinme">
+    <button data-goto="dailyCard"><span>📅</span>Günlük</button>
+    <button data-goto="playCard"><span>⚡</span>Oyna</button>
+    <button data-goto="teamCard"><span>🛡️</span>Takım</button>
+    <button data-goto="boardCard"><span>🏆</span>Sıralama</button>
+  </nav>
   <aside id="chatPanel" class="chat hidden">
     <button id="chatToggle" class="chat-head" aria-expanded="true">💬 Sohbet <span id="chatBadge" class="badge hidden"></span></button>
     <div id="chatBody">
@@ -257,7 +265,7 @@
   <div id="floaters" class="floaters" aria-hidden="true"></div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="sfx.js"></script>
-  <script src="app.js?v=arena-main-v2"></script>
+  <script src="sfx.js?v=ui-1"></script>
+  <script src="app.js?v=ui-1"></script>
 </body>
 </html>
