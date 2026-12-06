@@ -9,6 +9,7 @@ Kayıtlı kullanıcıların tek başına ya da takım halinde (1vs1'den 5vs5'e k
 - **Puanlama:** Doğru cevap 100 puan, hızlı cevaba 50 puana kadar bonus (süre azaldıkça bonus azalır). Yanlış ya da cevapsız: 0.
 - **Takım puanı:** Takım üyelerinin puan ortalamasıdır. Böylece bir takım eksik kalsa bile maç adil olur.
 - **Modlar:** Tek Başına (antrenman), 1vs1, 2vs2, 3vs3, 4vs4, 5vs5. Oda sahibi her takımda en az bir oyuncu varken oyunu başlatabilir.
+- **Rastgele eşleşme:** Lobide mod seçip "Rastgele oda bul"a basan oyuncu, aynı moddaki bekleyen bir odaya yerleştirilir; yoksa yeni oda açılıp rakip beklenir. Takımlar dengeli dolar (1. oyuncu Kırmızı, 2. Mavi, 3. Kırmızı...) ve oda dolunca oyun 3 saniye sonra kendiliğinden başlar. Arkadaşlarla hazır oda kurmak (oda kodu ile katılma) de aynen duruyor; rastgele eşleşme yalnızca hızlı eşleşme odalarına yerleştirir, arkadaş odalarına yabancı girmez.
 - **Liderlik tablosu:** Toplam puan, maç sayısı, galibiyet ve isabet oranı. Lobide son maçların da listelenir.
 - Oyun sırasında sayfa yenilenirse oyuncu kaldığı yerden devam eder.
 

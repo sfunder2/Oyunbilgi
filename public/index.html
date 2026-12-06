@@ -44,6 +44,19 @@
             <button data-mode="4" class="mode">4vs4</button>
             <button data-mode="5" class="mode">5vs5</button>
           </div>
+          <h3>Rastgele eşleş</h3>
+          <p class="muted">Sistem seni bekleyen uygun bir odaya yerleştirir, yoksa yeni oda açıp rakip bekler. Takımlar dengeli dolar ve oda dolunca oyun kendiliğinden başlar.</p>
+          <form id="quickForm" class="inline">
+            <select id="quickMode" aria-label="Oyun modu">
+              <option value="1">1vs1</option>
+              <option value="2">2vs2</option>
+              <option value="3">3vs3</option>
+              <option value="4">4vs4</option>
+              <option value="5">5vs5</option>
+            </select>
+            <button type="submit">Rastgele oda bul</button>
+          </form>
+          <h3>Oda koduyla katıl</h3>
           <form id="joinForm" class="inline">
             <input name="code" placeholder="Oda kodu" maxlength="6" required>
             <button type="submit">Katıl</button>

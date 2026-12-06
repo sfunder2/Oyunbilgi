@@ -3,6 +3,7 @@ const { buildRounds } = require('./questions');
 const { answerPoints, teamScore } = require('./scoring');
 
 const DEFAULTS = {
+  quickStartMs: 3000, // hızlı eşleşmede oda dolduktan sonra başlama gecikmesi
   rounds: 5,
   questionsPerRound: 3,
   questionMs: 15000,
@@ -35,7 +36,7 @@ class Room {
    * @param {object} [o.config]
    * @param {()=>number} [o.rand]
    */
-  constructor({ code, mode, host, emit, onFinish, config, rand }) {
+  constructor({ code, mode, host, emit, onFinish, config, rand, quick }) {
     const parsed = parseMode(mode);
     if (!parsed) throw new Error('Geçersiz oyun modu.');
     this.code = code;
@@ -43,6 +44,7 @@ class Room {
     this.solo = parsed.solo;
     this.teamSize = parsed.teamSize;
     this.host = host;
+    this.quick = !!quick; // hızlı eşleşmeyle açılan oda: dolunca otomatik başlar
     this.emit = emit;
     this.onFinish = onFinish || (() => {});
     this.config = { ...DEFAULTS, ...config };
@@ -109,6 +111,10 @@ class Room {
     const anyoneHere = [...this.players.values()].some((x) => x.connected);
     if (!anyoneHere) this.stop();
     return !anyoneHere;
+  }
+
+  get full() {
+    return this.players.size >= this.capacity;
   }
 
   canStart() {
@@ -259,6 +265,9 @@ class Room {
       status: this.status,
       teamSize: this.teamSize,
       canStart: this.canStart(),
+      quick: this.quick,
+      capacity: this.capacity,
+      players: this.players.size,
       teams: this.teamIds.map((id) => ({
         id,
         name: this.solo ? 'Sen' : TEAM_NAMES[id],
@@ -268,7 +277,7 @@ class Room {
   }
 
   summary() {
-    return { code: this.code, mode: this.mode, modeLabel: modeLabel(this.mode), host: this.host, players: this.players.size, capacity: this.capacity };
+    return { code: this.code, quick: this.quick, mode: this.mode, modeLabel: modeLabel(this.mode), host: this.host, players: this.players.size, capacity: this.capacity };
   }
 }
 
