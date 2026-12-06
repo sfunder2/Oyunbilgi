@@ -12,7 +12,7 @@ function createAuth(store, now = Date.now) {
 
   function issueToken(username) {
     const token = crypto.randomBytes(24).toString('hex');
-    store.data.tokens[token] = username;
+    store.data.tokens[token] = {username, expiresAt:now()+7*86400000};
     store.save();
     return token;
   }
@@ -23,8 +23,9 @@ function createAuth(store, now = Date.now) {
     if (!USERNAME_RE.test(username)) {
       throw new AuthError('Kullanıcı adı 3-20 karakter olmalı (harf, rakam, _ . -).');
     }
+    if (Buffer.byteLength(password,'utf8') > 72) throw new AuthError('Şifre en fazla 72 bayt olabilir.');
     if (password.length < 6) throw new AuthError('Şifre en az 6 karakter olmalı.');
-    if (store.data.users[key(username)]) throw new AuthError('Bu kullanıcı adı alınmış.');
+    if (Object.hasOwn(store.data.users,key(username))) throw new AuthError('Bu kullanıcı adı alınmış.');
     store.data.users[key(username)] = {
       username,
       passwordHash: bcrypt.hashSync(password, 10),
@@ -35,7 +36,7 @@ function createAuth(store, now = Date.now) {
   }
 
   function login(username, password) {
-    const user = store.data.users[key(String(username || '').trim())];
+    const user = getUser(String(username || '').trim());
     if (!user || !bcrypt.compareSync(String(password || ''), user.passwordHash)) {
       throw new AuthError('Kullanıcı adı veya şifre hatalı.');
     }
@@ -43,7 +44,9 @@ function createAuth(store, now = Date.now) {
   }
 
   function userFromToken(token) {
-    const name = token && store.data.tokens[token];
+    if(typeof token!=='string'||!/^[a-f0-9]{48}$/.test(token))return null;
+    const entry=store.data.tokens[token];
+    const name=typeof entry==='string'?entry:entry&&entry.expiresAt>now()?entry.username:null;
     const user = name ? store.data.users[key(name)] : null;
     return user ? normalizeUser(user, new Date(now())) : null;
   }
@@ -56,7 +59,7 @@ function createAuth(store, now = Date.now) {
   }
 
   function getUser(username) {
-    const user = store.data.users[key(username)];
+    const user = Object.hasOwn(store.data.users,key(username))?store.data.users[key(username)]:null;
     return user ? normalizeUser(user, new Date(now())) : null;
   }
 
