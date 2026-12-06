@@ -194,7 +194,7 @@ function shuffle(arr, rand = Math.random) {
 function makeQuestion(category, row, rand = Math.random) {
   const [text, correct, ...wrong] = row;
   const options = wrong.length === 1 ? ['Doğru', 'Yanlış'] : shuffle([correct, ...wrong], rand);
-  return { category, text, options, answer: options.indexOf(correct), ...(row.image ? { image: row.image } : {}) };
+  return { category, text, options, answer: options.indexOf(correct), ...(row.image ? { image: row.image } : {}), ...(row.audio ? {audio:row.audio}: {}) };
 }
 
 // Çalışma zamanında dolan kategoriler (görsel sorular): ad -> () => satırlar. Satır yoksa kategori görünmez.
@@ -205,13 +205,19 @@ function activeCategories() {
 }
 const poolOf = (cat) => (BANK[cat] || (dynamicCategories[cat] && dynamicCategories[cat]()) || []);
 
-function buildRounds(roundCount, perRound, rand = Math.random) {
-  const cats = activeCategories();
+function buildRounds(roundCount, perRound, rand = Math.random, variant) {
+  const all = activeCategories();
+  const preferred=variant==='media'?all.filter(c=>/Görsel|Ekran Görüntüsü|Kapak|Sesli|Logo|Harita Şeması|Müzik/i.test(c)):variant==='boss'?all.filter(c=>/Boss|Uzman|Mekanik/i.test(c)):all;
+  const cats=(preferred.length>=roundCount?preferred:[...preferred,...all.filter(c=>!preferred.includes(c))]).filter(c=>poolOf(c).length>=perRound);
+  if(!cats.length)return [];
   const pools = Object.fromEntries(cats.map((c) => [c, shuffle(poolOf(c), rand)]));
   const order = shuffle(cats, rand);
+  const eligible=order.filter(c=>pools[c].length>=perRound);
   const rounds = [];
   for (let r = 0; r < roundCount; r++) {
-    const category = order[r % order.length];
+    const available=eligible.filter(c=>pools[c].length>=perRound);
+    if(!available.length)break;
+    const category = available[r % available.length];
     const questions = pools[category].splice(0, perRound).map((row) => makeQuestion(category, row, rand));
     rounds.push({ category, questions });
   }
