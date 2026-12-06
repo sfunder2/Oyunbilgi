@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Oyunbilgi · Oyun Bilgi Yarışması</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=arena-main-v2"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
 </head>
 <body>
   <header class="topbar">
-    <h1>Oyun<span>bilgi</span></h1>
+    <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA V2</small></h1>
     <div id="userbox" class="hidden">
       <button id="muteBtn" class="ghost small" aria-label="Sesi aç/kapat">🔊</button>
       <span id="whoami"></span>
@@ -33,7 +33,8 @@
 
     <!-- Lobi -->
     <section id="view-lobby" class="view hidden">
-      <div class="grid">
+      <div class="arena-hero"><span>OYUNBİLGİ / ARENA</span><h2>Bilginle yüksel.</h2><p>Takımını kur, ligde ilerle, yeni rekorlar kır.</p></div>
+      <div class="grid"><div class="card"><h2>🏆 Turnuva merkezi</h2><form id="cupForm" class="inline"><input name="name" required maxlength="48" placeholder="Turnuva adı"><select name="size"><option>4</option><option>8</option><option>16</option></select><button>Kur</button></form><div id="cups"></div><p id="cupStatus" role="status"></p></div><div class="card"><h2>Oyuncu merkezi</h2><div id="arenaProfile"></div><h3>Bilgi antrenörü</h3><div id="arenaCoach"></div><h3>Arkadaşlar</h3><div id="arenaFriends"></div><form id="friendForm" class="inline"><input name="username" placeholder="Oyuncu adı" required maxlength="20"><button>İstek gönder</button></form><p id="arenaStatus" role="status"></p><div id="arenaRequests"></div></div>
         <div class="card daily-card" id="dailyCard">
           <div class="row between"><h2>📅 Günün 3 sorusu</h2><span id="dailyStreak" class="pill hidden"></span></div>
           <p class="muted" id="dailyText"></p>
@@ -92,8 +93,8 @@
           <ul id="teamDir" class="list"></ul>
         </div>
         <div class="card">
-          <h2>Yeni oyun</h2>
-          <p class="muted">Her maç 5 tur, her turda 3 soru. Doğru cevap 100 puan, hızlı cevaba 50 puana kadar bonus. Takım puanı, üyelerin ortalamasıdır.</p>
+          <h2>⚡ Arena · Yeni oyun</h2><label>Yarışma biçimi <select id="variant"><option value="classic">Klasik</option><option value="sprint">Sprint</option><option value="marathon">Maraton</option><option value="conquest">Bilgi İmparatorluğu</option></select></label>
+          <p class="muted">Klasik maç 5 tur, her turda 3 soru. Doğru cevap 100 puan, hızlı cevaba 50 puana kadar bonus. Takım puanı, üyelerin ortalamasıdır.</p>
           <div class="modes">
             <button data-mode="solo" class="mode solo">Tek Başına</button>
             <button data-mode="1" class="mode">1vs1</button>
@@ -250,6 +251,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=arena-main-v2"></script>
 </body>
 </html>

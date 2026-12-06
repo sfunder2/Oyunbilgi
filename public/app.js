@@ -398,7 +398,25 @@
       : '<tr><td colspan="5" class="muted">Henüz kayıt yok.</td></tr>';
   }
 
+  // ---------- Arena ----------
+  async function refreshArena(){
+    refreshCups();
+    try{
+      const a=await api('/api/arena'),p=a.profile;
+      $('#arenaProfile').innerHTML='<div class="arena-rank">'+esc(p.rank)+' · '+p.rating+' Elo</div><p>Seviye '+p.level+' · '+p.xp+' XP</p><progress max="500" value="'+(p.xp%500)+'"></progress><p>'+p.badges.map(esc).join(' · ')+'</p>';
+      $('#arenaCoach').innerHTML=a.coaching.length?a.coaching.map(c=>'<p>'+esc(c.category)+' · %'+c.accuracy+'</p>').join(''):'İlk maçından sonra öneriler burada.';
+      $('#arenaFriends').textContent=p.friends.join(', ')||'Henüz arkadaşın yok.';
+      $('#arenaRequests').replaceChildren(...a.requests.map(r=>{const b=document.createElement('button');b.textContent=r.from+' · Kabul et';b.onclick=async()=>{try{await api('/api/arena/accept',{id:r.id});await refreshArena();}catch(e){$('#arenaStatus').textContent=e.message;}};return b;}));
+    }catch(e){$('#arenaStatus').textContent=e.message;}
+  }
+  $('#friendForm').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/arena/friends',{username:new FormData(e.target).get('username')});$('#arenaStatus').textContent='İstek gönderildi.';e.target.reset();}catch(err){$('#arenaStatus').textContent=err.message;}});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+
+  async function refreshCups(){try{const cups=await api('/api/tournaments');$('#cups').replaceChildren(...cups.map(t=>{const card=document.createElement('div');card.className='cup-item';const title=document.createElement('h3');title.textContent=t.name+' · '+t.players.length+'/'+t.size;card.append(title);for(const [i,round] of t.rounds.entries()){const p=document.createElement('p');p.textContent='Tur '+(i+1)+': '+round.map(m=>m.players.join(' vs ')+(m.winner?' → '+m.winner:'')).join(' | ');card.append(p);}if(t.champion){const p=document.createElement('p');p.textContent='Şampiyon: '+t.champion;card.append(p);}const join=t.status==='open'&&!t.players.includes(state.username),play=t.status==='playing'&&t.rounds.at(-1).some(m=>!m.winner&&m.players.includes(state.username));if(join||play){const b=document.createElement('button');b.textContent=join?'Katıl':'Maçı oyna';b.onclick=async()=>{try{if(join){await api('/api/tournaments/join',{id:t.id});await refreshCups();}else await emit('tournament:play',{id:t.id});}catch(e){$('#cupStatus').textContent=e.message;}};card.append(b);}return card;}));}catch(e){$('#cupStatus').textContent=e.message;}}
+  $('#cupForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);try{await api('/api/tournaments',{name:f.get('name'),size:f.get('size')});e.target.reset();await refreshCups();}catch(err){$('#cupStatus').textContent=err.message;}});
   async function refreshLobby() {
+    refreshArena();
     try {
       const [me, board, history] = await Promise.all([api('/api/me'), api(boardPeriod === 'teams' ? '/api/teams/leaderboard' : `/api/leaderboard?period=${boardPeriod}`), api('/api/history')]);
       const s = me.stats;
@@ -439,7 +457,7 @@
   document.querySelectorAll('.mode').forEach((b) =>
     b.addEventListener('click', async () => {
       $('#lobbyError').textContent = '';
-      try { await emit('room:create', { mode: b.dataset.mode }); } catch (err) { $('#lobbyError').textContent = err.message; }
+      try { await emit('room:create', { mode: b.dataset.mode, variant: $('#variant').value }); } catch (err) { $('#lobbyError').textContent = err.message; }
     })
   );
 
@@ -570,7 +588,7 @@
   // ---------- Oyun ----------
   function renderScores(el, teams, { showAnswered = false } = {}) {
     el.innerHTML = teams.map((t) => `<div class="score-team ${t.id}">
-      <div class="head"><span>${esc(t.name)}</span><span>${t.score}</span></div>
+      <div class="head"><span>${esc(t.name)}</span><span>${t.territories===undefined?t.score:t.territories+' bölge · '+t.score+' puan'}</span></div>
       <ul>${t.members.map((m) => `<li><span>${esc(m.username)}${showAnswered && state.answeredBy.has(m.username) ? ' <span class="done">✓</span>' : ''}</span><span>${m.points}</span></li>`).join('')}</ul>
     </div>`).join('');
   }
@@ -635,6 +653,7 @@
   }
 
   function onQuestion(q) {
+    state.questionId=q.questionId;
     show('game');
     state.answeredBy = new Set(q.answered || []);
     state.myChoice = null;
@@ -663,7 +682,7 @@
     state.answered = true;
     renderJokers();
     $('#feedback').textContent = 'Cevabın alındı, diğerleri bekleniyor…';
-    try { await emit('game:answer', { choice }); } catch (err) { $('#feedback').textContent = err.message; }
+    try { await emit('game:answer', { choice, questionId:state.questionId }); } catch (err) { $('#feedback').textContent = err.message; }
   });
 
   function onAnswered({ username }) {
