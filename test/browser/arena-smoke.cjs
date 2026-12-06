@@ -140,11 +140,22 @@ async function run() {
     await showModes(desktop);
     await capture(desktop, 'oyun-modlari', '#modeCards');
     await openProfile(desktop);
+    const tree = desktop.locator('#skillTree');
+    assert.equal(await tree.locator('.mastery-node').count(), 50);
+    await tree.getByLabel('Ustalık dalı').selectOption('Yarış');
+    await tree.getByLabel('Ustalık seviyesi').selectOption('5');
+    const tier = tree.getByRole('button', { name: 'Araç uzmanı kilitli' });
+    assert.equal(await tier.getAttribute('aria-pressed'), 'true');
+    await tree.getByRole('button', { name: '+', exact: true }).click();
     const lastPortrait = desktop.locator('[data-avatar-choice="29"]');
     await lastPortrait.focus();
     await desktop.keyboard.press('Enter');
     await desktop.locator('[data-avatar-choice="29"][aria-pressed=true]').waitFor();
     assert.equal(await desktop.evaluate(() => document.activeElement.dataset.avatarChoice), '29');
+    assert.equal(await tier.getAttribute('aria-pressed'), 'true');
+    assert.equal(await tree.locator('.mastery-svg').evaluate(element => element.style.width), '125%');
+    await tree.getByRole('button', { name: 'Sığdır', exact: true }).click();
+    await capture(desktop, 'ustalik', '#skillTree');
     for (const image of await desktop.locator('.portrait-choice img').all()) {
       await image.scrollIntoViewIfNeeded();
       await image.evaluate(element => element.decode());
@@ -156,6 +167,15 @@ async function run() {
     await openProfile(desktop);
     await desktop.locator('[data-avatar-choice="29"][aria-pressed=true]').waitFor();
 
+    await mobile.locator('#bottomNav [data-goto=personalHub]').tap();
+    const mobileTree = mobile.locator('#skillTree');
+    const mobileGraph = mobileTree.locator('.mastery-svg');
+    const beforeZoom = await mobileGraph.evaluate(element => element.clientWidth);
+    await mobileTree.getByRole('button', { name: '+', exact: true }).tap();
+    assert.ok(await mobileGraph.evaluate(element => element.clientWidth) > beforeZoom);
+    await mobileTree.getByRole('button', { name: 'Sığdır', exact: true }).tap();
+    assert.equal(await mobileGraph.evaluate(element => element.clientWidth <= element.parentElement.clientWidth), true);
+    await mobile.locator('#bottomNav [data-goto=lobbyTop]').tap();
     await playMode(mobile, 'boss', true);
     const boss = mobile.locator('#bossWorld img');
     await boss.waitFor();
@@ -175,6 +195,16 @@ async function run() {
     await map.locator('.empire-tile.inspected[data-tile="1"]').waitFor();
     await map.getByRole('button', { name: '+', exact: true }).click();
     assert.equal(await map.locator('.empire-svg').evaluate(element => element.style.width), '125%');
+    const viewport = map.locator('.empire-viewport');
+    await viewport.scrollIntoViewIfNeeded();
+    const bounds = await viewport.boundingBox();
+    const scrollBefore = await viewport.evaluate(element => element.scrollLeft);
+    await desktop.mouse.move(bounds.x + bounds.width / 2, bounds.y + 100);
+    await desktop.mouse.down();
+    await desktop.mouse.move(bounds.x + bounds.width / 2 - 100, bounds.y + 100, { steps: 8 });
+    await desktop.mouse.up();
+    assert.ok(await viewport.evaluate(element => element.scrollLeft) > scrollBefore);
+    assert.equal(await map.locator('.empire-tile.inspected').getAttribute('data-tile'), '1');
     await map.getByRole('button', { name: 'Sığdır', exact: true }).click();
     await desktop.locator('#chatToggle').click();
     await capture(desktop, 'fetih-haritasi', '#empireMap');
@@ -206,7 +236,7 @@ async function run() {
     assert.match(await desktop.locator('#royaleWorld .royale-count').textContent(), /2 \/ 2/);
     assert.equal(await desktop.locator('#royaleWorld .royale-player').count(), 2);
     assert.deepEqual(errors, []);
-    console.log('Chromium: seven game modes, avatar persistence, touch, keyboard, layout, reduced motion and Battle Royale reconnect passed.');
+    console.log('Chromium: seven game modes, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion and Battle Royale reconnect passed.');
   } finally {
     if (browser) await browser.close();
     for (const room of rooms.values()) room.stop();

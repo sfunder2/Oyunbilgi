@@ -7,6 +7,7 @@
 | `hero*.webp` | Giriş ve lobi, 1800×1125 masaüstü ve 740×810 mobil |
 | `boss*.webp` | Alev Muhafızı, 1440×900 ve 600×375 |
 | `conquest.webp`, `royale.webp`, `hall.webp` | Harita, eleme arenası ve oyuncu vitrini, 1000×600 |
+| `mastery.webp` | Ustalık grafiğinin yıldız haritası, 1200×740 |
 | `mode-*.webp` | Yedi mod kapağı ve soru sahneleri, 640×360 |
 | `portrait-*.webp` | Otuz oyuncu görünümü, 256×256 |
 
