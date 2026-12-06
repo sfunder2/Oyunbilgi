@@ -735,7 +735,7 @@
     $('#personalSummary').textContent=p.rank+' sezon ligi · '+(strongest?'En güçlü alanın: '+strongest.name:'İlk maçınla uzmanlığını keşfet');
     $('#favoriteGames').replaceChildren(...p.favorites.map(id=>{const b=makeEl('button',topics.find(o=>o.value===id)?.textContent.split(' · ')[0]||id,'ghost');b.onclick=async()=>{try{await emit('room:create',{mode:'solo',variant:'classic',topic:id});}catch(e){$('#personalStatus').textContent=e.message;}};return b;}));
     if(!personalChoices||!$('#favoriteChoices').children.length){personalChoices=new Set(p.favorites);$('#favoriteChoices').replaceChildren(...topics.map(o=>{const l=makeEl('label',undefined,'favorite-choice');const x=document.createElement('input');x.type='checkbox';x.value=o.value;x.checked=personalChoices.has(o.value);x.onchange=()=>{if(x.checked&&personalChoices.size>=5){x.checked=false;return;}if(x.checked)personalChoices.add(o.value);else personalChoices.delete(o.value);};l.append(x,document.createTextNode(o.textContent.split(' · ')[0]));return l;}));}
-    $('#skillTree').replaceChildren(...p.skills.map(s=>{const a=makeEl('div',undefined,'skill-node');a.append(makeEl('strong',s.name+' · Lv '+s.level));const bar=document.createElement('progress');bar.max=100;bar.value=s.progress;a.append(bar,makeEl('small',s.correct+' doğru · '+(s.accuracy===null?'Henüz veri yok':'%'+s.accuracy+' isabet')));return a;}));
+    window.ArenaWorld.mastery($('#skillTree'),p.skills);
     $('#recentGames').replaceChildren(...p.recent.map(r=>makeEl('span',r.outcome+' · '+r.points+' puan · '+r.variant,'recent-chip')));
     $('#seasonMissions').replaceChildren(...p.missions.map(m=>{const a=makeEl('div',undefined,'mission');a.append(makeEl('span',m.name+' · '+Math.min(m.value,m.target)+'/'+m.target));const bar=document.createElement('progress');bar.max=m.target;bar.value=m.value;a.append(bar);return a;}));
     $('#seasonRewards').replaceChildren(...p.rewards.map(r=>{const b=makeEl('button',(r.id===p.equipped?'✓ ':'')+r.name+(r.unlocked?'':' · '+r.points+' puan'),'ghost');b.disabled=!r.unlocked;b.onclick=()=>savePersonal({equipped:r.id});return b;}));
@@ -1046,6 +1046,9 @@
     window.ArenaMedia?.stop();
     state.questionId=q.questionId;
     show('game');
+    $('#empireMap').classList.toggle('hidden',!q.conquest);
+    $('#view-game').classList.toggle('empire-mode',!!q.conquest);
+    if(q.conquest)window.ArenaWorld.conquest($('#empireMap'),q.conquest);
     state.answeredBy = new Set(q.answered || []);
     state.myChoice = null;
     state.answered = state.answeredBy.has(state.username);
@@ -1099,7 +1102,8 @@
     renderScores($('#scoreboard'), scoresFromRoom(), { showAnswered: true });
   }
 
-  function onReveal({ answer, results, scores, bossHP, eliminated }) {
+  function onReveal({ answer, results, scores, bossHP, eliminated, conquest }) {
+    if(conquest)window.ArenaWorld.conquest($('#empireMap'),conquest);
     window.ArenaMedia?.stop();
     state.audioCue=null;
     $('#qAudioBox').classList.add('hidden');
@@ -1151,6 +1155,8 @@
   function onEnd(summary) {
     cancelAnimationFrame(state.timerRaf);
     show('result');
+    $('#empireResult').classList.toggle('hidden',!summary.conquest);
+    if(summary.conquest)window.ArenaWorld.conquest($('#empireResult'),summary.conquest);
     const mine = summary.teams.find((t) => t.members.some((m) => m.username === state.username));
     let title;
     if(summary.variant==='boss')title=summary.bossDefeated?'Boss yenildi!':'Boss direndi — tekrar dene!';

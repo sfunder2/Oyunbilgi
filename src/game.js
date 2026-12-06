@@ -66,6 +66,8 @@ class Room {
     this.status = 'lobby'; // lobby | playing | finished
     this.players = new Map(); // username -> { username, team, points, correct, connected }
     this.territories={A:0,B:0};
+    this.conquestBoard=require('./conquest-map').create();
+    this.conquestLast=null;
     this.chat = []; // son mesajlar, odaya sonradan girene gösterilir
     this.timer = null;
     this.current = null;
@@ -180,6 +182,7 @@ class Room {
       ...(q.image ? { image: q.image } : {}),
       ...(q.audio ? { audio: q.audio } : {}),
       variant: this.config.variant || 'classic',
+      ...(this.config.variant==='conquest'?{conquest:require('./conquest-map').snapshot(this.conquestBoard,require('./conquest-map').target(this.conquestBoard,this.asked),this.conquestLast)}:{}),
       bossHP: this.config.variant==='boss' ? this.bossHP : null,
       eliminated: [...this.players.values()].filter(p=>p.eliminated).map(p=>p.username),
       durationMs: this.current.endsAt - startedAt,
@@ -256,8 +259,15 @@ class Room {
       }
       results.push({ username: p.username, team: p.team, choice: a ? a.choice : null, correct: !!(a && a.correct), skipped: !!(a && a.skipped), points: a ? a.points : 0 });
     }
-    if(this.config.variant==='conquest'){const counts=this.teamIds.map(id=>{const members=this.membersOf(id);return members.filter(m=>answers.get(m.username)?.correct).length/Math.max(1,members.length);});if(this.solo){if(counts[0]>0)this.territories.A++;}else if(counts[0]!==counts[1])this.territories[counts[0]>counts[1]?'A':'B']++;}
-    this.emit('game:reveal', { answer: q.answer, results, scores: this.scores(), bossHP: this.config.variant==='boss'?this.bossHP:null, eliminated:[...this.players.values()].filter(p=>p.eliminated).map(p=>p.username) });
+    if(this.config.variant==='conquest'){
+      const map=require('./conquest-map'),id=map.target(this.conquestBoard,this.asked);
+      const counts=this.teamIds.map(team=>{const members=this.membersOf(team);return members.filter(m=>answers.get(m.username)?.correct).length/Math.max(1,members.length);});
+      const winner=this.solo?(counts[0]>0?'A':null):counts[0]===counts[1]?null:counts[0]>counts[1]?'A':'B';
+      const captured=map.settle(this.conquestBoard,id,winner);
+      if(captured)this.territories[winner]++;
+      this.conquestLast={id,owner:captured?winner:null};
+    }
+    this.emit('game:reveal', { answer: q.answer, results, scores: this.scores(), ...(this.config.variant==='conquest'?{conquest:require('./conquest-map').snapshot(this.conquestBoard,null,this.conquestLast)}:{}), bossHP: this.config.variant==='boss'?this.bossHP:null, eliminated:[...this.players.values()].filter(p=>p.eliminated).map(p=>p.username) });
     if((this.royale && [...this.players.values()].filter(p=>!p.eliminated).length<=1)||(this.config.variant==='boss' && this.bossHP===0)){this.timer=setTimeout(()=>this.finish(),this.config.revealMs);return;}
 
     const lastInRound = this.questionIndex + 1 >= this.rounds[this.roundIndex].questions.length;
@@ -313,6 +323,7 @@ class Room {
       winner,
       ...(this.config.variant==='boss'?{bossDefeated:this.bossHP===0,bossHP:this.bossHP}:{}),
       totalQuestions,
+      ...(this.config.variant==='conquest'?{conquest:require('./conquest-map').snapshot(this.conquestBoard,null,this.conquestLast)}:{}),
       teams: scores,
     };
     this.onFinish(summary); // istatistikleri işler ve özete ELO bilgisini ekler
