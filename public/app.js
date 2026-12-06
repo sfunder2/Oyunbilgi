@@ -735,6 +735,7 @@
     $('#personalSummary').textContent=p.rank+' sezon ligi · '+(strongest?'En güçlü alanın: '+strongest.name:'İlk maçınla uzmanlığını keşfet');
     $('#favoriteGames').replaceChildren(...p.favorites.map(id=>{const b=makeEl('button',topics.find(o=>o.value===id)?.textContent.split(' · ')[0]||id,'ghost');b.onclick=async()=>{try{await emit('room:create',{mode:'solo',variant:'classic',topic:id});}catch(e){$('#personalStatus').textContent=e.message;}};return b;}));
     if(!personalChoices||!$('#favoriteChoices').children.length){personalChoices=new Set(p.favorites);$('#favoriteChoices').replaceChildren(...topics.map(o=>{const l=makeEl('label',undefined,'favorite-choice');const x=document.createElement('input');x.type='checkbox';x.value=o.value;x.checked=personalChoices.has(o.value);x.onchange=()=>{if(x.checked&&personalChoices.size>=5){x.checked=false;return;}if(x.checked)personalChoices.add(o.value);else personalChoices.delete(o.value);};l.append(x,document.createTextNode(o.textContent.split(' · ')[0]));return l;}));}
+    window.ArenaShowcase.profile($('#playerShowcase'),p);
     window.ArenaWorld.mastery($('#skillTree'),p.skills);
     $('#recentGames').replaceChildren(...p.recent.map(r=>makeEl('span',r.outcome+' · '+r.points+' puan · '+r.variant,'recent-chip')));
     window.ArenaBattle.pass($('#battlePass'),p.pass);
@@ -1048,6 +1049,8 @@
     window.ArenaMedia?.stop();
     state.questionId=q.questionId;
     show('game');
+    $('#royaleWorld').classList.toggle('hidden',!q.royaleScores);
+    if(q.royaleScores){lastScores=q.royaleScores;window.ArenaShowcase.royale($('#royaleWorld'),q.royaleScores,state.username);}
     $('#bossWorld').classList.toggle('hidden',!q.boss);
     if(q.boss)window.ArenaBattle.boss($('#bossWorld'),q.boss,false);
     $('#empireMap').classList.toggle('hidden',!q.conquest);
@@ -1079,7 +1082,7 @@
     $('#qAudioPlay').textContent=q.audio?'▶ Sesli ipucunu dinle':'';
     if(q.variant==='royale'||q.variant==='boss')state.jokers={fifty:false,time:false,skip:false};
     $('#options').innerHTML = q.options.map((o, i) => optionHtml(i, o, alreadyAnswered)).join('');
-    if (alreadyAnswered) $('#feedback').textContent = 'Cevabın alındı, diğerleri bekleniyor…';
+    if (alreadyAnswered) $('#feedback').textContent = eliminated?'Seyirci modundasın.':'Cevabın alındı, diğerleri bekleniyor…';
     sfx.play('question');
     startTimer(q.durationMs, q.remainingMs);
     renderJokers();
@@ -1116,6 +1119,7 @@
     if(eliminated?.includes(state.username))$('#arenaObjective').textContent='Elendin · maçı izliyorsun';
     cancelAnimationFrame(state.timerRaf);
     lastScores = scores;
+    if(!$('#royaleWorld').classList.contains('hidden'))window.ArenaShowcase.royale($('#royaleWorld'),scores,state.username);
     document.querySelectorAll('.option').forEach((b) => {
       b.disabled = true;
       const i = Number(b.dataset.choice);
@@ -1160,6 +1164,8 @@
   function onEnd(summary) {
     cancelAnimationFrame(state.timerRaf);
     show('result');
+    $('#royaleResult').classList.toggle('hidden',summary.mode!=='royale');
+    if(summary.mode==='royale')window.ArenaShowcase.royale($('#royaleResult'),summary.teams,state.username,summary.winner);
     $('#empireResult').classList.toggle('hidden',!summary.conquest);
     if(summary.conquest)window.ArenaWorld.conquest($('#empireResult'),summary.conquest);
     const mine = summary.teams.find((t) => t.members.some((m) => m.username === state.username));
@@ -1169,7 +1175,7 @@
     else if (summary.winner === 'draw') title = 'Berabere!';
     else title = mine && summary.winner === mine.id ? 'Kazandınız! 🏆' : 'Kaybettiniz, bir dahakine!';
     $('#resultTitle').textContent = title;
-    $('#winnerLabel').textContent = summary.winner === null ? 'ANTRENMAN' : summary.winner === 'draw' ? 'BERABERE' : 'KAZANAN TAKIM';
+    $('#winnerLabel').textContent = summary.winner === null ? 'ANTRENMAN' : summary.winner === 'draw' ? 'BERABERE' : summary.mode==='royale'?'ARENA ŞAMPİYONU':'KAZANAN TAKIM';
     $('#winnerBanner').className = `winner-banner ${summary.winner === null ? 'solo' : summary.winner === 'draw' ? 'draw' : mine && summary.winner === mine.id ? 'win' : 'loss'}`;
     const everyone = summary.teams.flatMap((t) => t.members.map((m) => ({ ...m, team: t.name })));
     const mvp = everyone.slice().sort((x, y) => y.points - x.points || y.correct - x.correct)[0];
