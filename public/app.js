@@ -737,6 +737,7 @@
     $('#favoriteGames').replaceChildren(...p.favorites.map(id=>{const b=makeEl('button',topics.find(o=>o.value===id)?.textContent.split(' · ')[0]||id,'ghost');b.onclick=async()=>{try{await emit('room:create',{mode:'solo',variant:'classic',topic:id});}catch(e){$('#personalStatus').textContent=e.message;}};return b;}));
     if(!personalChoices||!$('#favoriteChoices').children.length){personalChoices=new Set(p.favorites);$('#favoriteChoices').replaceChildren(...topics.map(o=>{const l=makeEl('label',undefined,'favorite-choice');const x=document.createElement('input');x.type='checkbox';x.value=o.value;x.checked=personalChoices.has(o.value);x.onchange=()=>{if(x.checked&&personalChoices.size>=5){x.checked=false;return;}if(x.checked)personalChoices.add(o.value);else personalChoices.delete(o.value);};l.append(x,document.createTextNode(o.textContent.split(' · ')[0]));return l;}));}
     window.ArenaShowcase.profile($('#playerShowcase'),p);
+    window.ArenaShowcase.collection($('#avatarCollection'),p.profile?.avatar,savePersonal);
     window.ArenaWorld.mastery($('#skillTree'),p.skills);
     $('#recentGames').replaceChildren(...p.recent.map(r=>makeEl('span',r.outcome+' · '+r.points+' puan · '+r.variant,'recent-chip')));
     window.ArenaBattle.pass($('#battlePass'),p.pass);
@@ -751,7 +752,7 @@
   function paintHaptic(){const b=$('#hapticToggle');b.textContent=haptic?'Titreşim açık':'Titreşim kapalı';b.setAttribute('aria-pressed',String(haptic));}
   function vibrate(pattern){if(haptic&&navigator.vibrate)navigator.vibrate(pattern);}
   $('#hapticToggle').addEventListener('click',()=>{haptic=!haptic;localStorage.setItem('oyunbilgi.haptic',haptic?'1':'0');paintHaptic();vibrate(25);});paintHaptic();
-  function showIntro(data){show('intro');const root=$('#introPlayers');root.replaceChildren();data.teams.forEach((t,i)=>{if(i===1&&data.teams.length===2)root.append(makeEl('strong','VS','intro-vs'));const group=makeEl('div',undefined,'intro-team');group.append(makeEl('h3',t.name));for(const m of t.members){const card=makeEl('div',undefined,'intro-player');card.dataset.cosmetic=m.card?.cosmetic||'bronze';card.append(makeEl('span',m.username.slice(0,1).toLocaleUpperCase('tr'),'avatar'),makeEl('b',m.username),makeEl('small',(m.card?.league||'Yeni oyuncu')+' · '+(m.card?.elo??'—')+' Elo'),makeEl('small',m.card?.winRate==null?'Galibiyet verisi yok':'%'+m.card.winRate+' galibiyet'));group.append(card);}root.append(group);});}
+  function showIntro(data){show('intro');const root=$('#introPlayers');root.replaceChildren();data.teams.forEach((t,i)=>{if(i===1&&data.teams.length===2)root.append(makeEl('strong','VS','intro-vs'));const group=makeEl('div',undefined,'intro-team');group.append(makeEl('h3',t.name));for(const m of t.members){const card=makeEl('div',undefined,'intro-player');card.dataset.cosmetic=m.card?.cosmetic||'bronze';const portrait=makeEl('span',undefined,'avatar');window.ArenaShowcase.portrait(portrait,m.username,m.card?.avatar);card.append(portrait,makeEl('b',m.username),makeEl('small',(m.card?.league||'Yeni oyuncu')+' · '+(m.card?.elo??'—')+' Elo'),makeEl('small',m.card?.winRate==null?'Galibiyet verisi yok':'%'+m.card.winRate+' galibiyet'));group.append(card);}root.append(group);});}
   let lastRooms = [];
   function renderRooms(rooms) {
     if (rooms) lastRooms = rooms;
