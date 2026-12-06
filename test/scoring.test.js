@@ -44,13 +44,14 @@ test('şıklar karışır ama doğru cevap işaretli kalır', () => {
   assert.strictEqual(positions.size, 4, 'doğru cevap her şık sırasında çıkabilmeli');
 });
 
-test('soru bankası geçerli: her kategoride en az 3 soru, 4 farklı şık, tekrar yok', () => {
+test('soru bankası geçerli: her kategoride en az 3 soru, farklı şıklar, tekrar yok', () => {
   const all = new Set();
   for (const [cat, qs] of Object.entries(BANK)) {
     assert.ok(qs.length >= 3, cat);
     for (const [text, ...options] of qs) {
-      assert.strictEqual(options.length, 4, `${cat}: ${text}`);
-      assert.strictEqual(new Set(options).size, 4, `${cat}: ${text}`);
+      const n = options.length === 2 ? 2 : 4; // Doğru/Yanlış soruları iki şıklıdır
+      assert.strictEqual(options.length, n, `${cat}: ${text}`);
+      assert.strictEqual(new Set(options).size, n, `${cat}: ${text}`);
       assert.ok(!all.has(text), `tekrar eden soru: ${text}`);
       all.add(text);
     }

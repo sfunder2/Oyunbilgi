@@ -161,6 +161,8 @@ const BANK = {
   ],
 };
 
+Object.assign(BANK, require('./questions-extra'));
+
 const CATEGORIES = Object.keys(BANK);
 
 function shuffle(arr, rand = Math.random) {
@@ -176,19 +178,22 @@ function shuffle(arr, rand = Math.random) {
  * Maç için turları hazırlar: her tur farklı bir kategori, her turda N soru.
  * Kategoriler tükenirse baştan döner ama aynı soru tekrar gelmez.
  */
+/** Satırdan soru üretir. İki şıklı (Doğru/Yanlış) sorularda şık sırası sabit kalır, diğerlerinde karışır. */
+function makeQuestion(category, [text, correct, ...wrong], rand = Math.random) {
+  const options = wrong.length === 1 ? [...new Set(['Doğru', 'Yanlış'])] : shuffle([correct, ...wrong], rand);
+  return { category, text, options, answer: options.indexOf(correct) };
+}
+
 function buildRounds(roundCount, perRound, rand = Math.random) {
   const pools = Object.fromEntries(CATEGORIES.map((c) => [c, shuffle(BANK[c], rand)]));
   const order = shuffle(CATEGORIES, rand);
   const rounds = [];
   for (let r = 0; r < roundCount; r++) {
     const category = order[r % order.length];
-    const questions = pools[category].splice(0, perRound).map(([text, correct, ...wrong]) => {
-      const options = shuffle([correct, ...wrong], rand);
-      return { category, text, options, answer: options.indexOf(correct) };
-    });
+    const questions = pools[category].splice(0, perRound).map((row) => makeQuestion(category, row, rand));
     rounds.push({ category, questions });
   }
   return rounds;
 }
 
-module.exports = { BANK, CATEGORIES, buildRounds, shuffle };
+module.exports = { BANK, CATEGORIES, buildRounds, shuffle, makeQuestion };

@@ -106,3 +106,7 @@ Bekleme odasında iki takım yan yana (VS rozeti, oyuncu kartları, boş yer kut
 - `index.html`: başlık, açıklama, canonical, robots, Open Graph/Twitter kartı (`/og.jpg`), JSON-LD (WebSite, WebApplication, SSS) ve giriş/lobi ekranının altında arama motorlarının okuyabildiği tanıtım metni.
 - `/robots.txt` (API ve socket kapalı) ve `/sitemap.xml`.
 - Search Console doğrulaması için sunucu ortam değişkenleri: `GOOGLE_SITE_VERIFICATION` (meta etiketi içeriği) veya `GOOGLE_SITE_VERIFICATION_FILE` (örn. `google1a2b3c.html`). Değişkenler boşsa hiçbir şey eklenmez.
+
+## Soru bankası (paket 1)
+`src/questions.js` ana banka, `src/questions-extra.js` ek kategoriler: Steam ve PC Platformu, Counter-Strike ve Valorant, FIFA/EA FC/PES, Minecraft, Call of Duty ve Battlefield, Assassin's Creed, RPG ve Açık Dünya, Korku, Oyun Karakterleri, Oyun Müzikleri (bilgi soruları), Oyun Şirketleri, Çıkış Tarihleri (sıralama soruları dahil), Oyun Evrenleri, Nintendo, PlayStation, Rockstar ve Red Dead, "Hangisi Yanlış?" ve "Doğru mu Yanlış mı?" (iki şıklı). `test/questions.test.js` her satırı denetler (şık sayısı, tekrar, kategoriler arası aynı soru).
+Not: sorular el ile, yaygın bilgilerle yazılmıştır; hata görürsen söyle, düzeltilir.

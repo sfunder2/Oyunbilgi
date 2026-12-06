@@ -1,6 +1,6 @@
 'use strict';
 // Günlük 3 soru: herkese aynı sorular, günde bir hak, günlük/haftalık tablo ve seri.
-const { BANK, CATEGORIES, shuffle } = require('./questions');
+const { BANK, CATEGORIES, shuffle, makeQuestion } = require('./questions');
 const { answerPoints } = require('./scoring');
 const { weekKey } = require('./ranking');
 const { DomainError } = require('./errors');
@@ -54,9 +54,7 @@ function pickQuestions(day) {
     .slice(0, COUNT)
     .map((category) => {
       const pool = BANK[category];
-      const [text, correct, ...wrong] = pool[Math.floor(rand() * pool.length)];
-      const options = shuffle([correct, ...wrong], rand);
-      return { category, text, options, answer: options.indexOf(correct) };
+      return makeQuestion(category, pool[Math.floor(rand() * pool.length)], rand);
     });
 }
 
