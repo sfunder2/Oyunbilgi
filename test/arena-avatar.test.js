@@ -1,0 +1,5 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const personal=require('../src/personalization');
+test('avatar choice persists and rejects invalid identifiers',()=>{const store={data:{},save(){}};const user={username:'tester',stats:{}};const now=Date.UTC(2026,11,6);assert.equal(personal.save(store,user,{avatar:29},now).profile.avatar,29);assert.equal(personal.save(store,user,{favorites:['minecraft']},now).profile.avatar,29);assert.throws(()=>personal.save(store,user,{avatar:30},now));assert.throws(()=>personal.save(store,user,{avatar:'1'},now));assert.equal(personal.save(store,user,{avatar:null},now).profile.avatar,null);});
+test('all thirty portrait symbols present and scripts compile',()=>{const dir=path.join(__dirname,'../public');const read=n=>fs.readFileSync(path.join(dir,n),'utf8');const art=read('arena-portraits.svg');for(let i=0;i<30;i++)assert.ok(art.includes('id="hero'+i+'"'));for(const file of ['app.js','arena-showcase.js'])assert.doesNotThrow(()=>new vm.Script(read(file)));});
