@@ -7,7 +7,7 @@ const MODES = Object.freeze({
  conquest: { rounds: 5, questionsPerRound: 3, questionMs: 15000 },
  royale: { rounds: 5, questionsPerRound: 3, questionMs: 12000 },
  boss: { rounds: 5, questionsPerRound: 3, questionMs: 15000 },
- media: { rounds: 4, questionsPerRound: 3, questionMs: 20000 }
+ media: { rounds: 6, questionsPerRound: 3, questionMs: 20000 }
 });
 function modeConfig(name) { return Object.hasOwn(MODES,name) ? MODES[name] : MODES.classic; }
 function rank(rating) { return rating >= 1800 ? 'Efsane' : rating >= 1500 ? 'Elmas' : rating >= 1300 ? 'Platin' : rating >= 1150 ? 'Altın' : rating >= 1000 ? 'Gümüş' : 'Bronz'; }
