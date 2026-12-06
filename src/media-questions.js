@@ -12,7 +12,7 @@ const logo=[
  pic(['Bu blok biçimli görsel ipucu hangi oyunu anlatır?','Minecraft','Portal','Hades','Celeste'],'<path d="M180 110l120-65 120 65-120 65z" fill="#58a24d"/><path d="M180 110v105l120 65V175z" fill="#825333"/><path d="M420 110v105l-120 65V175z" fill="#a17242"/>'),
  pic(['Bu sarı daire ve noktalardan oluşan özgün simge hangi arcade klasiğine gönderme yapıyor?','Pac-Man','Tetris','Pong','Galaga'],'<path d="M250 150L337 92A105 105 0 1 0 337 208Z" fill="#ffd166"/><g fill="#fff"><circle cx="380" cy="150" r="9"/><circle cx="425" cy="150" r="9"/><circle cx="470" cy="150" r="9"/></g>'),
  pic(['Bu iki farklı renkli oval geçit hangi oyun mekaniğine gönderme yapıyor?','Portal','Limbo','Hollow Knight','Braid'],'<ellipse cx="180" cy="150" rx="48" ry="100" fill="none" stroke="#2daaff" stroke-width="13"/><ellipse cx="420" cy="150" rx="48" ry="100" fill="none" stroke="#ff9c39" stroke-width="13"/>'),
- pic(['Bu yedi farklı bloktan oluşan görsel ipucu hangi bulmaca oyununa gönderme yapıyor?','Tetris','Pong','Frogger','Space Invaders'],'<g stroke="#111b32" stroke-width="3" fill="#a78bfa"><rect x="200" y="80" width="45" height="45"/><rect x="245" y="80" width="45" height="45"/><rect x="290" y="80" width="45" height="45"/><rect x="245" y="125" width="45" height="45"/></g><g stroke="#111b32" stroke-width="3" fill="#38bdf8"><rect x="340" y="160" width="45" height="45"/><rect x="385" y="160" width="45" height="45"/><rect x="340" y="205" width="45" height="45"/><rect x="385" y="205" width="45" height="45"/></g>')
+ pic(['Bu düşen bloklardan oluşan görsel ipucu hangi bulmaca oyununa gönderme yapıyor?','Tetris','Pong','Frogger','Space Invaders'],'<g stroke="#111b32" stroke-width="3" fill="#a78bfa"><rect x="200" y="80" width="45" height="45"/><rect x="245" y="80" width="45" height="45"/><rect x="290" y="80" width="45" height="45"/><rect x="245" y="125" width="45" height="45"/></g><g stroke="#111b32" stroke-width="3" fill="#38bdf8"><rect x="340" y="160" width="45" height="45"/><rect x="385" y="160" width="45" height="45"/><rect x="340" y="205" width="45" height="45"/><rect x="385" y="205" width="45" height="45"/></g>')
 ];
 const maps=[
  pic(['Bu üç hedefli temsili şema hangi Valorant haritasının ayırt edici özelliğidir?','Haven','Bind','Split','Ascent'],path('M100 75L300 150 500 75M300 150V235')+site(100,75,'A')+site(300,150,'B')+site(500,75,'C')),
@@ -31,7 +31,7 @@ const speech=[
  sound(['Sesli ipucundaki oyun hangisi?','Outer Wilds','No Man’s Sky','Starfield','Mass Effect'],{kind:'speech',text:'Küçük bir güneş sistemini keşfederken yaklaşık yirmi iki dakikalık zaman döngüsünü çözüyorsun.'})
 ];
 const tones=[
- sound(['Özgün ses dizisi kaç ayrı nota içeriyor?','Üç','İki','Dört','Beş'],{kind:'tones',notes:[262,330,392]}),
+ sound(['Oyun ses tasarımında kullanılan bu özgün kısa dizi kaç ayrı nota içeriyor?','Üç','İki','Dört','Beş'],{kind:'tones',notes:[262,330,392]}),
  sound(['Özgün ses dizisinin yönü nedir?','Yükselen','Alçalan','Sabit','İnişli çıkışlı'],{kind:'tones',notes:[262,294,330,392]}),
  sound(['Özgün ses dizisinin yönü nedir?','Alçalan','Yükselen','Sabit','İnişli çıkışlı'],{kind:'tones',notes:[523,440,392,330]}),
  sound(['Özgün ses dizisi kaç kez aynı notayı çalıyor?','Dört','İki','Üç','Beş'],{kind:'tones',notes:[440,440,440,440]}),
