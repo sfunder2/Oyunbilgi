@@ -1042,13 +1042,14 @@
   }
 
   $('#qAudioPlay').addEventListener('click',()=>{if(!state.audioCue)return;window.ArenaMedia?.play(state.audioCue)?.catch(()=>{$('#feedback').textContent='Ses oynatılamadı.';});});
+  function renderConquest(data){const team=state.room?.teams.find(t=>t.members.some(m=>m.username===state.username))?.id;window.ArenaWorld.conquest($('#empireMap'),data,{team,select:id=>emit('game:conquest:select',{id,questionId:state.questionId})});}
   function onQuestion(q) {
     window.ArenaMedia?.stop();
     state.questionId=q.questionId;
     show('game');
     $('#empireMap').classList.toggle('hidden',!q.conquest);
     $('#view-game').classList.toggle('empire-mode',!!q.conquest);
-    if(q.conquest)window.ArenaWorld.conquest($('#empireMap'),q.conquest);
+    if(q.conquest)renderConquest(q.conquest);
     state.answeredBy = new Set(q.answered || []);
     state.myChoice = null;
     state.answered = state.answeredBy.has(state.username);
@@ -1103,7 +1104,7 @@
   }
 
   function onReveal({ answer, results, scores, bossHP, eliminated, conquest }) {
-    if(conquest)window.ArenaWorld.conquest($('#empireMap'),conquest);
+    if(conquest)renderConquest(conquest);
     window.ArenaMedia?.stop();
     state.audioCue=null;
     $('#qAudioBox').classList.add('hidden');
@@ -1239,6 +1240,7 @@
       if (by !== state.username) $('#feedback').textContent = `${by} süre jokerini kullandı: +5 saniye.`;
     });
     socket.on('game:intro', showIntro);
+    socket.on('game:conquest', renderConquest);
     socket.on('game:question', onQuestion);
     socket.on('game:answered', onAnswered);
     socket.on('game:reveal', onReveal);
