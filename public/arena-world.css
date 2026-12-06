@@ -1,0 +1,31 @@
+/* Arena 4.0 original fantasy game surfaces. */
+.empire-world,.mastery-world{color:#eaf0ff;background:#0d1528;border:1px solid #8c794e;border-radius:17px;overflow:hidden;box-shadow:0 12px 36px #0005;position:relative}
+.empire-header,.empire-controls,.empire-detail,.empire-legend,.mastery-heading,.mastery-detail{padding:14px 18px}
+.empire-header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:linear-gradient(100deg,#15192c,#30223c,#131c31);border-bottom:1px solid #8c794e}
+.empire-header h2,.mastery-heading h2{font-family:Georgia,serif;font-size:clamp(1.5rem,3vw,2.5rem);color:#ffe0a0;margin:3px 0;text-shadow:0 2px 8px #000}
+.empire-kicker{font-size:.68rem;letter-spacing:.16em;color:#cbb785;font-weight:800}
+.empire-stats{display:flex;gap:7px;flex-wrap:wrap;font-size:.78rem;font-weight:850}
+.empire-stats span{padding:7px 11px;border-radius:7px;border:1px solid currentColor;background:#070b18}
+.empire-stats .team-a{color:#58c8ff}.empire-stats .team-b{color:#ff8393}.empire-stats .neutral{color:#b9c5d1}
+.empire-controls{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#121e31}
+.empire-status{color:#ffe0a0;font-size:.88rem}.empire-zoom{display:flex;gap:5px}
+.empire-tool{padding:7px 11px;min-height:36px;background:#213049;color:#f3e3ba;border:1px solid #786b50;border-radius:7px;font-size:.82rem}
+.empire-viewport,.mastery-scroll{overflow:auto;overscroll-behavior:contain;background:#0b2337;touch-action:pan-x pan-y}
+.empire-svg,.mastery-svg{display:block;width:100%;height:auto;min-width:540px}
+.empire-tile{cursor:pointer;outline:none}.empire-tile polygon{transition:fill .3s,stroke .3s,filter .3s}
+.empire-tile:hover polygon,.empire-tile:focus-visible polygon,.empire-tile.inspected polygon{stroke:#fff1bf;stroke-width:5}
+.empire-tile.target polygon{stroke:#ffe5a0;stroke-width:6;filter:drop-shadow(0 0 8px #ffcf65);animation:empire-pulse 1.4s ease-in-out infinite}
+.empire-tile.captured polygon{animation:empire-capture .7s ease-out 2}
+.empire-marker{fill:#fff2d1;font-size:24px;font-weight:900;paint-order:stroke;stroke:#0c1526;stroke-width:3;pointer-events:none}
+.empire-realm-name{fill:#fff4d4;font-size:14px;font-weight:900;letter-spacing:1px;paint-order:stroke;stroke:#081324;stroke-width:5;pointer-events:none}
+.empire-detail{display:flex;gap:9px;flex-wrap:wrap;align-items:center;background:#111a2b;border-top:1px solid #7a6847;color:#d2def0}.empire-detail b{color:#ffe1a0}.empire-detail span{font-size:.84rem}
+.empire-legend{display:flex;gap:15px;flex-wrap:wrap;color:#d1d9e6;font-size:.75rem;background:#10192a}.empire-legend span{display:flex;align-items:center;gap:6px}.empire-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+#view-game.empire-mode .game{margin-top:12px;max-width:none}#view-game.empire-mode{max-width:1280px;margin:auto}#empireMap:fullscreen{overflow:auto;max-width:none;display:flex;flex-direction:column;justify-content:center;border-radius:0}#empireMap:fullscreen .empire-viewport{max-height:76vh}
+#skillTree.mastery-world{display:block;margin:14px 0}.mastery-heading{background:linear-gradient(100deg,#12172b,#35234e,#14172c);border-bottom:1px solid #8c794e}
+.mastery-scroll{background:#090e20}.mastery-svg{min-width:620px}.mastery-node{cursor:pointer;outline:none}.mastery-node circle{transition:stroke-width .2s,filter .2s}.mastery-node.unlocked circle{filter:drop-shadow(0 0 5px #bca6ff88)}.mastery-node.selected circle,.mastery-node:focus-visible circle,.mastery-node:hover circle{stroke:#fff2bc;stroke-width:4;filter:drop-shadow(0 0 8px #ffd166)}
+.mastery-node-label{font-size:11px;font-weight:800;fill:#fff;pointer-events:none}.mastery-branch-label{font-size:17px;font-weight:900;paint-order:stroke;stroke:#0a0f20;stroke-width:4;pointer-events:none}.mastery-branch-level{font-size:10px;fill:#cdd6e6;paint-order:stroke;stroke:#0a0f20;stroke-width:3;pointer-events:none}
+.mastery-crown{font-size:37px;fill:#ffd166}.mastery-core{fill:#ffe1a0;font-size:10px;font-weight:900;letter-spacing:2px}
+.mastery-detail{background:#151b30;border-top:1px solid #8c794e}.mastery-detail-title{display:flex;gap:12px;align-items:center}.mastery-detail-title h3{margin:3px 0;color:#ffe2a5}.mastery-detail-icon{font-size:2rem}.mastery-lock-state{margin-left:auto;color:#e0cead;font-size:.85rem}.mastery-detail p,.mastery-detail small{color:#c8d2e7}.mastery-detail progress{accent-color:#c09bff}
+@keyframes empire-pulse{50%{filter:drop-shadow(0 0 15px #ffcf65);stroke-width:4}}@keyframes empire-capture{50%{filter:drop-shadow(0 0 14px #fff);fill-opacity:.45}}
+@media(max-width:600px){.empire-header,.empire-controls,.empire-detail,.empire-legend,.mastery-heading,.mastery-detail{padding:10px 12px}.empire-tool{min-height:44px}.empire-svg{min-width:540px}.mastery-svg{min-width:620px}.empire-stats span{padding:6px 8px}.mastery-detail-title{flex-wrap:wrap}.mastery-lock-state{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.empire-tile polygon,.mastery-node circle{animation:none!important;transition:none!important}}
