@@ -83,6 +83,8 @@ function createDaily({ store, auth, now = Date.now }) {
     u.stats.answered += COUNT;
     if (weekKey(new Date(`${day}T12:00:00Z`)) === u.stats.weekKey) u.stats.weeklyPoints += s.points;
     const d = (u.daily ||= { streak: 0, best: 0, lastDay: null });
+    d.played = (d.played || 0) + 1;
+    if (s.correct === COUNT) d.perfects = (d.perfects || 0) + 1;
     if (d.lastDay !== day) {
       d.streak = d.lastDay === addDays(day, -1) ? d.streak + 1 : 1;
       d.best = Math.max(d.best, d.streak);

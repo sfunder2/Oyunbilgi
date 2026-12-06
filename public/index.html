@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Oyunbilgi · Oyun Bilgi Yarışması</title>
-  <link rel="stylesheet" href="style.css?v=ui-6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <link rel="stylesheet" href="style.css?v=ui-7"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -45,6 +45,7 @@
           <button data-goto="boardCard"><span>🏆</span>Liderlik Tablosu</button>
           <button data-goto="friendsCard"><span>👥</span>Arkadaşlar</button>
           <button data-goto="statsCard"><span>📊</span>İstatistikler</button>
+          <button data-open="profile"><span>🏅</span>Profil ve Lig</button>
           <div class="sidenav-coach" id="sideCoachSlot"></div>
         </nav>
         <div class="arena-center" id="lobbyTop">
@@ -180,7 +181,7 @@
           </div>
         </div>
         <aside class="arena-side">
-          <div class="card profile-card" id="profileCard"><div id="homeMe" class="profile-top"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div><div id="arenaProfile"></div></div>
+          <div class="card profile-card" id="profileCard"><div id="homeMe" class="profile-top"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div><div id="arenaProfile"></div><button class="ghost small" data-open="profile" id="openProfile">Profil ve başarılar ›</button></div>
           <div class="card" id="boardCard">
           <h2>Liderlik tablosu</h2>
           <div class="tabs small" id="boardTabs">
@@ -207,6 +208,17 @@
           <div class="card coach-card" id="coachCard"><h2>🎯 Kategori Koçu</h2><p class="muted">Güçlü ve gelişime açık kategorilerini keşfet.</p><div id="arenaCoach"></div></div>
         </aside>
       </div>
+    </section>
+
+    <section id="view-profile" class="view hidden profile-screen">
+      <div class="room-head"><div><span class="pill">Oyuncu profili</span><h2 id="pfName"></h2></div><button id="pfBack" class="ghost">‹ Lobiye dön</button></div>
+      <div class="card pf-hero" id="pfHero"></div>
+      <div class="card"><h3>🏆 Rekabet Ligi</h3><div id="pfLadder" class="ladder"></div><div class="league-bar"><div class="league-bar-fill" id="pfLadderBar"></div></div><p class="muted" id="pfNext"></p></div>
+      <div class="pf-grid">
+        <div class="card"><h3>📈 ELO geçmişi</h3><div id="pfChart"></div></div>
+        <div class="card"><h3>🎯 Kategori isabeti</h3><div id="pfCats"></div></div>
+      </div>
+      <div class="card"><h3>🎖️ Başarılar ve rozetler <span class="muted" id="pfEarned"></span></h3><div id="pfBadges" class="badge-grid"></div></div>
     </section>
 
     <!-- Günün 3 sorusu -->
@@ -330,6 +342,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
-  <script src="app.js?v=ui-6"></script>
+  <script src="app.js?v=ui-7"></script>
 </body>
 </html>

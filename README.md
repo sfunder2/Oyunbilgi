@@ -96,3 +96,8 @@ Lobi, verilen tasarıma göre yeniden düzenlendi: sol menü (masaüstü), üstt
 
 ## Arena ekranları: bekleme odası, canlı yarışma, sonuç
 Bekleme odasında iki takım yan yana (VS rozeti, oyuncu kartları, boş yer kutuları, oda kodu); canlı yarışmada harf rozetli 2x2 seçenekler ve takım skor payı çubukları; sonuç ekranında kazanan takım bandı, MVP ve kazanılan XP (10 + 10 × doğru).
+
+## Rekabet ligi ve oyuncu profili
+- Ligler: Bronz, Gümüş (1100), Altın (1250), Platin (1400), Elmas (1550), **Şampiyon (1750)**.
+- Profil ekranı (`GET /api/profile`): lig merdiveni ve sıradaki lige kalan ELO, ELO geçmişi grafiği (son 30 dereceli maç), kategori isabeti, seviye/XP, 11 başarı ve rozet (3'ü gizli: kazanılana kadar "❓ Gizli başarı").
+- Başarılar kayıtlı sayaçlardan türetilir (galibiyet serisi, kusursuz günlük, günlük seri vb.).

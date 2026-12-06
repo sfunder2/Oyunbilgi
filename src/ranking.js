@@ -4,6 +4,7 @@ const START_ELO = 1000;
 const K = 32;
 
 const LEAGUES = [
+  { name: 'Şampiyon', icon: '👑', min: 1750 },
   { name: 'Elmas', icon: '💎', min: 1550 },
   { name: 'Platin', icon: '🔷', min: 1400 },
   { name: 'Altın', icon: '🥇', min: 1250 },
