@@ -27,7 +27,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
 
   app.use(express.json());
   const daily = createDaily({ store, auth, now });
-  const teams = createTeams({ store, daily, now });
+  const teams = createTeams({ store, daily, auth, now });
   mountRoutes(app, { auth, daily, teams, store });
   // Biten düelloları dakikada bir sonuçlandır (gün sonu geçişi).
   const finalizer = setInterval(() => teams.finalize(), 60000);

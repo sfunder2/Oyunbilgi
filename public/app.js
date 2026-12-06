@@ -155,16 +155,23 @@
     } catch (_) { /* sessiz */ }
   }
 
-  function renderTeam({ team, duels }) {
+  function renderTeam({ team, duels, requests, invites }) {
     $('#teamNone').classList.toggle('hidden', !!team);
     $('#teamInfo').classList.toggle('hidden', !team);
-    if (!team) return;
+    $('#teamDirCard').classList.toggle('hidden', !!team);
+    if (!team) {
+      loadDirectory();
+      if (requests) renderMyRequests({ requests, invites });
+      else refreshMyRequests();
+      return;
+    }
+    renderOwnerBox(team);
     state.team = team;
     $('#teamName').textContent = team.name;
     $('#teamLeague').textContent = `${team.leagueIcon} ${team.league} · ${team.elo}`;
     $('#teamMeta').textContent = `${team.size}/${team.maxSize} kişi · ${team.wins} galibiyet, ${team.losses} mağlubiyet, ${team.draws} beraberlik`;
     $('#teamCode').value = team.id;
-    $('#teamMembers').innerHTML = team.members.map((m) => `<li><span>${esc(m.username)}${m.username === team.owner ? ' 👑' : ''}</span><span class="${m.played ? 'ok' : 'wait'}">${m.played ? `✓ ${m.points} puan` : m.started ? 'oynuyor…' : 'henüz oynamadı'}</span></li>`).join('');
+    $('#teamMembers').innerHTML = team.members.map((m) => `<li><div>${esc(m.username)}${m.username === team.owner ? ' 👑' : ''}<span class="sub ${m.played ? 'ok' : 'wait'}">${m.played ? `✓ ${m.points} puan` : m.started ? 'oynuyor…' : 'henüz oynamadı'}</span></div>${team.isOwner && m.username !== state.username ? `<span class="btns"><button class="ghost" data-member="transfer" data-user="${esc(m.username)}">Kaptan yap</button><button class="ghost" data-member="kick" data-user="${esc(m.username)}">Çıkar</button></span>` : ''}</li>`).join('');
     $('#duelForm').classList.toggle('hidden', !team.isOwner);
     $('#duelList').innerHTML = duels.length ? duels.map((d) => duelRow(team, d)).join('') : '<li class="muted">Henüz düello yok. Kaptan başka bir takıma düello isteyebilir (takımlar aynı büyüklükte olmalı).</li>';
   }
@@ -185,6 +192,85 @@
     }
     return `<li class="muted"><span>${esc(d.a.name)} – ${esc(d.b.name)}</span><span>${d.status === 'declined' ? 'reddedildi' : 'iptal edildi'}</span></li>`;
   }
+
+  // ----- Takım bulma: dizin, istekler, davetler, ayarlar -----
+  const joinModeText = { open: 'Herkes katılabilir', request: 'İstekle', closed: 'Kapalı' };
+
+  async function loadDirectory(q = '') {
+    try {
+      const list = await api(`/api/teams/directory?q=${encodeURIComponent(q)}`);
+      $('#teamDir').innerHTML = list.length
+        ? list.map((t) => `<li><div><b>${esc(t.name)}</b> ${t.leagueIcon} ${esc(t.league)} · ${t.elo}
+            <span class="sub">${t.size}/5 üye · ${t.free} boş yer · ${esc(joinModeText[t.joinMode])} · kaptan ${esc(t.owner)}</span>
+            ${t.description ? `<span class="sub">“${esc(t.description)}”</span>` : ''}</div>
+            <span class="btns"><button data-dir="${esc(t.id)}" ${t.requested ? 'disabled' : ''}>${t.requested ? 'İstek gönderildi' : t.joinMode === 'open' ? 'Katıl' : 'İstek gönder'}</button></span></li>`).join('')
+        : `<li class="muted">${q ? 'Aramana uyan takım yok.' : 'Şu an boş yeri olan takım yok. Kendi takımını kur, arkadaşlarını davet et!'}</li>`;
+    } catch (_) { /* sessiz */ }
+  }
+
+  function renderMyRequests({ requests, invites }) {
+    $('#myRequestsBox').classList.toggle('hidden', !requests.length && !invites.length);
+    $('#myInvites').innerHTML = invites.length
+      ? invites.map((i) => `<li><div><b>${esc(i.teamName)}</b> seni davet etti<span class="sub">${i.size}/5 üye · ${i.leagueIcon} ${esc(i.league)} · kaptan ${esc(i.owner)}</span></div><span class="btns"><button data-req="accept" data-id="${i.id}">Kabul</button><button class="ghost" data-req="decline" data-id="${i.id}">Reddet</button></span></li>`).join('')
+      : '<li class="muted">Bekleyen davet yok.</li>';
+    $('#myRequests').innerHTML = requests.length
+      ? requests.map((r) => `<li><div><b>${esc(r.teamName)}</b><span class="sub">kaptanın yanıtı bekleniyor</span></div><span class="btns"><button class="ghost" data-req="cancel" data-id="${r.id}">İptal</button></span></li>`).join('')
+      : '<li class="muted">Bekleyen isteğin yok.</li>';
+  }
+
+  async function refreshMyRequests() {
+    try { renderMyRequests(await api('/api/requests/mine')); } catch (_) { /* sessiz */ }
+  }
+
+  function renderOwnerBox(team) {
+    $('#teamOwnerBox').classList.toggle('hidden', !team.isOwner);
+    if (!team.isOwner) return;
+    $('#teamSettingsForm [name=joinMode]').value = team.joinMode;
+    if (document.activeElement !== $('#teamSettingsForm [name=description]')) $('#teamSettingsForm [name=description]').value = team.description;
+    $('#reqBadge').textContent = team.requests.length;
+    $('#reqBadge').classList.toggle('hidden', !team.requests.length);
+    $('#teamRequests').innerHTML = team.requests.length
+      ? team.requests.map((r) => `<li><div><b>${esc(r.username)}</b> ${r.leagueIcon || ''} ${esc(r.league || '')} · ELO ${r.elo ?? '-'}
+          <span class="sub">${r.matches ?? 0} maç · ${r.wins ?? 0} galibiyet${r.streak ? ` · 🔥 ${r.streak} gün seri` : ''}</span>
+          ${r.message ? `<span class="sub">“${esc(r.message)}”</span>` : ''}</div>
+          <span class="btns"><button data-req="accept" data-id="${r.id}">Kabul</button><button class="ghost" data-req="decline" data-id="${r.id}">Reddet</button></span></li>`).join('')
+      : `<li class="muted">${team.free ? 'Bekleyen istek yok.' : 'Takımın dolu.'}</li>`;
+    $('#teamInvitesSent').innerHTML = team.invites.map((i) => `<li><span>${esc(i.username)} davet edildi</span><span class="btns"><button class="ghost" data-req="cancel" data-id="${i.id}">Geri çek</button></span></li>`).join('');
+  }
+
+  $('#teamDir').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-dir]');
+    if (!b || b.disabled) return;
+    $('#teamError').textContent = '';
+    try {
+      const res = await api(`/api/teams/${b.dataset.dir}/request`, { message: $('#reqNote').value });
+      $('#reqNote').value = '';
+      if (res.joined) { sfx.play('win'); await refreshTeam(); } else { sfx.play('click'); loadDirectory($('#teamSearchForm [name=q]').value); refreshMyRequests(); }
+    } catch (err) { $('#teamError').textContent = err.message; }
+  });
+  $('#teamSearchForm').addEventListener('submit', (e) => { e.preventDefault(); loadDirectory(new FormData(e.target).get('q')); });
+
+  async function reqAction(e) {
+    const b = e.target.closest('[data-req]');
+    if (!b) return;
+    $('#teamError').textContent = '';
+    try {
+      renderTeam(await api(`/api/requests/${b.dataset.id}/${b.dataset.req}`, {}));
+      refreshDaily();
+    } catch (err) { teamErr(err); refreshTeam(); }
+  }
+  ['#teamRequests', '#teamInvitesSent', '#myInvites', '#myRequests'].forEach((s) => $(s).addEventListener('click', reqAction));
+
+  $('#teamMembers').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-member]');
+    if (b) teamAction(`/api/teams/${b.dataset.member}`, { username: b.dataset.user });
+  });
+  $('#teamSettingsForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    teamAction('/api/teams/settings', { joinMode: f.get('joinMode'), description: f.get('description') });
+  });
+  $('#inviteForm').addEventListener('submit', (e) => { e.preventDefault(); teamAction('/api/teams/invite', { username: new FormData(e.target).get('username') }); e.target.reset(); });
 
   async function teamAction(path, body) {
     $('#teamError').textContent = '';

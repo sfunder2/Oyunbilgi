@@ -60,7 +60,8 @@ select {
   background: #0f1430; color: var(--text); font-size: 1rem;
 }
 .card h3 { margin: 18px 0 6px; }
-form.inline input { margin: 0; text-transform: uppercase; }
+form.inline input { margin: 0; }
+form.inline input[name=code], form.inline input[name=opponentCode] { text-transform: uppercase; }
 .list { list-style: none; padding: 0; margin: 0; }
 .list li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); gap: 8px; }
 .list li:last-child { border-bottom: 0; }
@@ -177,3 +178,13 @@ code { background: #0f1430; padding: 2px 8px; border-radius: 6px; color: var(--a
 .duel-actions { display: flex; gap: 6px; }
 #dTimerBar { height: 100%; background: var(--accent); width: 100%; transition: background .3s; }
 #dTimerBar.urgent { background: var(--red); }
+
+/* Takım dizini ve istekler */
+#reqNote { margin: 0 0 8px; }
+.card h3.first { margin-top: 0; }
+form.inline.stack { flex-wrap: wrap; }
+form.inline.stack select, form.inline.stack input { flex: 1 1 100%; }
+.list li .sub { display: block; color: var(--muted); font-size: .85rem; margin-top: 2px; }
+.list li > div:first-child { flex: 1; min-width: 0; }
+.list li .btns { display: flex; gap: 6px; flex-shrink: 0; }
+.list li .btns button { padding: 6px 10px; font-size: .85rem; }

@@ -55,11 +55,41 @@
             <h3>Üyeler (bugün)</h3>
             <ul id="teamMembers" class="list"></ul>
             <form id="duelForm" class="inline hidden"><input name="opponentCode" placeholder="Rakip takım kodu" maxlength="6" required><button type="submit">Düello iste</button></form>
+            <div id="teamOwnerBox" class="hidden">
+              <h3>Katılma istekleri <span id="reqBadge" class="badge hidden"></span></h3>
+              <ul id="teamRequests" class="list"></ul>
+              <h3>Takım ayarları</h3>
+              <form id="teamSettingsForm" class="inline stack">
+                <select name="joinMode" aria-label="Katılım modu">
+                  <option value="open">Herkes doğrudan katılabilir</option>
+                  <option value="request">Katılmak için istek gerekir</option>
+                  <option value="closed">Yeni üye almıyoruz</option>
+                </select>
+                <input name="description" maxlength="80" placeholder="Kısa açıklama (örn. Retro sevenler)">
+                <button type="submit">Kaydet</button>
+              </form>
+              <h3>Oyuncu davet et</h3>
+              <form id="inviteForm" class="inline"><input name="username" placeholder="Oyuncu adı" maxlength="20" required><button type="submit">Davet et</button></form>
+              <ul id="teamInvitesSent" class="list"></ul>
+            </div>
             <h3>Düellolar</h3>
             <ul id="duelList" class="list"></ul>
             <button id="teamLeaveBtn" class="ghost small">Takımdan ayrıl</button>
           </div>
           <p class="error" id="teamError"></p>
+        </div>
+        <div class="card hidden" id="teamDirCard">
+          <h2>🔎 Takım ara</h2>
+          <div id="myRequestsBox" class="hidden">
+            <h3 class="first">Davetlerim</h3>
+            <ul id="myInvites" class="list"></ul>
+            <h3>Gönderdiğim istekler</h3>
+            <ul id="myRequests" class="list"></ul>
+          </div>
+          <p class="muted">Boş yeri olan takımlar. Açık takıma hemen katılırsın, diğerlerine kaptana istek gidersin.</p>
+          <input id="reqNote" maxlength="100" placeholder="Kaptana kısa not (isteğe bağlı)">
+          <form id="teamSearchForm" class="inline search"><input name="q" placeholder="Takım adı ara" maxlength="20"><button type="submit">Ara</button></form>
+          <ul id="teamDir" class="list"></ul>
         </div>
         <div class="card">
           <h2>Yeni oyun</h2>
