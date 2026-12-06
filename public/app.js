@@ -200,7 +200,7 @@
     $('#dFeedback').textContent = '';
     $('#dAnswerCard').className = 'answer-card hidden';
     if (q.number === 1) { combo.n = 0; $('#dCombo').classList.add('hidden'); }
-    $('#dOptions').innerHTML = q.options.map((o, i) => `<button class="option" data-choice="${i}">${String.fromCharCode(65 + i)}) ${esc(o)}</button>`).join('');
+    $('#dOptions').innerHTML = q.options.map((o, i) => optionHtml(i, o, false)).join('');
     sfx.play('question');
     startTimer(q.durationMs, q.remainingMs, '#dTimerBar');
     // Süre dolarsa istemci "cevapsız" bildirir (sunucu zaten kendi saatine göre karar verir).
@@ -223,7 +223,7 @@
       if (r.correct) sfx.play('correct'); else sfx.play('wrong');
       $('#dFeedback').textContent = '';
       const correctBtn = document.querySelector(`#dOptions [data-choice="${r.correctAnswer}"]`);
-      answerFx({ correct: r.correct, points: r.points, timedOut: r.timedOut, picked: document.querySelector(`#dOptions [data-choice="${choice}"]`) || correctBtn, answerText: correctBtn && correctBtn.textContent.replace(/^[A-D]\)\s*/, ''), cardSel: '#dAnswerCard', boxSel: '.daily-q', comboSel: '#dCombo' });
+      answerFx({ correct: r.correct, points: r.points, timedOut: r.timedOut, picked: document.querySelector(`#dOptions [data-choice="${choice}"]`) || correctBtn, answerText: optText(correctBtn), cardSel: '#dAnswerCard', boxSel: '.daily-q', comboSel: '#dCombo' });
       await new Promise((res) => setTimeout(res, 1600));
       if (r.done) return showDailyResult(r.result);
       showDailyQuestion(r.next);
@@ -757,13 +757,15 @@
     $('#roomMode').textContent = room.modeLabel;
     $('#roomCode').textContent = room.code;
     $('#inviteLink').value = `${location.origin}/?oda=${room.code}`;
-    $('#teams').innerHTML = room.teams.map((t) => {
+    const teamCol = (t) => {
       const empty = Math.max(0, room.teamSize - t.members.length);
       return `<div class="team ${t.id}" data-team="${t.id}">
-        <h3>${esc(t.name)} <span class="muted">(${t.members.length}/${room.teamSize})</span></h3>
-        <ul>${t.members.map((m) => `<li>${esc(m.username)}${m.username === room.host ? ' 👑' : ''}${m.username === state.username ? ' (sen)' : ''}</li>`).join('')}
-        ${'<li class="slot">boş yer</li>'.repeat(empty)}</ul></div>`;
-    }).join('');
+        <h3>${esc(t.name)} <span class="muted">${t.members.length}/${room.teamSize}</span></h3>
+        <ul>${t.members.map((m) => `<li class="player ${m.username === state.username ? 'me' : ''}"><span class="avatar sm">${esc(m.username.slice(0, 1).toLocaleUpperCase('tr'))}</span><b>${esc(m.username)}</b>${m.username === room.host ? '<span class="crown-tag" title="Oda sahibi">👑</span>' : ''}${m.username === state.username ? '<span class="muted">(sen)</span>' : ''}</li>`).join('')}
+        ${'<li class="slot">＋ Boş yer</li>'.repeat(empty)}</ul></div>`;
+    };
+    $('#teams').innerHTML = room.teams.length === 2 ? `${teamCol(room.teams[0])}<div class="vs-badge" aria-hidden="true">VS</div>${teamCol(room.teams[1])}` : room.teams.map(teamCol).join('');
+    $('#teams').classList.toggle('solo-room', room.teams.length < 2);
     const isHost = room.host === state.username;
     $('#startBtn').classList.toggle('hidden', !isHost);
     $('#startBtn').disabled = !room.canStart;
@@ -795,8 +797,10 @@
 
   // ---------- Oyun ----------
   function renderScores(el, teams, { showAnswered = false } = {}) {
+    const total = teams.reduce((n, t) => n + (t.score || 0), 0);
     el.innerHTML = teams.map((t) => `<div class="score-team ${t.id}">
       <div class="head"><span>${esc(t.name)}</span><span>${t.territories===undefined?t.score:t.territories+' bölge · '+t.score+' puan'}</span></div>
+      ${teams.length > 1 ? `<div class="share-bar"><i style="width:${total ? Math.round((t.score / total) * 100) : 50}%"></i></div>` : ''}
       <ul>${t.members.map((m) => `<li><span>${esc(m.username)}${showAnswered && state.answeredBy.has(m.username) ? ' <span class="done">✓</span>' : ''}</span><span>${m.points}</span></li>`).join('')}</ul>
     </div>`).join('');
   }
@@ -916,6 +920,11 @@
     renderJokers();
   });
 
+  function optionHtml(i, text, disabled) {
+    return `<button class="option" data-choice="${i}" ${disabled ? 'disabled' : ''}><span class="opt-letter">${String.fromCharCode(65 + i)}</span><span class="opt-text">${esc(text)}</span></button>`;
+  }
+  const optText = (b) => (b && (b.querySelector('.opt-text') || b).textContent) || '';
+
   function hideOptions(hidden) {
     (hidden || []).forEach((i) => {
       const b = document.querySelector(`.option[data-choice="${i}"]`);
@@ -935,7 +944,7 @@
     $('#feedback').textContent = '';
     $('#answerCard').className = 'answer-card hidden';
     const alreadyAnswered = state.answeredBy.has(state.username);
-    $('#options').innerHTML = q.options.map((o, i) => `<button class="option" data-choice="${i}" ${alreadyAnswered ? 'disabled' : ''}>${String.fromCharCode(65 + i)}) ${esc(o)}</button>`).join('');
+    $('#options').innerHTML = q.options.map((o, i) => optionHtml(i, o, alreadyAnswered)).join('');
     if (alreadyAnswered) $('#feedback').textContent = 'Cevabın alındı, diğerleri bekleniyor…';
     sfx.play('question');
     startTimer(q.durationMs, q.remainingMs);
@@ -977,7 +986,7 @@
     if (mine && mine.correct) { sfx.play('correct'); bump(); } else if (mine && !mine.skipped) sfx.play('wrong');
     if (mine && !mine.skipped) {
       const ab = document.querySelector(`#options [data-choice="${answer}"]`);
-      answerFx({ correct: mine.correct, points: mine.points, timedOut: mine.choice === null, picked: document.querySelector(`#options [data-choice="${state.myChoice}"]`) || ab, answerText: ab && ab.textContent.replace(/^[A-D]\)\s*/, ''), cardSel: '#answerCard', boxSel: '.question-card', comboSel: '#combo' });
+      answerFx({ correct: mine.correct, points: mine.points, timedOut: mine.choice === null, picked: document.querySelector(`#options [data-choice="${state.myChoice}"]`) || ab, answerText: optText(ab), cardSel: '#answerCard', boxSel: '.question-card', comboSel: '#combo' });
     }
     $('#feedback').textContent = mine && mine.skipped ? `Pas geçtin, +${mine.points} puan.` : !mine || mine.choice === null ? 'Süre doldu!' : mine.correct ? `Doğru! +${mine.points} puan` : 'Yanlış cevap.';
     if (mine && !mine.skipped) $('#feedback').textContent = '';
@@ -1013,6 +1022,17 @@
     else if (summary.winner === 'draw') title = 'Berabere!';
     else title = mine && summary.winner === mine.id ? 'Kazandınız! 🏆' : 'Kaybettiniz, bir dahakine!';
     $('#resultTitle').textContent = title;
+    $('#winnerLabel').textContent = summary.winner === null ? 'ANTRENMAN' : summary.winner === 'draw' ? 'BERABERE' : 'KAZANAN TAKIM';
+    $('#winnerBanner').className = `winner-banner ${summary.winner === null ? 'solo' : summary.winner === 'draw' ? 'draw' : mine && summary.winner === mine.id ? 'win' : 'loss'}`;
+    const everyone = summary.teams.flatMap((t) => t.members.map((m) => ({ ...m, team: t.name })));
+    const mvp = everyone.slice().sort((x, y) => y.points - x.points || y.correct - x.correct)[0];
+    $('#mvpCard').innerHTML = mvp ? `<small>⭐ MVP</small><div class="avatar mvp-avatar">${esc(mvp.username.slice(0, 1).toLocaleUpperCase('tr'))}</div><b>${esc(mvp.username)}</b><span class="muted">${esc(mvp.team)} · ${mvp.points} puan · ${mvp.correct} doğru</span>` : '';
+    const meNow = everyone.find((m) => m.username === state.username);
+    const xpGain = meNow ? 10 + meNow.correct * 10 : 0;
+    $('#xpCard').innerHTML = `<small>✨ Kazanılan XP</small><b class="xp-num" id="xpNum">+0</b><span class="muted">${meNow ? `${meNow.correct} doğru cevap · ${meNow.points} puan` : ''}</span>`;
+    const xpEl = $('#xpNum');
+    if (reduceMotion()) xpEl.textContent = `+${xpGain}`;
+    else { const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / 1000); xpEl.textContent = `+${Math.round(xpGain * k)}`; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
     const won = summary.winner !== null && summary.winner !== 'draw' && mine && summary.winner === mine.id;
     sfx.play(won || summary.winner === null ? 'win' : summary.winner === 'draw' ? 'round' : 'lose');
     if (won) confetti();
