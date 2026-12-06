@@ -3,6 +3,7 @@ const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
+const progress = require('./progress');
 const { Server } = require('socket.io');
 const platform=require('./platform');
 const tournaments=require('./tournaments');
@@ -60,6 +61,11 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
     if (!user) return res.status(401).json({ error: 'Oturum bulunamadı.' });
     const league = leagueOf(user.stats.elo);
     res.json({ username: user.username, stats: user.stats, league: league.name, leagueIcon: league.icon });
+  });
+  app.get('/api/profile', (req, res) => {
+    const user = auth.userFromToken(bearer(req));
+    if (!user) return res.status(401).json({ error: 'Oturum bulunamadı.' });
+    res.json(progress.profile(user, platform.profile(user)));
   });
   // period: all (varsayılan, toplam puan) | weekly (bu haftanın puanı) | elo (lig sıralaması)
   app.get('/api/leaderboard', (req, res) => {
@@ -127,7 +133,16 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
         u.stats.correct += m.correct;
         u.stats.answered += summary.totalQuestions;
         if (won) u.stats.wins += 1;
+        if (summary.winner !== null) {
+          u.stats.winStreak = won ? (u.stats.winStreak || 0) + 1 : 0;
+          u.stats.bestWinStreak = Math.max(u.stats.bestWinStreak || 0, u.stats.winStreak);
+        }
         if (delta) u.stats.elo = Math.max(0, before + (i === 0 ? delta.a : delta.b));
+        if (delta) {
+          const h = (u.stats.eloHistory ||= []);
+          h.push({ t: new Date(now()).toISOString(), elo: u.stats.elo });
+          if (h.length > 30) h.splice(0, h.length - 30);
+        }
         m.elo = { before, after: u.stats.elo, league: leagueOf(u.stats.elo).name };
       }
     }

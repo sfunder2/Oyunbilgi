@@ -100,6 +100,42 @@
     applyTheme(theme);
   });
 
+  // ---------- Oyuncu profili, lig merdiveni, başarılar ----------
+  function eloChart(h) {
+    if (h.length < 2) return '<p class="muted">Grafik için en az 2 dereceli maç gerekir. 2v2 ve üzeri maçlar ELO\'yu değiştirir.</p>';
+    const W = 320, H = 130, pad = 14;
+    const ys = h.map((x) => x.elo);
+    const lo = Math.min(...ys) - 10, hi = Math.max(...ys) + 10;
+    const pts = h.map((x, i) => [pad + (i / (h.length - 1)) * (W - 2 * pad), H - pad - ((x.elo - lo) / (hi - lo)) * (H - 2 * pad)]);
+    const line = pts.map((p) => p.join(',')).join(' ');
+    const last = pts[pts.length - 1];
+    return `<svg viewBox="0 0 ${W} ${H}" class="elo-chart" role="img" aria-label="ELO geçmişi"><polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="5" fill="var(--accent)"/><text x="${pad}" y="12" fill="var(--muted)" font-size="11">${hi - 10}</text><text x="${pad}" y="${H - 2}" fill="var(--muted)" font-size="11">${lo + 10}</text></svg>`;
+  }
+  async function openProfile() {
+    show('profile');
+    try {
+      const p = await api('/api/profile');
+      $('#pfName').textContent = p.username;
+      $('#pfHero').innerHTML = `<div class="avatar big-avatar">${esc(p.username.slice(0, 1).toLocaleUpperCase('tr'))}</div>
+        <div class="pf-info"><b>${esc(p.username)}</b><span class="league-badge">${p.leagueIcon} ${esc(p.league)}</span>
+        <span class="muted">Seviye ${p.level} · ${p.xp} XP</span><progress max="500" value="${p.xp % 500}"></progress></div>
+        <div class="pt-elo"><small>Elo</small><b>${p.elo}</b></div>
+        <div class="pf-stats"><div><b>${p.stats.matches}</b>Maç</div><div><b>${p.stats.wins}</b>Galibiyet</div><div><b>${p.stats.answered ? Math.round((p.stats.correct / p.stats.answered) * 100) : 0}%</b>İsabet</div><div><b>${p.stats.bestWinStreak}</b>En iyi seri</div><div><b>${p.stats.dailyBest}</b>Günlük seri</div></div>`;
+      const idx = p.ladder.steps.findIndex((l) => l.name === p.ladder.current);
+      $('#pfLadder').innerHTML = p.ladder.steps.map((l, i) => `<div class="rung ${i < idx ? 'passed' : i === idx ? 'current' : ''}"><span>${l.icon}</span><b>${esc(l.name)}</b><small>${l.min ? l.min + '+' : 'başlangıç'}</small></div>`).join('');
+      $('#pfLadderBar').style.width = `${p.ladder.progress * 100}%`;
+      $('#pfNext').textContent = p.ladder.next ? `${p.ladder.next.icon} ${p.ladder.next.name} için ${p.ladder.next.remaining} ELO kaldı.` : 'En üst ligdesin. Tebrikler, şampiyon!';
+      $('#pfChart').innerHTML = eloChart(p.eloHistory);
+      $('#pfCats').innerHTML = p.categories.length
+        ? p.categories.map((c) => `<div class="cat-row"><span>${esc(c.name)}</span><div class="share-bar"><i style="width:${c.accuracy}%"></i></div><b>%${c.accuracy}</b></div>`).join('')
+        : '<p class="muted">Canlı maç oynadıkça kategori isabetin burada görünür.</p>';
+      $('#pfEarned').textContent = `(${p.earned}/${p.achievements.length})`;
+      $('#pfBadges').innerHTML = p.achievements.map((a) => `<div class="badge-tile ${a.done ? 'done' : 'locked'}" title="${esc(a.desc)}"><span class="bt-icon">${a.icon}</span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></div>`).join('');
+    } catch (err) { $('#pfHero').textContent = err.message; }
+  }
+  $('#pfBack').addEventListener('click', () => { show('lobby'); refreshLobby(); });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-open="profile"]')) { sfx.play('click'); openProfile(); } });
+
   // ---------- Mobil alt gezinme ----------
   for (const nav of [$('#bottomNav'), $('#sideNav')]) {
     nav.addEventListener('click', (e) => {
@@ -250,7 +286,7 @@
     };
     requestAnimationFrame(step);
   }
-  const LEAGUE_STEPS = [['Bronz', '🥉', 0], ['Gümüş', '🥈', 1100], ['Altın', '🥇', 1250], ['Platin', '🔷', 1400], ['Elmas', '💎', 1550]];
+  const LEAGUE_STEPS = [['Bronz', '🥉', 0], ['Gümüş', '🥈', 1100], ['Altın', '🥇', 1250], ['Platin', '🔷', 1400], ['Elmas', '💎', 1550], ['Şampiyon', '👑', 1750]];
   const leagueIdx = (elo) => LEAGUE_STEPS.reduce((n, l, i) => (elo >= l[2] ? i : n), 0);
   function leagueProgress(elo) {
     const i = leagueIdx(elo);
