@@ -173,6 +173,8 @@
     $('#teamCode').value = team.id;
     $('#teamMembers').innerHTML = team.members.map((m) => `<li><div>${esc(m.username)}${m.username === team.owner ? ' 👑' : ''}<span class="sub ${m.played ? 'ok' : 'wait'}">${m.played ? `✓ ${m.points} puan` : m.started ? 'oynuyor…' : 'henüz oynamadı'}</span></div>${team.isOwner && m.username !== state.username ? `<span class="btns"><button class="ghost" data-member="transfer" data-user="${esc(m.username)}">Kaptan yap</button><button class="ghost" data-member="kick" data-user="${esc(m.username)}">Çıkar</button></span>` : ''}</li>`).join('');
     $('#duelForm').classList.toggle('hidden', !team.isOwner);
+    loadChat();
+    loadNotifications();
     $('#duelList').innerHTML = duels.length ? duels.map((d) => duelRow(team, d)).join('') : '<li class="muted">Henüz düello yok. Kaptan başka bir takıma düello isteyebilir (takımlar aynı büyüklükte olmalı).</li>';
   }
 
@@ -192,6 +194,41 @@
     }
     return `<li class="muted"><span>${esc(d.a.name)} – ${esc(d.b.name)}</span><span>${d.status === 'declined' ? 'reddedildi' : 'iptal edildi'}</span></li>`;
   }
+
+  // ----- Takım sohbeti, bildirimler, rakip bul -----
+  async function loadChat() {
+    if (!state.team) return;
+    try {
+      const { messages } = await api('/api/teams/chat');
+      const log = $('#tChatLog');
+      const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+      log.innerHTML = messages.length
+        ? messages.map((m) => m.system ? `<li class="sys">${esc(m.text)}</li>` : `<li class="${m.user === state.username ? 'mine' : ''}"><b>${esc(m.user)}</b> ${esc(m.text)}<span class="muted">${new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span></li>`).join('')
+        : '<li class="sys">Henüz mesaj yok. İlk mesajı sen yaz!</li>';
+      if (atBottom) log.scrollTop = log.scrollHeight;
+      $('#tChatBadge').classList.add('hidden');
+    } catch (_) { /* sessiz */ }
+  }
+  $('#tChatForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = new FormData(e.target).get('text');
+    e.target.reset();
+    try { await api('/api/teams/chat', { text }); loadChat(); } catch (err) { $('#tChatLog').insertAdjacentHTML('beforeend', `<li class="sys error">${esc(err.message)}</li>`); }
+  });
+  $('#findRivalBtn').addEventListener('click', () => teamAction('/api/teams/find-rival', {}));
+
+  async function loadNotifications() {
+    try {
+      const { count, items } = await api('/api/notifications');
+      $('#notifCard').classList.toggle('hidden', !count);
+      $('#notifList').innerHTML = items.map((i) => `<li>${{ invite: '✉️', request: '🙋', duel: '⚔️', play: '⏰', chat: '💬' }[i.kind] || '•'} ${esc(i.text)}</li>`).join('');
+    } catch (_) { /* sessiz */ }
+  }
+  setInterval(() => {
+    if (!state.token || $('#view-lobby').classList.contains('hidden')) return;
+    loadChat();
+    loadNotifications();
+  }, 6000);
 
   // ----- Takım bulma: dizin, istekler, davetler, ayarlar -----
   const joinModeText = { open: 'Herkes katılabilir', request: 'İstekle', closed: 'Kapalı' };

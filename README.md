@@ -73,3 +73,8 @@ Yeni soru eklemek için `src/questions.js` içindeki ilgili kategoriye `[soru, d
 - Liderlik tablosu → **Takımlar**: tüm takımlar ELO, bugünkü ve haftalık üye ortalaması, G-M-B ile listelenir.
 - Bir takıma tıkla: profil (üyeler, form). İkinci takıma tıkla: yan yana karşılaştırma ve aralarındaki düello geçmişi.
 - API: `GET /api/teams/:id/profile`, `GET /api/teams/compare?a=&b=`.
+
+## Takım sohbeti, bildirimler, Rakip bul
+- Takım sohbeti (kalıcı, son 100 mesaj; katılma/ayrılma sistem mesajları), okunmamış sayacı.
+- 🔔 Bildirimler: davetler, bekleyen istekler, düello istekleri, oynanmamış düello günü, yeni sohbet mesajları.
+- 🎯 Rakip bul: kaptan tek tıkla ELO'su en yakın, aynı büyüklükte, boştaki takıma düello isteği gönderir.

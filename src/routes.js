@@ -32,6 +32,10 @@ function mountRoutes(app, { auth, daily, teams, store }) {
   app.get('/api/teams/leaderboard', route(() => teams.leaderboard(), { authed: false }));
   app.get('/api/teams/compare', route((req) => teams.compare(req.query.a, req.query.b), { authed: false }));
   app.get('/api/teams/:id/profile', route((req) => teams.profile(req.params.id), { authed: false }));
+  app.get('/api/teams/chat', route((req, me) => teams.chatList(me)));
+  app.post('/api/teams/chat', route((req, me) => teams.chatSend(me, req.body.text)));
+  app.get('/api/notifications', route((req, me) => teams.notifications(me)));
+  app.post('/api/teams/find-rival', route((req, me) => (teams.findRival(me), teams.view(me))));
   app.post('/api/teams', route((req, me) => teams.create(me, req.body.name)));
   app.post('/api/teams/join', route((req, me) => teams.join(me, req.body.code)));
   app.post('/api/teams/leave', route((req, me) => teams.leave(me)));
