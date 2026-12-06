@@ -90,3 +90,6 @@ Daire geri sayım (yeşilden kırmızıya), doğru cevapta konfeti ve uçan puan
 
 ## Arayüz (paket 4): sonuç ekranı
 Skor sayma animasyonu, lig ilerleme çubuğu ve lig atlama kutlaması, soruları gözden geçirme (günlük), paylaşılabilir sonuç görseli (PNG) ve canlı oyunlarda Rövanş düğmesi.
+
+## Arena tasarımı
+Lobi, verilen tasarıma göre yeniden düzenlendi: sol menü (masaüstü), üstte oda arama / "Oda Koduyla Katıl" / "Oda Oluştur", hero banner, oyun modu kartları (Klasik, Sprint, Maraton, Bilgi İmparatorluğu), takım boyutu seçici, açık odalar tablosu ve sağda profil, liderlik, arkadaşlar ve kategori koçu paneli. Mobilde tek sütun ve alt gezinme. Mor-altın koyu tema; tüm özellikler (günlük sorular, takımlar, düello, sohbet, turnuva) yerinde.

@@ -42,7 +42,10 @@
     const m = home.me;
     if (m) {
       const s = m.stats;
-      $('#homeMe').innerHTML = `<h3>${m.leagueIcon} ${esc(m.league)}</h3><p class="big-num">${s.elo} <small>ELO</small></p><p class="muted">${s.wins} galibiyet · ${s.matches} maç · %${s.answered ? Math.round((s.correct / s.answered) * 100) : 0} isabet</p>`;
+      $('#homeMe').innerHTML = `<div class="avatar" aria-hidden="true">${esc((state.username || '?').slice(0, 1).toLocaleUpperCase('tr'))}</div>
+        <div class="pt-info"><b class="pt-name">${esc(state.username || '')}</b><span class="league-badge">${m.leagueIcon} ${esc(m.league)}</span></div>
+        <div class="pt-elo"><small>Elo</small><b>${s.elo}</b></div>
+        <p class="muted pt-line">${s.wins} galibiyet · ${s.matches} maç · %${s.answered ? Math.round((s.correct / s.answered) * 100) : 0} isabet</p>`;
     }
     const t = home.team;
     if (!t) {
@@ -98,12 +101,29 @@
   });
 
   // ---------- Mobil alt gezinme ----------
-  $('#bottomNav').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-goto]');
-    if (!b) return;
-    const el = document.getElementById(b.dataset.goto);
-    if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    $('#bottomNav').querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+  for (const nav of [$('#bottomNav'), $('#sideNav')]) {
+    nav.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-goto]');
+      if (!b) return;
+      const el = document.getElementById(b.dataset.goto);
+      if (el) el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+      nav.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+    });
+  }
+  // Oyun modu kartları: seçilen yarışma biçimini belirler (takım boyutu düğmeleri odayı açar)
+  $('#modeCards').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-variant]');
+    if (!c) return;
+    sfx.play('click');
+    $('#variant').value = c.dataset.variant;
+    document.querySelectorAll('#modeCards .mode-card').forEach((x) => x.classList.toggle('selected', x === c));
+    document.querySelector('.size-row').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
+  });
+  $('#heroPlay').addEventListener('click', () => { sfx.play('click'); document.querySelector('.mode.solo').click(); });
+  $('#createToggle').addEventListener('click', () => document.querySelector('.size-row').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' }));
+  $('#joinToggle').addEventListener('click', () => {
+    $('#joinForm').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
+    $('#joinForm input').focus();
   });
 
   async function api(path, body) {
@@ -586,7 +606,7 @@
       const a=await api('/api/arena'),p=a.profile;
       $('#arenaProfile').innerHTML='<div class="arena-rank">'+esc(p.rank)+' · '+p.rating+' Elo</div><p>Seviye '+p.level+' · '+p.xp+' XP</p><progress max="500" value="'+(p.xp%500)+'"></progress><p>'+p.badges.map(esc).join(' · ')+'</p>';
       $('#arenaCoach').innerHTML=a.coaching.length?a.coaching.map(c=>'<p>'+esc(c.category)+' · %'+c.accuracy+'</p>').join(''):'İlk maçından sonra öneriler burada.';
-      $('#arenaFriends').textContent=p.friends.join(', ')||'Henüz arkadaşın yok.';
+      $('#arenaFriends').innerHTML=p.friends.length?p.friends.map(f=>'<div class="friend"><span class="avatar sm">'+esc(f.slice(0,1).toLocaleUpperCase('tr'))+'</span><b>'+esc(f)+'</b></div>').join(''):'<p class="muted">Henüz arkadaşın yok. Aşağıdan istek gönder.</p>';
       $('#arenaRequests').replaceChildren(...a.requests.map(r=>{const b=document.createElement('button');b.textContent=r.from+' · Kabul et';b.onclick=async()=>{try{await api('/api/arena/accept',{id:r.id});await refreshArena();}catch(e){$('#arenaStatus').textContent=e.message;}};return b;}));
     }catch(e){$('#arenaStatus').textContent=e.message;}
   }
@@ -624,12 +644,17 @@
     }
   }
 
+  let lastRooms = [];
   function renderRooms(rooms) {
-    $('#roomList').innerHTML = rooms.length
-      ? rooms.map((r) => `<li><span><b>${esc(r.modeLabel)}</b> · ${esc(r.host)} <span class="muted">(${r.players}/${r.capacity})</span></span>
-          <button class="small" data-join="${esc(r.code)}" ${r.players >= r.capacity ? 'disabled' : ''}>Katıl</button></li>`).join('')
-      : '<li class="muted">Açık oda yok. Yeni bir tane kur!</li>';
+    if (rooms) lastRooms = rooms;
+    const q = $('#roomSearch').value.trim().toLocaleLowerCase('tr');
+    const list = lastRooms.filter((r) => !q || `${r.host} ${r.modeLabel} ${r.code}`.toLocaleLowerCase('tr').includes(q));
+    $('#roomList').innerHTML = list.length
+      ? list.map((r) => `<tr><td><b>${esc(r.host)}</b> odası <span class="muted">#${esc(r.code)}</span></td><td>${esc(r.modeLabel)}</td><td>${r.players} / ${r.capacity}</td>
+          <td><button class="join-btn" data-join="${esc(r.code)}" ${r.players >= r.capacity ? 'disabled' : ''}>Katıl ›</button></td></tr>`).join('')
+      : `<tr><td colspan="4" class="muted">${q ? 'Aramana uyan oda yok.' : 'Açık oda yok. Yukarıdan yeni bir tane kur!'}</td></tr>`;
   }
+  $('#roomSearch').addEventListener('input', () => renderRooms());
 
   $('#roomList').addEventListener('click', (e) => {
     const code = e.target.dataset.join;
