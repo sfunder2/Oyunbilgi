@@ -230,10 +230,10 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
 
     on('room:leave', () => leaveCurrent());
 
-    on('game:answer', ({ choice }) => {
+    on('game:answer', ({ choice, questionId }) => {
       const room = rooms.get(userRoom.get(username));
       if (!room) throw new Error('Bir odada değilsin.');
-      const result = room.answer(username, choice);
+      const result = room.answer(username, choice, questionId);
       if (!result) throw new Error('Cevap alınamadı.');
       return result;
     });
