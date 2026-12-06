@@ -12,6 +12,14 @@ Kayıtlı kullanıcıların tek başına ya da takım halinde (1vs1'den 5vs5'e k
 - **Liderlik tablosu:** Toplam puan, maç sayısı, galibiyet ve isabet oranı. Lobide son maçların da listelenir.
 - Oyun sırasında sayfa yenilenirse oyuncu kaldığı yerden devam eder.
 
+## İnternette yayınlama
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sfunder2/Oyunbilgi)
+
+Butona tıklayıp GitHub hesabınla Render'a giriş yap, "Deploy Blueprint" de. Birkaç dakika sonra `https://oyunbilgi-xxxx.onrender.com` gibi bir adres verilir.
+
+Ücretsiz planda iki sınırlama var: 15 dakika kimse girmezse sunucu uyur (ilk açılış ~1 dakika sürer) ve sunucu yeniden başladığında `data/db.json` silinir, yani kullanıcılar ve skorlar sıfırlanır. Kalıcı veri için ücretli bir disk eklenmeli ya da bir veritabanına geçilmeli.
+
 ## Çalıştırma
 
 Node.js 18 veya üzeri gerekir.

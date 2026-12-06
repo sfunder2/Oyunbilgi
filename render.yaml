@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: oyunbilgi
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/leaderboard
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
