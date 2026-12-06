@@ -23,6 +23,7 @@ const shapes=[
 const centers=[[-68,-42],[47,-57],[-32,23],[82,25],[0,77]];
 function points(shape){return shape.map(p=>p.join(',')).join(' ');}
 function makeMap(root){
+ const uid=root.id||'empire';
  root.replaceChildren();const top=el('div','empire-header',undefined,root);
  const title=el('div','',undefined,top);el('small','empire-kicker','ARENA · DÜNYA FETHİ',title);el('h2','','Bilgi İmparatorluğu',title);
  const stats=el('div','empire-stats',undefined,top);
@@ -32,21 +33,26 @@ function makeMap(root){
  const viewport=el('div','empire-viewport',undefined,root);
  const canvas=svg('svg',{viewBox:'0 0 1000 600',class:'empire-svg',role:'group','aria-label':'Otuz bölgeli fantastik savaş haritası'},viewport);
  const defs=svg('defs',{},canvas);
- const sea=svg('radialGradient',{id:'empire-sea'},defs);svg('stop',{offset:'0%','stop-color':'#20576c'},sea);svg('stop',{offset:'100%','stop-color':'#0a1d32'},sea);
- const pattern=svg('pattern',{id:'empire-grid',width:52,height:52,patternUnits:'userSpaceOnUse'},defs);svg('path',{d:'M0 0L52 52M52 0L0 52',stroke:'#b1d1d6','stroke-opacity':'.09',fill:'none'},pattern);
- svg('rect',{width:1000,height:600,fill:'url(#empire-sea)'},canvas);svg('rect',{width:1000,height:600,fill:'url(#empire-grid)'},canvas);
- const layer=svg('g',{},canvas);const paths=[];
+ const sea=svg('radialGradient',{id:uid+'-sea'},defs);svg('stop',{offset:'0%','stop-color':'#20576c'},sea);svg('stop',{offset:'100%','stop-color':'#0a1d32'},sea);
+ const pattern=svg('pattern',{id:uid+'-grid',width:52,height:52,patternUnits:'userSpaceOnUse'},defs);svg('path',{d:'M0 0L52 52M52 0L0 52',stroke:'#b1d1d6','stroke-opacity':'.09',fill:'none'},pattern);
+ svg('rect',{width:1000,height:600,fill:'url(#'+uid+'-sea)'},canvas);svg('rect',{width:1000,height:600,fill:'url(#'+uid+'-grid)'},canvas);
+ const layer=svg('g',{},canvas);const paths=[], realmCounts=[];
  for(const [a,b] of [[0,1],[0,2],[0,3],[1,3],[1,5],[2,4],[3,4],[3,5],[4,5]])svg('path',{d:'M'+realms[a].x+' '+realms[a].y+' Q500 300 '+realms[b].x+' '+realms[b].y,fill:'none',stroke:'#e5d7aa','stroke-opacity':'.45','stroke-width':2,'stroke-dasharray':'6 9'},layer);
  realms.forEach((realm,c)=>{
- const g=svg('g',{transform:'translate('+realm.x+' '+realm.y+')'},layer);
+ const g=svg('g',{transform:'translate('+realm.x+' '+realm.y+') rotate('+[-12,8,14,-9,11,-15][c]+') scale('+[1.12,1.05,.96,.83,.9,1.13][c]+')'},layer);
  shapes.forEach((shape,i)=>{
  const id=c*5+i;const tile=svg('g',{class:'empire-tile',tabindex:0,role:'button','data-tile':id},g);
  const poly=svg('polygon',{points:points(shape),fill:realm.c,'fill-opacity':'.28',stroke:realm.c,'stroke-width':3,'stroke-linejoin':'round'},tile);
- const [x,y]=centers[i];const mark=label(tile,x,y+6,i===0?'♜':'•','empire-marker');const tt=svg('title',{},tile);
+ const [x,y]=centers[i];
+ const terrain=svg('g',{'pointer-events':'none',opacity:'.65',transform:'translate('+x+' '+(y-14)+')'},tile);
+ if(c===0||c===1||c===3)svg('path',{d:'M-24 10L-11 -12L-3 0L9 -20L25 10Z',fill:'#081a29',stroke:realm.c,'stroke-width':1.2},terrain);
+ else if(c===2||c===4)for(const xx of [-13,0,13])svg('path',{d:'M'+xx+' -14l-7 15h14z',fill:'#081a29',stroke:realm.c,'stroke-width':1},terrain);
+ else svg('path',{d:'M-18 6l8-16 8 16 11-22 12 22z',fill:'#081a29',stroke:realm.c,'stroke-width':1},terrain);
+ const mark=label(tile,x,y+6,i===0?'♜':'•','empire-marker');const tt=svg('title',{},tile);
  paths[id]={tile,poly,mark,tt,realm};
  tile.addEventListener('click',()=>inspect(id));tile.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspect(id);}});
  });
- label(g,0,-116,realm.name,'empire-realm-name');
+ label(g,0,-116,realm.name,'empire-realm-name');realmCounts[c]=label(g,0,128,'0 / 5','empire-realm-name');
  });
  // Original decorative navigation compass, wave lines and mountains.
  const compass=svg('g',{transform:'translate(925 95)'},canvas);svg('circle',{r:39,fill:'#0b2337',stroke:'#bca87a','stroke-width':2},compass);svg('path',{d:'M0 -35L8 -8L35 0L8 8L0 35L-8 8L-35 0L-8 -8Z',fill:'#d9c795'},compass);label(compass,0,-46,'K','empire-realm-name');
@@ -57,8 +63,9 @@ function makeMap(root){
  function inspect(id){selected=id;const t=data?.tiles.find(t=>t.id===id);if(!t)return;detail.replaceChildren();el('b','',t.name+(t.capital?' · Başkent':''),detail);el('span','',t.continent+' · '+(t.owner==='A'?'Mavi takım':t.owner==='B'?'Kırmızı takım':'Tarafsız')+(data.active===id?' · Bu sorunun hedefi':''),detail);paths.forEach((p,i)=>p.tile.classList.toggle('inspected',i===id));}
  function setZoom(n){scale=Math.max(1,Math.min(2,n));canvas.style.width=(scale*100)+'%';canvas.style.maxWidth='none';}
  for(const [t,fn] of [['−',()=>setZoom(scale-.25)],['+',()=>setZoom(scale+.25)],['Sığdır',()=>{setZoom(1);viewport.scrollTo(0,0)}]]){const b=el('button','empire-tool',t,zoom);b.type='button';b.onclick=fn;}
- const full=el('button','empire-tool','Tam ekran',zoom);full.type='button';full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen();}catch{status.textContent='Bu tarayıcı harita tam ekranını desteklemiyor.';}};
+ const full=el('button','empire-tool','Tam ekran',zoom);full.type='button';full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await (root.id==='empireMap'?document.getElementById('view-game'):root).requestFullscreen();}catch{status.textContent='Bu tarayıcı harita tam ekranını desteklemiyor.';}};
  return function update(next){data=next;const a=next.tiles.filter(t=>t.owner==='A').length,b=next.tiles.filter(t=>t.owner==='B').length;stats.replaceChildren();el('span','team-a','MAVİ '+a+' / 30',stats);el('span','team-b','KIRMIZI '+b+' / 30',stats);el('span','neutral','BOŞ '+(30-a-b),stats);
+ next.continents.forEach((c,i)=>{if(realmCounts[i])realmCounts[i].textContent='M '+c.A+' · K '+c.B+' / 5';});
  for(const t of next.tiles){const p=paths[t.id];if(!p)continue;p.poly.setAttribute('fill',t.owner==='A'?'#167ac6':t.owner==='B'?'#bc3548':p.realm.c);p.poly.setAttribute('fill-opacity',t.owner?'.9':'.23');p.poly.setAttribute('stroke',t.owner==='A'?'#56c9ff':t.owner==='B'?'#ff8090':p.realm.c);p.tile.classList.toggle('target',next.active===t.id);p.tile.classList.toggle('captured',next.active==null&&next.last?.id===t.id&&!!next.last.owner);p.mark.textContent=t.capital?'♜':t.owner?'⚑':'·';p.tt.textContent=t.name;p.tile.setAttribute('aria-label',t.name+' '+(t.owner||'Tarafsız')+(next.active===t.id?' savaş hedefi':''));}
  const target=next.tiles.find(t=>t.id===next.active);const last=next.tiles.find(t=>t.id===next.last?.id);status.textContent=target?'⚔ Savaş hedefi: '+target.name:last?(next.last.owner?(next.last.owner==='A'?'Mavi':'Kırmızı')+' takım '+last.name+' bölgesini fethetti!':last.name+' tarafsız kaldı.'):'Dünya haritası';inspect(target?.id??selected??last?.id??0);
  };
