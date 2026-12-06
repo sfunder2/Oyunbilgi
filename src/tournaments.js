@@ -1,7 +1,7 @@
 'use strict';
 const {randomUUID}=require('node:crypto');
 function list(store){return store.data.tournaments ||= [];}
-function create(store,owner,name,size){name=String(name||'').trim();if(!name||name.length>48||![4,8,16].includes(size))throw Error('Geçersiz turnuva.');if(list(store).filter(t=>t.status!=='finished').length>=100)throw Error('Turnuva limiti.');const t={id:randomUUID(),owner,name,size,players:[owner],status:'open',rounds:[]};list(store).push(t);store.save();return t;}
+function create(store,owner,name,size){name=String(name||'').trim();if(!name||name.length>48||![4,8,16,32].includes(size))throw Error('Geçersiz turnuva.');if(list(store).filter(t=>t.status!=='finished').length>=100)throw Error('Turnuva limiti.');const t={id:randomUUID(),owner,name,size,players:[owner],status:'open',rounds:[]};list(store).push(t);store.save();return t;}
 function pair(players){const out=[];for(let i=0;i<players.length;i+=2)out.push({id:randomUUID(),players:players.slice(i,i+2),winner:null});return out;}
 function join(store,id,user){const t=list(store).find(t=>t.id===id);if(!t||t.status!=='open'||t.players.includes(user))throw Error('Katılım mümkün değil.');t.players.push(user);if(t.players.length===t.size){t.status='playing';t.rounds.push(pair(t.players));}store.save();return t;}
 function activeMatch(store,id,user){const t=list(store).find(t=>t.id===id&&t.status==='playing');const m=t?.rounds.at(-1).find(m=>!m.winner&&m.players.includes(user));if(!m)throw Error('Aktif eşleşme bulunamadı.');return m;}

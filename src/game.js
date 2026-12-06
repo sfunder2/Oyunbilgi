@@ -20,6 +20,7 @@ const TEAM_NAMES = { A: 'Kırmızı Takım', B: 'Mavi Takım' };
 
 /** mode: 'solo' ya da takım başına oyuncu sayısı (1-5). */
 function parseMode(mode) {
+  if (mode === 'royale') return { solo: false, teamSize: 1, royale: true };
   if (mode === 'solo') return { solo: true, teamSize: 1 };
   const n = Number(mode);
   if (Number.isInteger(n) && n >= 1 && n <= 5) return { solo: false, teamSize: n };
@@ -27,7 +28,7 @@ function parseMode(mode) {
 }
 
 function modeLabel(mode) {
-  return mode === 'solo' ? 'Tek Başına' : `${mode}vs${mode}`;
+  return mode === 'royale' ? 'Battle Royale' : mode === 'solo' ? 'Tek Başına' : `${mode}vs${mode}`;
 }
 
 function freshJokers() {
@@ -49,7 +50,10 @@ class Room {
     const parsed = parseMode(mode);
     if (!parsed) throw new Error('Geçersiz oyun modu.');
     this.code = code;
-    this.mode = parsed.solo ? 'solo' : parsed.teamSize;
+    this.mode = parsed.royale ? 'royale' : parsed.solo ? 'solo' : parsed.teamSize;
+    this.royale = !!parsed.royale;
+    this.asked = 0;
+    this.bossHP = 900;
     this.solo = parsed.solo;
     this.teamSize = parsed.teamSize;
     this.host = host;
@@ -57,6 +61,7 @@ class Room {
     this.emit = emit;
     this.onFinish = onFinish || (() => {});
     this.config = { ...DEFAULTS, ...config };
+    if(this.royale)this.config.variant='royale';
     this.rand = rand || Math.random;
     this.status = 'lobby'; // lobby | playing | finished
     this.players = new Map(); // username -> { username, team, points, correct, connected }
@@ -67,7 +72,7 @@ class Room {
   }
 
   get teamIds() {
-    return this.solo ? ['A'] : ['A', 'B'];
+    return this.royale ? Array.from({length: 10}, (_,i)=>'P'+i) : this.solo ? ['A'] : ['A', 'B'];
   }
 
   membersOf(team) {
@@ -75,7 +80,7 @@ class Room {
   }
 
   get capacity() {
-    return this.solo ? 1 : this.teamSize * 2;
+    return this.royale ? 10 : this.solo ? 1 : this.teamSize * 2;
   }
 
   // ---------- Lobi ----------
@@ -94,14 +99,14 @@ class Room {
         .filter((t) => this.membersOf(t).length < this.teamSize)
         .sort((a, b) => this.membersOf(a).length - this.membersOf(b).length)[0];
     }
-    const p = { username, team: chosen, points: 0, correct: 0, connected: true, jokers: freshJokers(), categories:{} };
+    const p = { username, team: chosen, points: 0, correct: 0, connected: true, lives: 2, eliminated: false, jokers: freshJokers(), categories:{} };
     this.players.set(username, p);
     return p;
   }
 
   switchTeam(username, team) {
     const p = this.players.get(username);
-    if (!p || this.status !== 'lobby' || this.solo) return false;
+    if (!p || this.status !== 'lobby' || this.solo || this.royale) return false;
     if (!this.teamIds.includes(team) || p.team === team) return false;
     if (this.membersOf(team).length >= this.teamSize) throw new Error('Bu takım dolu.');
     p.team = team;
@@ -130,7 +135,7 @@ class Room {
 
   canStart() {
     if (this.status !== 'lobby') return false;
-    return this.teamIds.every((t) => this.membersOf(t).length >= 1);
+    return this.royale ? this.players.size >= 2 : this.teamIds.every((t) => this.membersOf(t).length >= 1);
   }
 
   // ---------- Oyun akışı ----------
@@ -141,17 +146,20 @@ class Room {
       throw new Error(this.solo ? 'Oyun başlatılamıyor.' : 'Her takımda en az bir oyuncu olmalı.');
     }
     this.status = 'playing';
-    for (const p of this.players.values()) p.jokers = freshJokers();
-    this.rounds = buildRounds(this.config.rounds, this.config.questionsPerRound, this.rand);
+    for (const p of this.players.values()) p.jokers = this.royale || this.config.variant==='boss' ? {fifty:false,time:false,skip:false} : freshJokers();
+    this.rounds = this.config.topic ? require('./radar-topics').rounds(require('./questions').BANK,this.config.topic,shuffle,require('./questions').makeQuestion,this.rand) : buildRounds(this.config.rounds, this.config.questionsPerRound, this.rand, this.config.variant);
+    if (!this.rounds.length) { this.status='lobby'; throw Error('Yeterli soru bulunamadı.'); }
     this.roundIndex = 0;
     this.questionIndex = 0;
-    this.emit('game:start', { rounds: this.config.rounds, questionsPerRound: this.config.questionsPerRound });
-    this.askQuestion();
+    this.emit('game:start', { rounds: this.rounds.length, questionsPerRound: this.rounds[0].questions.length, variant:this.config.variant||'classic' });
+    const introMs=this.solo?0:(this.config.introMs??1800);
+    if(introMs>0){this.emit('game:intro',{teams:this.state().teams,mode:this.mode,ms:introMs});this.timer=setTimeout(()=>{if(this.status==='playing')this.askQuestion();},introMs);}else this.askQuestion();
   }
 
   askQuestion() {
     const round = this.rounds[this.roundIndex];
     const q = round.questions[this.questionIndex];
+    this.asked++;
     const startedAt = Date.now();
     this.current = { q, startedAt, endsAt: startedAt + this.config.questionMs, answers: new Map(), hidden: new Map() };
     this.emit('game:question', this.questionPayload());
@@ -165,11 +173,15 @@ class Room {
       round: this.roundIndex + 1,
       roundCount: this.rounds.length,
       question: this.questionIndex + 1,
-      perRound: this.config.questionsPerRound,
+      perRound: this.rounds[this.roundIndex].questions.length,
       category: q.category,
       text: q.text,
       options: q.options,
       ...(q.image ? { image: q.image } : {}),
+      ...(q.audio ? { audio: q.audio } : {}),
+      variant: this.config.variant || 'classic',
+      bossHP: this.config.variant==='boss' ? this.bossHP : null,
+      eliminated: [...this.players.values()].filter(p=>p.eliminated).map(p=>p.username),
       durationMs: this.current.endsAt - startedAt,
       remainingMs: Math.max(0, this.current.endsAt - Date.now()),
       answered: [...this.current.answers.keys()],
@@ -179,7 +191,7 @@ class Room {
   answer(username, choice, questionId) {
     if(questionId!==undefined && questionId!==`${this.roundIndex}:${this.questionIndex}`)return null;
     const p = this.players.get(username);
-    if (!p || !this.current || this.current.answers.has(username)) return null;
+    if (!p || p.eliminated || !this.current || this.current.answers.has(username)) return null;
     if(Date.now()>=this.current.endsAt)return null;
     if (!Number.isInteger(choice) || choice < 0 || choice >= this.current.q.options.length) return null;
     const elapsed = Date.now() - this.current.startedAt;
@@ -195,7 +207,7 @@ class Room {
   useJoker(username, type) {
     const p = this.players.get(username);
     if (!JOKER_TYPES.includes(type)) throw new Error('Geçersiz joker.');
-    if (!p || !this.current || this.current.answers.has(username)) throw new Error('Şu an joker kullanamazsın.');
+    if (!p || p.eliminated || !this.current || this.current.answers.has(username)) throw new Error('Şu an joker kullanamazsın.');
     if(Date.now()>=this.current.endsAt)throw Error('Süre doldu.');
     if (!p.jokers[type]) throw new Error('Bu jokeri zaten kullandın.');
     const cur = this.current;
@@ -222,7 +234,7 @@ class Room {
   }
 
   maybeEndQuestionEarly() {
-    const active = [...this.players.values()].filter((p) => p.connected);
+    const active = [...this.players.values()].filter((p) => p.connected && !p.eliminated);
     if (active.length && active.every((p) => this.current.answers.has(p.username))) this.endQuestion();
   }
 
@@ -233,7 +245,10 @@ class Room {
     this.current = null;
     const results = [];
     for (const p of this.players.values()) {
+      if (p.eliminated) continue;
       const a = answers.get(p.username);
+      if(this.royale && !a?.correct){p.lives--;p.eliminated=p.lives<=0;}
+      if(this.config.variant==='boss' && a?.correct)this.bossHP=Math.max(0,this.bossHP-a.points);
       const c=p.categories[q.category] ||= {correct:0,total:0};c.total++;if(a?.correct)c.correct++;
       if (a) {
         p.points += a.points;
@@ -242,7 +257,8 @@ class Room {
       results.push({ username: p.username, team: p.team, choice: a ? a.choice : null, correct: !!(a && a.correct), skipped: !!(a && a.skipped), points: a ? a.points : 0 });
     }
     if(this.config.variant==='conquest'){const counts=this.teamIds.map(id=>{const members=this.membersOf(id);return members.filter(m=>answers.get(m.username)?.correct).length/Math.max(1,members.length);});if(this.solo){if(counts[0]>0)this.territories.A++;}else if(counts[0]!==counts[1])this.territories[counts[0]>counts[1]?'A':'B']++;}
-    this.emit('game:reveal', { answer: q.answer, results, scores: this.scores() });
+    this.emit('game:reveal', { answer: q.answer, results, scores: this.scores(), bossHP: this.config.variant==='boss'?this.bossHP:null, eliminated:[...this.players.values()].filter(p=>p.eliminated).map(p=>p.username) });
+    if((this.royale && [...this.players.values()].filter(p=>!p.eliminated).length<=1)||(this.config.variant==='boss' && this.bossHP===0)){this.timer=setTimeout(()=>this.finish(),this.config.revealMs);return;}
 
     const lastInRound = this.questionIndex + 1 >= this.rounds[this.roundIndex].questions.length;
     const lastRound = this.roundIndex + 1 >= this.rounds.length;
@@ -265,14 +281,14 @@ class Room {
   }
 
   scores() {
-    return this.teamIds.map((id) => {
+    return this.teamIds.filter(id=>!this.royale||this.membersOf(id).length).map((id) => {
       const members = this.membersOf(id);
       return {
         id,
-        name: this.solo ? 'Sen' : TEAM_NAMES[id],
+        name: this.royale ? members[0].username : this.solo ? 'Sen' : TEAM_NAMES[id],
         score: teamScore(members.map((m) => m.points)),
         ...(this.config.variant==='conquest'?{territories:this.territories[id]}:{}),
-        members: members.map((m) => ({ username: m.username, points: m.points, correct: m.correct, categories:m.categories })),
+        members: members.map((m) => ({ username: m.username, points: m.points, correct: m.correct, categories:m.categories, ...(this.royale?{lives:m.lives,eliminated:m.eliminated}:{}) })),
       };
     });
   }
@@ -281,18 +297,21 @@ class Room {
     this.status = 'finished';
     const scores = this.scores();
     let winner = null;
-    if (!this.solo) {
+    if(this.royale){const alive=scores.filter(t=>!t.members[0].eliminated);const ranked=alive.slice().sort((a,b)=>b.members[0].lives-a.members[0].lives||b.score-a.score||b.members[0].correct-a.members[0].correct);winner=!ranked.length||ranked.length>1&&ranked[0].members[0].lives===ranked[1].members[0].lives&&ranked[0].score===ranked[1].score&&ranked[0].members[0].correct===ranked[1].members[0].correct?'draw':ranked[0].id;}
+    else if (!this.solo) {
       const [a, b] = scores;
       const x=this.config.variant==='conquest'?a.territories:a.score,y=this.config.variant==='conquest'?b.territories:b.score;
       winner=x===y?'draw':x>y?a.id:b.id;
     }
-    const totalQuestions = this.rounds.length * this.config.questionsPerRound;
+    const totalQuestions = this.asked;
     const summary = {
       code: this.code,
       mode: this.mode,
       variant:this.config.variant||'classic',
+      ...(this.config.topic?{topic:this.config.topic}:{}),
       finishedAt: new Date().toISOString(),
       winner,
+      ...(this.config.variant==='boss'?{bossDefeated:this.bossHP===0,bossHP:this.bossHP}:{}),
       totalQuestions,
       teams: scores,
     };
@@ -313,6 +332,8 @@ class Room {
       code: this.code,
       mode: this.mode,
       modeLabel: modeLabel(this.mode),
+      variant: this.config.variant || 'classic',
+      topic:this.config.topic||null,
       host: this.host,
       status: this.status,
       teamSize: this.teamSize,
@@ -320,16 +341,16 @@ class Room {
       quick: this.quick,
       capacity: this.capacity,
       players: this.players.size,
-      teams: this.teamIds.map((id) => ({
+      teams: this.teamIds.filter(id=>!this.royale||this.membersOf(id).length).map((id) => ({
         id,
-        name: this.solo ? 'Sen' : TEAM_NAMES[id],
-        members: this.membersOf(id).map((m) => ({ username: m.username, connected: m.connected })),
+        name: this.royale ? this.membersOf(id)[0].username : this.solo ? 'Sen' : TEAM_NAMES[id],
+        members: this.membersOf(id).map((m) => ({ username: m.username, connected: m.connected, card:m.card||{} })),
       })),
     };
   }
 
   summary() {
-    return { code: this.code, quick: this.quick, mode: this.mode, modeLabel: modeLabel(this.mode), host: this.host, players: this.players.size, capacity: this.capacity };
+    return { code: this.code, quick: this.quick, mode: this.mode, modeLabel: modeLabel(this.mode), variant:this.config.variant||'classic', host: this.host, players: this.players.size, capacity: this.capacity };
   }
 }
 

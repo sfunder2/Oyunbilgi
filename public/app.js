@@ -17,6 +17,7 @@
 
   // ---------- Yardımcılar ----------
   function show(view) {
+    if(view!=='game')window.ArenaMedia?.stop();
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== `view-${view}`));
     $('#chatPanel').classList.toggle('hidden', !['room', 'game', 'break'].includes(view));
     $('#bottomNav').classList.toggle('hidden', view !== 'lobby');
@@ -153,6 +154,8 @@
     if (!c) return;
     sfx.play('click');
     $('#variant').value = c.dataset.variant;
+    document.querySelectorAll('.size-row .mode').forEach(b=>{b.hidden=(['royale','boss'].includes(c.dataset.variant)&&b.dataset.mode!=='solo');});
+    document.querySelector('.size-row .mode.solo').textContent=c.dataset.variant==='royale'?'Battle Royale odası oluştur':c.dataset.variant==='boss'?'Boss Rush başlat':'Tek Başına';
     document.querySelectorAll('#modeCards .mode-card').forEach((x) => x.classList.toggle('selected', x === c));
     document.querySelector('.size-row').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
   });
@@ -180,7 +183,7 @@
     });
   }
 
-  const modeText = (mode) => (mode === 'solo' ? 'Tek Başına' : `${mode}vs${mode}`);
+  const modeText = (mode) => (mode === 'royale' ? 'Battle Royale' : mode === 'solo' ? 'Tek Başına' : `${mode}vs${mode}`);
 
   // ---------- Günün 10 Sorusu ----------
   const fmtLeft = (ms) => {
@@ -651,10 +654,12 @@
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 
-  async function refreshCups(){try{const cups=await api('/api/tournaments');$('#cups').replaceChildren(...cups.map(t=>{const card=document.createElement('div');card.className='cup-item';const title=document.createElement('h3');title.textContent=t.name+' · '+t.players.length+'/'+t.size;card.append(title);for(const [i,round] of t.rounds.entries()){const p=document.createElement('p');p.textContent='Tur '+(i+1)+': '+round.map(m=>m.players.join(' vs ')+(m.winner?' → '+m.winner:'')).join(' | ');card.append(p);}if(t.champion){const p=document.createElement('p');p.textContent='Şampiyon: '+t.champion;card.append(p);}const join=t.status==='open'&&!t.players.includes(state.username),play=t.status==='playing'&&t.rounds.at(-1).some(m=>!m.winner&&m.players.includes(state.username));if(join||play){const b=document.createElement('button');b.textContent=join?'Katıl':'Maçı oyna';b.onclick=async()=>{try{if(join){await api('/api/tournaments/join',{id:t.id});await refreshCups();}else await emit('tournament:play',{id:t.id});}catch(e){$('#cupStatus').textContent=e.message;}};card.append(b);}return card;}));}catch(e){$('#cupStatus').textContent=e.message;}}
+  async function refreshCups(){try{const cups=await api('/api/tournaments');$('#cups').replaceChildren(...cups.map(t=>{const card=document.createElement('div');card.className='cup-item';const title=document.createElement('h3');title.textContent=t.name+' · '+t.players.length+'/'+t.size;card.append(title);const bracket=document.createElement('div');bracket.className='cup-bracket';for(const [i,round] of t.rounds.entries()){const col=document.createElement('div');col.className='cup-round';const h=document.createElement('b');h.textContent=round.length===1?'Final':'Tur '+(i+1);col.append(h);for(const m of round){const box=document.createElement('div');box.className='cup-match';for(const name of m.players){const p=document.createElement('div');p.textContent=(m.winner===name?'✓ ':'')+name;if(m.winner===name)p.className='champ';box.append(p);}col.append(box);}bracket.append(col);}card.append(bracket);if(t.champion){const p=document.createElement('p');p.textContent='Şampiyon: '+t.champion;card.append(p);}const join=t.status==='open'&&!t.players.includes(state.username),play=t.status==='playing'&&t.rounds.at(-1).some(m=>!m.winner&&m.players.includes(state.username));if(join||play){const b=document.createElement('button');b.textContent=join?'Katıl':'Maçı oyna';b.onclick=async()=>{try{if(join){await api('/api/tournaments/join',{id:t.id});await refreshCups();}else await emit('tournament:play',{id:t.id});}catch(e){$('#cupStatus').textContent=e.message;}};card.append(b);}return card;}));}catch(e){$('#cupStatus').textContent=e.message;}}
   $('#cupForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);try{await api('/api/tournaments',{name:f.get('name'),size:f.get('size')});e.target.reset();await refreshCups();}catch(err){$('#cupStatus').textContent=err.message;}});
   async function refreshLobby() {
     refreshArena();
+    refreshSeason();
+    refreshRadarTopics().then(refreshPersonal);
     try {
       const [me, board, history] = await Promise.all([api('/api/me'), api(boardPeriod === 'teams' ? '/api/teams/leaderboard' : `/api/leaderboard?period=${boardPeriod}`), api('/api/history')]);
       home.me = me; renderHome();
@@ -681,6 +686,40 @@
     }
   }
 
+  async function refreshSeason(){try{const s=await api('/api/season');$('#seasonTitle').textContent=s.name;$('#seasonMeta').textContent=`${s.me.points} sezon puanı · ${s.me.matches} maç · ${s.endsAt.slice(0,10)} tarihine kadar`;$('#seasonBoard').replaceChildren(...s.leaders.slice(0,5).map((r,i)=>{const li=document.createElement('li');li.textContent=`${i+1}. ${r.username} · ${r.points} puan`;return li;}));}catch(e){$('#seasonMeta').textContent='Sezon bilgisi alınamadı.';}}
+  const radarRequested=new URLSearchParams(location.search).get('game');
+  let radarLoaded=false;
+  async function refreshRadarTopics(){if(radarLoaded)return;try{const topics=await api('/api/radar/topics');const select=$('#radarTopic');for(const t of topics){const o=document.createElement('option');o.value=t.id;o.textContent=t.title+' · '+t.questions+' soru';select.append(o);}if(topics.some(t=>t.id===radarRequested))select.value=radarRequested;$('#radarPlay').disabled=!select.value;radarLoaded=true;}catch{ $('#radarStatus').textContent='Oyun konuları alınamadı.'; }}
+  $('#radarTopic').addEventListener('change',()=>{$('#radarPlay').disabled=!$('#radarTopic').value;});
+  $('#radarPlay').addEventListener('click',async()=>{try{await emit('room:create',{mode:'solo',variant:'classic',topic:$('#radarTopic').value});}catch(e){$('#radarStatus').textContent=e.message;}});
+  const makeEl=(tag,txt,cls)=>{const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;if(cls)el.className=cls;return el;};
+  let personalChoices=null,personalBusy=false,personalVersion=0,personalUser=null;
+  async function refreshPersonal(){
+    if(personalUser!==state.username){personalUser=state.username;personalChoices=null;$('#favoriteChoices').replaceChildren();}
+    if(personalBusy)return;const v=++personalVersion;
+    try{const p=await api('/api/personalization');if(v!==personalVersion)return;renderPersonal(p);}catch(e){$('#personalStatus').textContent='Kişisel alan yüklenemedi.';}
+  }
+  function renderPersonal(p){
+    const topics=[...$('#radarTopic').options].filter(o=>o.value);
+    const strongest=p.skills.filter(s=>s.total>0).sort((a,b)=>b.correct-a.correct)[0];
+    $('#personalTitle').textContent='Hoş geldin, '+state.username;
+    $('#personalSummary').textContent=p.rank+' sezon ligi · '+(strongest?'En güçlü alanın: '+strongest.name:'İlk maçınla uzmanlığını keşfet');
+    $('#favoriteGames').replaceChildren(...p.favorites.map(id=>{const b=makeEl('button',topics.find(o=>o.value===id)?.textContent.split(' · ')[0]||id,'ghost');b.onclick=async()=>{try{await emit('room:create',{mode:'solo',variant:'classic',topic:id});}catch(e){$('#personalStatus').textContent=e.message;}};return b;}));
+    if(!personalChoices||!$('#favoriteChoices').children.length){personalChoices=new Set(p.favorites);$('#favoriteChoices').replaceChildren(...topics.map(o=>{const l=makeEl('label',undefined,'favorite-choice');const x=document.createElement('input');x.type='checkbox';x.value=o.value;x.checked=personalChoices.has(o.value);x.onchange=()=>{if(x.checked&&personalChoices.size>=5){x.checked=false;return;}if(x.checked)personalChoices.add(o.value);else personalChoices.delete(o.value);};l.append(x,document.createTextNode(o.textContent.split(' · ')[0]));return l;}));}
+    $('#skillTree').replaceChildren(...p.skills.map(s=>{const a=makeEl('div',undefined,'skill-node');a.append(makeEl('strong',s.name+' · Lv '+s.level));const bar=document.createElement('progress');bar.max=100;bar.value=s.progress;a.append(bar,makeEl('small',s.correct+' doğru · '+(s.accuracy===null?'Henüz veri yok':'%'+s.accuracy+' isabet')));return a;}));
+    $('#recentGames').replaceChildren(...p.recent.map(r=>makeEl('span',r.outcome+' · '+r.points+' puan · '+r.variant,'recent-chip')));
+    $('#seasonMissions').replaceChildren(...p.missions.map(m=>{const a=makeEl('div',undefined,'mission');a.append(makeEl('span',m.name+' · '+Math.min(m.value,m.target)+'/'+m.target));const bar=document.createElement('progress');bar.max=m.target;bar.value=m.value;a.append(bar);return a;}));
+    $('#seasonRewards').replaceChildren(...p.rewards.map(r=>{const b=makeEl('button',(r.id===p.equipped?'✓ ':'')+r.name+(r.unlocked?'':' · '+r.points+' puan'),'ghost');b.disabled=!r.unlocked;b.onclick=()=>savePersonal({equipped:r.id});return b;}));
+    $('#homeMe').dataset.cosmetic=p.equipped;
+  }
+  async function savePersonal(data){if(personalBusy)return;personalBusy=true;++personalVersion;try{const p=await api('/api/personalization',data);personalChoices=null;renderPersonal(p);$('#personalStatus').textContent='Kaydedildi.';}catch(e){$('#personalStatus').textContent=e.message;}finally{personalBusy=false;}}
+  $('#favoriteSave').addEventListener('click',()=>savePersonal({favorites:[...(personalChoices||[])]}));
+  $('#fullGame').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else $('#feedback').textContent='Bu tarayıcı tam ekranı desteklemiyor.';}catch{$('#feedback').textContent='Tam ekran açılamadı.';}});
+  let haptic=localStorage.getItem('oyunbilgi.haptic')==='1';
+  function paintHaptic(){const b=$('#hapticToggle');b.textContent=haptic?'Titreşim açık':'Titreşim kapalı';b.setAttribute('aria-pressed',String(haptic));}
+  function vibrate(pattern){if(haptic&&navigator.vibrate)navigator.vibrate(pattern);}
+  $('#hapticToggle').addEventListener('click',()=>{haptic=!haptic;localStorage.setItem('oyunbilgi.haptic',haptic?'1':'0');paintHaptic();vibrate(25);});paintHaptic();
+  function showIntro(data){show('intro');const root=$('#introPlayers');root.replaceChildren();data.teams.forEach((t,i)=>{if(i===1&&data.teams.length===2)root.append(makeEl('strong','VS','intro-vs'));const group=makeEl('div',undefined,'intro-team');group.append(makeEl('h3',t.name));for(const m of t.members){const card=makeEl('div',undefined,'intro-player');card.dataset.cosmetic=m.card?.cosmetic||'bronze';card.append(makeEl('span',m.username.slice(0,1).toLocaleUpperCase('tr'),'avatar'),makeEl('b',m.username),makeEl('small',(m.card?.league||'Yeni oyuncu')+' · '+(m.card?.elo??'—')+' Elo'),makeEl('small',m.card?.winRate==null?'Galibiyet verisi yok':'%'+m.card.winRate+' galibiyet'));group.append(card);}root.append(group);});}
   let lastRooms = [];
   function renderRooms(rooms) {
     if (rooms) lastRooms = rooms;
@@ -701,14 +740,14 @@
   document.querySelectorAll('.mode').forEach((b) =>
     b.addEventListener('click', async () => {
       $('#lobbyError').textContent = '';
-      try { await emit('room:create', { mode: b.dataset.mode, variant: $('#variant').value }); } catch (err) { $('#lobbyError').textContent = err.message; }
+      try { await emit('room:create', { mode: $('#variant').value==='royale'?'royale':b.dataset.mode, variant: $('#variant').value }); } catch (err) { $('#lobbyError').textContent = err.message; }
     })
   );
 
   $('#quickForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('#lobbyError').textContent = '';
-    try { await emit('room:quick', { mode: $('#quickMode').value }); } catch (err) { $('#lobbyError').textContent = err.message; }
+    try { await emit('room:quick', { mode: $('#quickMode').value, variant:$('#variant').value }); } catch (err) { $('#lobbyError').textContent = err.message; }
   });
 
   $('#joinForm').addEventListener('submit', (e) => {
@@ -789,9 +828,11 @@
   function renderRoom(room) {
     state.room = room;
     state.lastMode = room.mode;
+    state.lastVariant = room.variant;
+    state.lastTopic = room.topic||null;
     if (room.status !== 'lobby') return;
     show('room');
-    $('#roomMode').textContent = room.modeLabel;
+    $('#roomMode').textContent = room.modeLabel+(room.variant==='media'?' · Multimedya':'');
     $('#roomCode').textContent = room.code;
     $('#inviteLink').value = `${location.origin}/?oda=${room.code}`;
     const teamCol = (t) => {
@@ -803,6 +844,7 @@
     };
     $('#teams').innerHTML = room.teams.length === 2 ? `${teamCol(room.teams[0])}<div class="vs-badge" aria-hidden="true">VS</div>${teamCol(room.teams[1])}` : room.teams.map(teamCol).join('');
     $('#teams').classList.toggle('solo-room', room.teams.length < 2);
+    $('#teams').classList.toggle('royale-room', room.mode==='royale');
     const isHost = room.host === state.username;
     $('#startBtn').classList.toggle('hidden', !isHost);
     $('#startBtn').disabled = !room.canStart;
@@ -813,7 +855,7 @@
       return;
     }
     $('#startHint').textContent = isHost
-      ? room.canStart ? 'Hazır olduğunuzda başlatabilirsin. Takımlar eksik olsa da puan ortalaması sayesinde maç adil kalır.' : 'Başlatmak için her takımda en az bir oyuncu olmalı.'
+      ? room.canStart ? (room.mode==='royale'?'En az iki oyuncu hazır. İstersen on kişiye kadar bekleyebilirsin.':'Hazır olduğunuzda başlatabilirsin.') : (room.mode==='royale'?'En az iki oyuncu gerekli.':'Başlatmak için her takımda en az bir oyuncu olmalı.')
       : 'Oda sahibinin oyunu başlatması bekleniyor…';
   }
 
@@ -838,7 +880,7 @@
     el.innerHTML = teams.map((t) => `<div class="score-team ${t.id}">
       <div class="head"><span>${esc(t.name)}</span><span>${t.territories===undefined?t.score:t.territories+' bölge · '+t.score+' puan'}</span></div>
       ${teams.length > 1 ? `<div class="share-bar"><i style="width:${total ? Math.round((t.score / total) * 100) : 50}%"></i></div>` : ''}
-      <ul>${t.members.map((m) => `<li><span>${esc(m.username)}${showAnswered && state.answeredBy.has(m.username) ? ' <span class="done">✓</span>' : ''}</span><span>${m.points}</span></li>`).join('')}</ul>
+      <ul>${t.members.map((m) => `<li><span>${esc(m.username)}${showAnswered && state.answeredBy.has(m.username) ? ' <span class="done">✓</span>' : ''}</span><span>${m.points}${m.lives===undefined?'':` · ${m.eliminated?'Elendi':m.lives+' can'}`}</span></li>`).join('')}</ul>
     </div>`).join('');
   }
 
@@ -969,7 +1011,9 @@
     });
   }
 
+  $('#qAudioPlay').addEventListener('click',()=>{if(!state.audioCue)return;window.ArenaMedia?.play(state.audioCue)?.catch(()=>{$('#feedback').textContent='Ses oynatılamadı.';});});
   function onQuestion(q) {
+    window.ArenaMedia?.stop();
     state.questionId=q.questionId;
     show('game');
     state.answeredBy = new Set(q.answered || []);
@@ -988,7 +1032,15 @@
     } else img.removeAttribute('src');
     $('#feedback').textContent = '';
     $('#answerCard').className = 'answer-card hidden';
-    const alreadyAnswered = state.answeredBy.has(state.username);
+    const eliminated=(q.eliminated||[]).includes(state.username);
+    const alreadyAnswered = state.answeredBy.has(state.username)||eliminated;
+    state.answered=alreadyAnswered;
+    $('#arenaObjective').classList.toggle('hidden',q.bossHP==null&&q.variant!=='royale');
+    $('#arenaObjective').textContent=q.bossHP!=null?`BOSS HP: ${q.bossHP}/900`:q.variant==='royale'?(eliminated?'Elendin · maçı izliyorsun':'Battle Royale · iki canını koru'):'';
+    $('#qAudioBox').classList.toggle('hidden',!q.audio);
+    state.audioCue=q.audio||null;
+    $('#qAudioPlay').textContent=q.audio?'▶ Sesli ipucunu dinle':'';
+    if(q.variant==='royale'||q.variant==='boss')state.jokers={fifty:false,time:false,skip:false};
     $('#options').innerHTML = q.options.map((o, i) => optionHtml(i, o, alreadyAnswered)).join('');
     if (alreadyAnswered) $('#feedback').textContent = 'Cevabın alındı, diğerleri bekleniyor…';
     sfx.play('question');
@@ -1001,6 +1053,7 @@
     const btn = e.target.closest('[data-choice]');
     if (!btn || btn.disabled) return;
     const choice = Number(btn.dataset.choice);
+    vibrate(18);
     sfx.play('click');
     document.querySelectorAll('.option').forEach((b) => (b.disabled = true));
     btn.classList.add('picked');
@@ -1016,7 +1069,12 @@
     renderScores($('#scoreboard'), scoresFromRoom(), { showAnswered: true });
   }
 
-  function onReveal({ answer, results, scores }) {
+  function onReveal({ answer, results, scores, bossHP, eliminated }) {
+    window.ArenaMedia?.stop();
+    state.audioCue=null;
+    $('#qAudioBox').classList.add('hidden');
+    if(bossHP!=null)$('#arenaObjective').textContent=`BOSS HP: ${bossHP}/900`;
+    if(eliminated?.includes(state.username))$('#arenaObjective').textContent='Elendin · maçı izliyorsun';
     cancelAnimationFrame(state.timerRaf);
     lastScores = scores;
     document.querySelectorAll('.option').forEach((b) => {
@@ -1026,6 +1084,7 @@
       else if (i === state.myChoice) b.classList.add('wrong');
     });
     const mine = results.find((r) => r.username === state.username);
+    if(mine&&!mine.skipped)vibrate(mine.correct?35:[35,45,35]);
     state.answered = true;
     renderJokers();
     if (mine && mine.correct) { sfx.play('correct'); bump(); } else if (mine && !mine.skipped) sfx.play('wrong');
@@ -1035,6 +1094,7 @@
     }
     $('#feedback').textContent = mine && mine.skipped ? `Pas geçtin, +${mine.points} puan.` : !mine || mine.choice === null ? 'Süre doldu!' : mine.correct ? `Doğru! +${mine.points} puan` : 'Yanlış cevap.';
     if (mine && !mine.skipped) $('#feedback').textContent = '';
+    if(eliminated?.includes(state.username))$('#feedback').textContent='Elendin. Kalan oyuncuları izleyebilirsin.';
     renderScores($('#scoreboard'), scores);
   }
 
@@ -1063,7 +1123,8 @@
     show('result');
     const mine = summary.teams.find((t) => t.members.some((m) => m.username === state.username));
     let title;
-    if (summary.winner === null) title = `Antrenman bitti · ${mine ? mine.score : 0} puan`;
+    if(summary.variant==='boss')title=summary.bossDefeated?'Boss yenildi!':'Boss direndi — tekrar dene!';
+    else if (summary.winner === null) title = `Antrenman bitti · ${mine ? mine.score : 0} puan`;
     else if (summary.winner === 'draw') title = 'Berabere!';
     else title = mine && summary.winner === mine.id ? 'Kazandınız! 🏆' : 'Kaybettiniz, bir dahakine!';
     $('#resultTitle').textContent = title;
@@ -1078,12 +1139,12 @@
     const xpEl = $('#xpNum');
     if (reduceMotion()) xpEl.textContent = `+${xpGain}`;
     else { const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / 1000); xpEl.textContent = `+${Math.round(xpGain * k)}`; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
-    const won = summary.winner !== null && summary.winner !== 'draw' && mine && summary.winner === mine.id;
-    sfx.play(won || summary.winner === null ? 'win' : summary.winner === 'draw' ? 'round' : 'lose');
+    const won = summary.variant==='boss'?summary.bossDefeated:summary.winner !== null && summary.winner !== 'draw' && mine && summary.winner === mine.id;
+    sfx.play(won || (summary.winner === null && summary.variant!=='boss') ? 'win' : summary.winner === 'draw' ? 'round' : 'lose');
     if (won) confetti();
     renderScores($('#resultScores'), summary.teams);
     const me = mine && mine.members.find((m) => m.username === state.username);
-    if (me && me.elo && summary.winner !== null) {
+    if (me && me.elo && summary.winner !== null && summary.mode!=='royale') {
       const d = me.elo.after - me.elo.before;
       $('#resultElo').innerHTML = `ELO ${me.elo.before} → <b class="elo-num">${me.elo.after}</b> <span class="${d >= 0 ? 'up' : 'down'}">(${d >= 0 ? '+' : ''}${d})</span> · ${esc(me.elo.league)}`;
       const bar = $('#leagueBar');
@@ -1105,7 +1166,7 @@
     } else {
       $('#leagueBar').classList.add('hidden');
       $('#leagueUp').classList.add('hidden');
-      $('#resultElo').textContent = summary.winner === null ? 'Antrenman maçı, ELO değişmez.' : '';
+      $('#resultElo').textContent = summary.variant==='boss'?`Boss HP: ${summary.bossHP}/900 · ELO değişmez.`:summary.mode==='royale'?'Battle Royale · sezon puanı kazanılır, ELO değişmez.':summary.winner===null?'Antrenman maçı, ELO değişmez.':'';
     }
     state.resultImage = { title: title.replace(/ 🏆/, ''), big: String(mine ? mine.score : 0), lines: [me && me.elo && summary.winner !== null ? `ELO ${me.elo.after} · ${me.elo.league}` : 'Antrenman', mine ? mine.name || '' : ''].filter(Boolean) };
     state.room = null;
@@ -1114,7 +1175,7 @@
 
   $('#resultImage').addEventListener('click', () => shareImage(state.resultImage));
   $('#rematchBtn').addEventListener('click', async () => {
-    try { await emit('room:create', { mode: state.lastMode || 'solo', variant: $('#variant').value }); } catch (err) { $('#resultElo').textContent = err.message; }
+    try { await emit('room:create', { mode: state.lastMode || 'solo', variant: state.lastMode==='royale'?'royale':(state.lastVariant||'classic'), topic:state.lastTopic||null }); } catch (err) { $('#resultElo').textContent = err.message; }
   });
   $('#backBtn').addEventListener('click', () => {
     show('lobby');
@@ -1141,6 +1202,7 @@
       startTimer(durationMs, remainingMs);
       if (by !== state.username) $('#feedback').textContent = `${by} süre jokerini kullandı: +5 saniye.`;
     });
+    socket.on('game:intro', showIntro);
     socket.on('game:question', onQuestion);
     socket.on('game:answered', onAnswered);
     socket.on('game:reveal', onReveal);

@@ -25,12 +25,12 @@
   <!--GSC-->
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://oyun.oyunradari.com/#site","url":"https://oyun.oyunradari.com/","name":"Oyunbilgi Arena","inLanguage":"tr-TR","description":"Video oyunları hakkında günlük sorular, takım düellosu ve canlı bilgi yarışması."},{"@type":"WebApplication","@id":"https://oyun.oyunradari.com/#app","name":"Oyunbilgi Arena","url":"https://oyun.oyunradari.com/","applicationCategory":"GameApplication","genre":"Bilgi yarışması","operatingSystem":"Web","inLanguage":"tr-TR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Oyunbilgi Arena nedir?","acceptedAnswer":{"@type":"Answer","text":"Video oyunları hakkında ücretsiz, Türkçe bir bilgi yarışmasıdır. Tek başına, arkadaşlarınla ya da takım olarak oynayabilirsin."}},{"@type":"Question","name":"Günlük 10 soru nasıl çalışır?","acceptedAnswer":{"@type":"Answer","text":"Her gün herkese aynı 10 soru gelir ve günde yalnızca bir hakkın vardır. Sorular Türkiye saatiyle gece yarısı yenilenir."}},{"@type":"Question","name":"Takım düellosu nedir?","acceptedAnswer":{"@type":"Answer","text":"En fazla 5 kişilik takımlar aynı günün sorularını cevaplar, takım puanı üyelerin ortalamasıdır. Kazanan takım ELO puanı alır."}}]}]}</script>
   <noscript><style>.seo-footer{display:block!important}</style></noscript>
-  <link rel="stylesheet" href="style.css?v=ui-9"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <link rel="stylesheet" href="style.css?v=arena-3"><link rel="stylesheet" href="arena3.css?v=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
   <header class="topbar">
-    <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA V2</small></h1>
+    <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA V3</small></h1>
     <div id="userbox" class="hidden">
       <button id="themeBtn" class="ghost small" aria-label="Temayı değiştir (otomatik, koyu, açık)" title="Tema">🌗</button>
       <button id="muteBtn" class="ghost small" aria-label="Sesi aç/kapat">🔊</button>
@@ -75,7 +75,7 @@
             <button id="joinToggle" class="ghost">🔑 Oda Koduyla Katıl</button>
             <button id="createToggle">Oda Oluştur ＋</button>
           </div>
-          <div class="arena-hero"><div class="hero-text"><h2>Bilginle <em>yüksel.</em></h2><p>Gerçek zamanlı, rekabetçi bilgi yarışması. Tek başına pratik yap, arkadaşlarınla takım kur, rakiplerini bilginle geride bırak.</p><button id="heroPlay" class="gold">▶ Hemen Oyna ›</button></div><div class="hero-trophy" aria-hidden="true">🏆</div></div>
+          <div class="arena-hero"><div class="hero-text"><h2>Bilginle <em>yüksel.</em></h2><p>Gerçek zamanlı, rekabetçi bilgi yarışması. Tek başına pratik yap, arkadaşlarınla takım kur, rakiplerini bilginle geride bırak.</p><button id="heroPlay" class="gold">▶ Hemen Oyna ›</button></div><div class="hero-trophy" aria-hidden="true"><svg viewBox="0 0 160 160" class="arena-cup"><path d="M48 28h64v37c0 25-15 38-32 38S48 90 48 65z" fill="#ffd166" stroke="#fff0b2" stroke-width="3"/><path d="M48 38H26v17c0 20 13 27 27 27M112 38h22v17c0 20-13 27-27 27M80 103v21M55 133h50" fill="none" stroke="#ffd166" stroke-width="9" stroke-linecap="round"/><path d="m80 42 7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#9d5b12"/></svg></div></div>
           <section id="homeStrip" class="home-strip" aria-label="Özet">
             <div class="home-card home-daily" id="homeDaily"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div>
             <div class="home-card" id="homeDuel"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div>
@@ -86,12 +86,15 @@
             <button data-qa="rival" class="hidden">🎯 <span>Rakip bul</span></button>
             <button data-qa="team">🛡️ <span>Takımım</span></button>
           </div>
-          <h2 class="section-title" id="modesSection">🎮 Oyun Modları</h2>
+          <section class="card personal-hub" id="personalHub"><span class="eyebrow">SANA ÖZEL ARENA</span><h2 id="personalTitle">Oyuncu merkezi</h2><p id="personalSummary" class="muted">Profilin yükleniyor…</p><div id="favoriteGames" class="favorite-games"></div><details><summary>Sevdiğim oyunları düzenle</summary><div id="favoriteChoices" class="favorite-games"></div><button id="favoriteSave">Kaydet</button></details><h3>Gaming yetenek ağacı</h3><div id="skillTree" class="skill-tree"></div><h3>Son karşılaşmalar</h3><div id="recentGames" class="favorite-games"></div><p id="personalStatus" role="status"></p></section><section class="arena3-hub" aria-label="Arena 3.0"><div class="card season-card" id="seasonCard"><span class="eyebrow">REKABET SEZONU</span><h2 id="seasonTitle">Sezon</h2><p id="seasonMeta" class="muted">Yükleniyor…</p><ol id="seasonBoard" class="list"></ol><h3>Sezon görevleri</h3><div id="seasonMissions"></div><h3>Kozmetik ödüller</h3><div id="seasonRewards" class="favorite-games"></div></div><div class="card radar-card"><span class="eyebrow">OYUNRADARI × ARENA</span><h2>Oyun dünyasını keşfet</h2><p class="muted">Oyun keşfine devam et ve bilgini Arena’da test et.</p><a class="radar-link" href="https://oyunradari.com/" target="_blank" rel="noopener noreferrer">Oyunradarı’nı aç ↗</a><div class="radar-quiz"><label for="radarTopic">Oyun serisine özel antrenman</label><select id="radarTopic"><option value="">Oyun seç</option></select><button id="radarPlay" disabled>Bilgini test et</button><p id="radarStatus" class="muted" role="status"></p></div></div></section><h2 class="section-title" id="modesSection">🎮 Oyun Modları</h2>
           <div class="mode-cards" id="modeCards">
             <button class="mode-card selected" data-variant="classic"><span class="mc-icon">👑</span><b>Klasik</b><small>Dengeli ve stratejik yarış. 5 tur, tur başına 3 soru (15 sn).</small><span class="mc-meta">👥 1–5 · ⏱ 5 Tur</span></button>
             <button class="mode-card" data-variant="sprint"><span class="mc-icon">⚡</span><b>Sprint</b><small>Hız ve refleks zamanı! Daha kısa sürede daha çok soru.</small><span class="mc-meta">👥 1–5 · ⏱ Hızlı</span></button>
             <button class="mode-card" data-variant="marathon"><span class="mc-icon">⏳</span><b>Maraton</b><small>Bilgi dayanıklılığını test et. Uzun soluklu, artan zorlukta sorular.</small><span class="mc-meta">👥 1–5 · ∞ Sınırsız</span></button>
             <button class="mode-card" data-variant="conquest"><span class="mc-icon">🏰</span><b>Bilgi İmparatorluğu</b><small>Bölgeleri fethet, bilgiyle imparatorluğunu kur! Takım stratejisi ve seri maçlar.</small><span class="mc-meta">👥 2–5 · ♟ Strateji</span></button>
+            <button class="mode-card" data-variant="royale"><span class="mc-icon">⚔</span><b>Battle Royale</b><small>2–10 oyuncu, iki can, son kalan kazanır.</small><span class="mc-meta">Bireysel · Eleme</span></button>
+            <button class="mode-card" data-variant="boss"><span class="mc-icon">♜</span><b>Boss Rush</b><small>Doğru cevaplarla boss canını sıfırla.</small><span class="mc-meta">Tek oyuncu · 900 HP</span></button>
+            <button class="mode-card" data-variant="media"><span class="mc-icon">◈</span><b>Multimedya</b><small>Görsel, şema ve sesli ipuçları.</small><span class="mc-meta">1–5 · 20 sn</span></button>
           </div>
           <div class="size-row"><h3>👥 Takım Boyutu Seç</h3><div class="modes">
             <button data-mode="solo" class="mode solo">Tek Başına</button>
@@ -106,7 +109,7 @@
           </div>
           <div class="grid">
             <div class="card" id="playCard">
-          <h2>⚡ Hızlı eşleşme</h2><label class="hidden">Yarışma biçimi <select id="variant"><option value="classic">Klasik</option><option value="sprint">Sprint</option><option value="marathon">Maraton</option><option value="conquest">Bilgi İmparatorluğu</option></select></label>
+          <h2>⚡ Hızlı eşleşme</h2><label class="hidden">Yarışma biçimi <select id="variant"><option value="classic">Klasik</option><option value="sprint">Sprint</option><option value="marathon">Maraton</option><option value="conquest">Bilgi İmparatorluğu</option><option value="royale">Battle Royale</option><option value="boss">Boss Rush</option><option value="media">Multimedya</option></select></label>
           <p class="muted">Klasik maç 5 tur, her turda 3 soru. Doğru cevap 100 puan, hızlı cevaba 50 puana kadar bonus. Takım puanı, üyelerin ortalamasıdır.</p>
           
           <h3>Rastgele eşleş</h3>
@@ -192,7 +195,7 @@
           <ul id="teamDir" class="list"></ul>
         </div>
         
-            <div class="card"><h2>🏆 Turnuva merkezi</h2><form id="cupForm" class="inline"><input name="name" required maxlength="48" placeholder="Turnuva adı"><select name="size"><option>4</option><option>8</option><option>16</option></select><button>Kur</button></form><div id="cups"></div><p id="cupStatus" role="status"></p></div>
+            <div class="card"><h2>🏆 Turnuva merkezi</h2><form id="cupForm" class="inline"><input name="name" required maxlength="48" placeholder="Turnuva adı"><select name="size"><option>4</option><option>8</option><option>16</option><option>32</option></select><button>Kur</button></form><div id="cups"></div><p id="cupStatus" role="status"></p></div>
             <div class="card" id="statsCard">
           <h2>İstatistiklerin</h2>
           <div id="myStats" class="stats"></div>
@@ -289,9 +292,9 @@
     </section>
 
     <!-- Oyun -->
-    <section id="view-game" class="view hidden">
+    <section id="view-intro" class="view hidden intro-screen" aria-label="Maç öncesi"><span class="eyebrow">ARENA 3.0</span><h2>Karşılaşma başlıyor</h2><div id="introPlayers" class="intro-players"></div></section><section id="view-game" class="view hidden">
       <div class="game">
-        <div class="card question-card">
+        <div class="card question-card"><div class="mobile-game-tools"><button id="fullGame" class="ghost small" type="button">Tam ekran</button><button id="hapticToggle" class="ghost small" type="button" aria-pressed="false">Titreşim kapalı</button></div>
           <div class="row between">
             <span class="pill" id="qCategory"></span>
             <div class="ring" id="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="16"/><circle class="ring-fg" cx="18" cy="18" r="16"/></svg><b></b></div><span class="pill combo hidden" id="combo" role="status"></span>
@@ -300,7 +303,7 @@
           <div class="timer"><div id="timerBar"></div></div>
           <h2 id="qText"></h2>
           <div id="qImageBox" class="q-image hidden"><img id="qImage" alt="Soru görseli" referrerpolicy="no-referrer" decoding="async"><p class="muted hidden" id="qImageFail">Görsel yüklenemedi. Bu soruyu pas geçebilirsin.</p></div>
-          <div id="options" class="options"></div>
+          <div id="arenaObjective" class="arena-objective hidden" role="status"></div><div id="qAudioBox" class="hidden"><button id="qAudioPlay" class="ghost" type="button">▶ Sesli ipucunu dinle</button></div><div id="options" class="options"></div>
           <div class="jokers" id="jokers">
             <button class="joker" data-joker="fifty" title="İki yanlış şıkkı eler">50:50</button>
             <button class="joker" data-joker="time" title="Soruya 5 saniye ekler (herkes için)">+5 sn</button>
@@ -377,6 +380,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
-  <script src="app.js?v=ui-9"></script>
+  <script src="arena-media.js?v=1"></script><script src="app.js?v=arena-3"></script>
 </body>
 </html>

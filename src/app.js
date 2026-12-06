@@ -34,7 +34,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.disable('x-powered-by');
   app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'});next();});
   app.use(express.json({limit:'16kb'}));
-  app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store').json({release:'arena-main-v2',commit:process.env.RENDER_GIT_COMMIT||null});});
+  app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store').json({release:'arena-3.0',commit:process.env.RENDER_GIT_COMMIT||null});});
   const daily = createDaily({ store, auth, now });
   const teams = createTeams({ store, daily, auth, now });
   mountRoutes(app, { auth, daily, teams, store });
@@ -124,6 +124,10 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.get('/api/arena',arenaRoute(u=>{const p=platform.profile(u);return {profile:p,coaching:platform.recommend(p),requests:(store.data.friendRequests||[]).filter(r=>r.to===u.username)};}));
   app.post('/api/arena/friends',arenaRoute((u,req)=>{const other=auth.getUser(String(req.body.username||''));if(!other)throw Error('Oyuncu bulunamadı.');if(platform.profile(u).friends.includes(other.username))throw Error('Zaten arkadaşsınız.');platform.friendRequest(store,u.username,other.username);return {ok:true};}));
   app.post('/api/arena/accept',arenaRoute((u,req)=>{platform.acceptFriend(store,u,req.body.id,auth.getUser);return {ok:true};}));
+  app.get('/api/personalization',arenaRoute(u=>require('./personalization').snapshot(store,u,now())));
+  app.post('/api/personalization',arenaRoute((u,req)=>require('./personalization').save(store,u,req.body,now())));
+  app.get('/api/season',arenaRoute(u=>require('./season').snapshot(store,u.username,now())));
+  app.get('/api/radar/topics',(req,res)=>{const t=require('./radar-topics'),bank=require('./questions').BANK;res.json(Object.entries(t.TOPICS).map(([id,title])=>({id,title,questions:t.matching(bank,id).length})).filter(x=>x.questions>=3));});
   app.get('/api/tournaments',arenaRoute(()=>tournaments.list(store).slice(-100)));
   app.post('/api/tournaments',arenaRoute((u,req)=>tournaments.create(store,u.username,req.body.name,Number(req.body.size))));
   app.post('/api/tournaments/join',arenaRoute((u,req)=>tournaments.join(store,req.body.id,u.username)));
@@ -131,7 +135,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   function recordMatch(summary) {
     // ELO yalnızca iki takımlı maçlarda değişir (tek başına mod antrenmandır).
     let delta = null;
-    if (summary.teams.length === 2) {
+    if (summary.mode !== 'royale' && summary.teams.length === 2) {
       const [ta, tb] = summary.teams;
       const rating = (t) => t.members.map((m) => (auth.getUser(m.username) || { stats: { elo: 1000 } }).stats.elo);
       const scoreA = summary.winner === 'draw' ? 0.5 : summary.winner === ta.id ? 1 : 0;
@@ -147,7 +151,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
         u.stats.points += m.points;
         u.stats.weeklyPoints += m.points;
         u.stats.correct += m.correct;
-        u.stats.answered += summary.totalQuestions;
+        u.stats.answered += summary.mode==='royale' ? Object.values(m.categories||{}).reduce((n,c)=>n+c.total,0) : summary.totalQuestions;
         if (won) u.stats.wins += 1;
         if (summary.winner !== null) {
           u.stats.winStreak = won ? (u.stats.winStreak || 0) + 1 : 0;
@@ -163,6 +167,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       }
     }
     platform.recordProgress(summary,auth.getUser);
+    require('./season').record(store,summary,now());
     store.data.matches.push(summary);
     if (store.data.matches.length > 500) store.data.matches.splice(0, store.data.matches.length - 500);
     store.save();
@@ -221,6 +226,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
     function enterRoom(room, team) {
       if(room.tournament && !room.tournament.players.includes(username))throw Error('Bu turnuva odası özel.');
       room.join(username, team);
+      room.players.get(username).card=require('./personalization').playerCard(auth.getUser(username));
       userRoom.set(username, room.code);
       socket.leave('lobby');
       socket.join(room.code);
@@ -258,15 +264,19 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
         }
       });
 
-    on('room:create', ({ mode, variant='classic' }) => {
+    on('room:create', ({ mode, variant='classic', topic=null }) => {
       if (!parseMode(mode)) throw new Error('Geçersiz oyun modu.');
+      if(mode==='royale')variant='royale';
+      else if(variant==='royale')throw Error('Battle Royale için bireysel arena oluştur.');
+      if(variant==='boss' && mode!=='solo')throw Error('Boss Rush tek oyunculu başlar.');
+      if(topic!==null && (mode!=='solo'||variant!=='classic'||require('./radar-topics').matching(require('./questions').BANK,topic).length<3))throw Error('Geçersiz oyun konusu.');
       leaveCurrent();
       const code = newCode();
       const room = new Room({
         code,
         mode,
         host: username,
-        config: {...platform.modeConfig(variant),...gameConfig,variant:Object.hasOwn(platform.MODES,variant)?variant:'classic'},
+        config: {...platform.modeConfig(variant),...gameConfig,variant:Object.hasOwn(platform.MODES,variant)?variant:'classic',topic},
         emit: (event, data) => io.to(code).emit(event, data),
         onFinish: (summary) => {
           recordMatch(summary);
@@ -289,14 +299,15 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       if(!room){const code=newCode();room=new Room({code,mode:1,host:username,quick:true,config:gameConfig,emit:(event,data)=>io.to(code).emit(event,data),onFinish:summary=>{recordMatch(summary);tournaments.record(store,id,m.id,summary);closeRoom(room);}});room.tournament={id,matchId:m.id,players:m.players};rooms.set(code,room);}
       enterRoom(room);return {code:room.code};
     });
-    on('room:quick', ({ mode }) => {
+    on('room:quick', ({ mode, variant='classic' }) => {
+      if(!['classic','sprint','marathon','conquest','media'].includes(variant))throw Error('Bu mod özel oda gerektirir.');
       const parsed = parseMode(mode);
       if (!parsed) throw new Error('Geçersiz oyun modu.');
-      if (parsed.solo) throw new Error('Tek başına mod için hızlı eşleşme gerekmez.');
+      if (parsed.solo || parsed.royale) throw new Error('Bu mod için özel oda oluştur.');
       leaveCurrent();
       // Aynı moddaki bekleyen hızlı eşleşme odaları arasında en dolu olanı seç; takımlar zaten dengeli dolar.
       const candidates = [...rooms.values()]
-        .filter((r) => r.quick && !r.tournament && r.status === 'lobby' && r.mode === parsed.teamSize && !r.full)
+        .filter((r) => r.quick && !r.tournament && r.status === 'lobby' && r.mode === parsed.teamSize && (r.config.variant||'classic')===variant && !r.full)
         .sort((a, b) => b.players.size - a.players.size);
       let room = candidates[0];
       if (!room) {
@@ -306,7 +317,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
           mode: parsed.teamSize,
           host: username,
           quick: true,
-          config: gameConfig,
+          config: {...platform.modeConfig(variant),...gameConfig,variant},
           emit: (event, data) => io.to(code).emit(event, data),
           onFinish: (summary) => {
             recordMatch(summary);
@@ -380,7 +391,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       if (!room) throw new Error('Bir odada değilsin.');
       const result = room.answer(username, choice,questionId);
       if (!result) throw new Error('Cevap alınamadı.');
-      return result;
+      return { accepted:true };
     });
 
     socket.on('disconnect', () => {
