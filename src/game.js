@@ -169,6 +169,7 @@ class Room {
       category: q.category,
       text: q.text,
       options: q.options,
+      ...(q.image ? { image: q.image } : {}),
       durationMs: this.current.endsAt - startedAt,
       remainingMs: Math.max(0, this.current.endsAt - Date.now()),
       answered: [...this.current.answers.keys()],

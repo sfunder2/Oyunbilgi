@@ -499,3 +499,7 @@ button.gold, #createToggle { background: linear-gradient(180deg, #ffd24d, #ffb30
 .seo-footer h3 { color: var(--text); font-size: 1rem; }
 .seo-footer a { color: var(--accent); }
 body[data-view="game"] .seo-footer, body[data-view="room"] .seo-footer, body[data-view="break"] .seo-footer, body[data-view="result"] .seo-footer, body[data-view="daily"] .seo-footer, body[data-view="dailyresult"] .seo-footer, body[data-view="profile"] .seo-footer { display: none; }
+
+/* ===== Görsel sorular ===== */
+.q-image { text-align: center; margin: 0 0 16px; }
+.q-image img { max-width: 100%; max-height: 300px; border-radius: 14px; border: 1px solid var(--line); background: var(--input); box-shadow: 0 8px 24px rgba(0,0,0,.35); }

@@ -179,14 +179,24 @@ function shuffle(arr, rand = Math.random) {
  * Kategoriler tükenirse baştan döner ama aynı soru tekrar gelmez.
  */
 /** Satırdan soru üretir. İki şıklı (Doğru/Yanlış) sorularda şık sırası sabit kalır, diğerlerinde karışır. */
-function makeQuestion(category, [text, correct, ...wrong], rand = Math.random) {
-  const options = wrong.length === 1 ? [...new Set(['Doğru', 'Yanlış'])] : shuffle([correct, ...wrong], rand);
-  return { category, text, options, answer: options.indexOf(correct) };
+function makeQuestion(category, row, rand = Math.random) {
+  const [text, correct, ...wrong] = row;
+  const options = wrong.length === 1 ? ['Doğru', 'Yanlış'] : shuffle([correct, ...wrong], rand);
+  return { category, text, options, answer: options.indexOf(correct), ...(row.image ? { image: row.image } : {}) };
 }
 
+// Çalışma zamanında dolan kategoriler (görsel sorular): ad -> () => satırlar. Satır yoksa kategori görünmez.
+const dynamicCategories = {};
+function registerDynamic(map) { Object.assign(dynamicCategories, map); }
+function activeCategories() {
+  return [...CATEGORIES, ...Object.keys(dynamicCategories).filter((c) => dynamicCategories[c]().length >= 3)];
+}
+const poolOf = (cat) => (BANK[cat] || (dynamicCategories[cat] && dynamicCategories[cat]()) || []);
+
 function buildRounds(roundCount, perRound, rand = Math.random) {
-  const pools = Object.fromEntries(CATEGORIES.map((c) => [c, shuffle(BANK[c], rand)]));
-  const order = shuffle(CATEGORIES, rand);
+  const cats = activeCategories();
+  const pools = Object.fromEntries(cats.map((c) => [c, shuffle(poolOf(c), rand)]));
+  const order = shuffle(cats, rand);
   const rounds = [];
   for (let r = 0; r < roundCount; r++) {
     const category = order[r % order.length];
@@ -196,4 +206,4 @@ function buildRounds(roundCount, perRound, rand = Math.random) {
   return rounds;
 }
 
-module.exports = { BANK, CATEGORIES, buildRounds, shuffle, makeQuestion };
+module.exports = { BANK, CATEGORIES, buildRounds, shuffle, makeQuestion, registerDynamic, activeCategories };
