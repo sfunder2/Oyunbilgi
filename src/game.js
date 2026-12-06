@@ -201,7 +201,7 @@ class Room {
     let result = {};
     if (type === 'fifty') {
       const wrong = cur.q.options.map((_, i) => i).filter((i) => i !== cur.q.answer);
-      const hidden = shuffle(wrong, this.rand).slice(0, 2).sort();
+      const hidden = shuffle(wrong, this.rand).slice(0, Math.max(0, Math.min(2, wrong.length - 1))).sort(); // iki şıklı soruda elenecek şık yok
       cur.hidden.set(username, hidden);
       result = { hidden };
     } else if (type === 'time') {
