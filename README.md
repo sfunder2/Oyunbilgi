@@ -101,3 +101,8 @@ Bekleme odasında iki takım yan yana (VS rozeti, oyuncu kartları, boş yer kut
 - Ligler: Bronz, Gümüş (1100), Altın (1250), Platin (1400), Elmas (1550), **Şampiyon (1750)**.
 - Profil ekranı (`GET /api/profile`): lig merdiveni ve sıradaki lige kalan ELO, ELO geçmişi grafiği (son 30 dereceli maç), kategori isabeti, seviye/XP, 11 başarı ve rozet (3'ü gizli: kazanılana kadar "❓ Gizli başarı").
 - Başarılar kayıtlı sayaçlardan türetilir (galibiyet serisi, kusursuz günlük, günlük seri vb.).
+
+## Google'da görünürlük (SEO)
+- `index.html`: başlık, açıklama, canonical, robots, Open Graph/Twitter kartı (`/og.jpg`), JSON-LD (WebSite, WebApplication, SSS) ve giriş/lobi ekranının altında arama motorlarının okuyabildiği tanıtım metni.
+- `/robots.txt` (API ve socket kapalı) ve `/sitemap.xml`.
+- Search Console doğrulaması için sunucu ortam değişkenleri: `GOOGLE_SITE_VERIFICATION` (meta etiketi içeriği) veya `GOOGLE_SITE_VERIFICATION_FILE` (örn. `google1a2b3c.html`). Değişkenler boşsa hiçbir şey eklenmez.

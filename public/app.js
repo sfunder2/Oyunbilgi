@@ -20,6 +20,7 @@
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== `view-${view}`));
     $('#chatPanel').classList.toggle('hidden', !['room', 'game', 'break'].includes(view));
     $('#bottomNav').classList.toggle('hidden', view !== 'lobby');
+    document.body.dataset.view = view;
     window.scrollTo({ top: 0 });
   }
 

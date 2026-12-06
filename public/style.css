@@ -492,3 +492,10 @@ button.gold, #createToggle { background: linear-gradient(180deg, #ffd24d, #ffb30
 .badge-tile.done { border-color: var(--accent); background: rgba(255,197,49,.1); }
 .badge-tile.locked { filter: grayscale(1); opacity: .6; }
 @media (max-width: 560px) { .pf-hero { grid-template-columns: auto 1fr; } .pf-hero .pt-elo { grid-column: 1 / -1; text-align: left; } }
+
+/* ===== SEO: aranabilir tanıtım metni (yalnızca giriş ve lobi ekranında) ===== */
+.seo-footer { max-width: 900px; margin: 32px auto 96px; padding: 0 16px; color: var(--muted); font-size: .92rem; line-height: 1.6; }
+.seo-footer h2 { color: var(--text); font-size: 1.1rem; }
+.seo-footer h3 { color: var(--text); font-size: 1rem; }
+.seo-footer a { color: var(--accent); }
+body[data-view="game"] .seo-footer, body[data-view="room"] .seo-footer, body[data-view="break"] .seo-footer, body[data-view="result"] .seo-footer, body[data-view="daily"] .seo-footer, body[data-view="dailyresult"] .seo-footer, body[data-view="profile"] .seo-footer { display: none; }
