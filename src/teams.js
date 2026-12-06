@@ -418,15 +418,66 @@ function createTeams({ store, daily, auth, now = Date.now }) {
     };
   }
 
+  /** Bir takımın herkese açık özeti: sıralama, güncel form ve üyeler. */
+  function summary(t, today) {
+    const members = t.members.map((u) => {
+      const info = playerInfo(u);
+      const u2 = auth && auth.getUser(u);
+      return { ...info, weeklyPoints: u2 ? normalizeUser(u2, new Date(now())).stats.weeklyPoints : 0, today: daily.pointsOn(today, u).points, owner: u === t.owner };
+    });
+    const league = leagueOf(t.elo);
+    const games = t.wins + t.losses + t.draws;
+    return {
+      id: t.id, name: t.name, owner: t.owner, description: t.description || '', joinMode: joinModeOf(t), size: t.members.length, free: MAX_SIZE - t.members.length,
+      elo: t.elo, league: league.name, leagueIcon: league.icon, wins: t.wins, losses: t.losses, draws: t.draws, games,
+      winRate: games ? Math.round((t.wins / games) * 100) : 0,
+      todayAvg: avg(members.map((m) => m.today)),
+      weekAvg: avg(members.map((m) => m.weeklyPoints)),
+      memberElo: avg(members.map((m) => m.elo || START_ELO)),
+      bestStreak: members.reduce((m, x) => Math.max(m, x.streak || 0), 0),
+      members,
+    };
+  }
+
   function leaderboard() {
+    const today = daily.istanbulDay();
     return Object.values(store.data.teams)
-      .map((t) => ({ id: t.id, name: t.name, size: t.members.length, elo: t.elo, league: leagueOf(t.elo).name, leagueIcon: leagueOf(t.elo).icon, wins: t.wins, losses: t.losses, draws: t.draws }))
-      .filter((t) => t.wins + t.losses + t.draws > 0)
-      .sort((a, b) => b.elo - a.elo || b.wins - a.wins)
+      .map((t) => summary(t, today))
+      .map(({ members, ...rest }) => rest)
+      .sort((a, b) => b.elo - a.elo || b.wins - a.wins || b.weekAvg - a.weekAvg)
       .slice(0, 50);
   }
 
-  return { create, join, leave, directory, requestJoin, invite, myRequests, acceptRequest, declineRequest, cancelRequest, settings, kick, transfer, challenge, accept, decline, cancel, finalize, view, leaderboard };
+  function profile(id) {
+    const t = store.data.teams[String(id || '').toUpperCase()] || store.data.teams[id];
+    if (!t) throw new DomainError('Takım bulunamadı.');
+    const recent = store.data.duels
+      .filter((d) => d.status === 'finished' && (d.a.teamId === t.id || d.b.teamId === t.id))
+      .slice(-5).reverse().map(duelView);
+    return { ...summary(t, daily.istanbulDay()), recent };
+  }
+
+  /** İki takımı yan yana kıyaslar; her ölçüt için kazananı işaretler. */
+  function compare(idA, idB) {
+    if (!idA || !idB || String(idA) === String(idB)) throw new DomainError('Karşılaştırmak için iki farklı takım seç.');
+    const a = profile(idA);
+    const b = profile(idB);
+    const metrics = [
+      ['elo', 'Takım ELO'], ['memberElo', 'Üye ELO ortalaması'], ['todayAvg', 'Bugünkü ortalama'], ['weekAvg', 'Haftalık ortalama'],
+      ['wins', 'Galibiyet'], ['winRate', 'Galibiyet %'], ['bestStreak', 'En iyi seri'],
+    ].map(([key, label]) => ({ key, label, a: a[key], b: b[key], winner: a[key] === b[key] ? null : a[key] > b[key] ? 'a' : 'b' }));
+    const h2h = store.data.duels.filter((d) => d.status === 'finished' && [d.a.teamId, d.b.teamId].includes(a.id) && [d.a.teamId, d.b.teamId].includes(b.id));
+    const headToHead = { a: 0, b: 0, draws: 0 };
+    for (const d of h2h) {
+      const w = d.result && d.result.winner;
+      if (!w || w === 'draw') headToHead.draws++;
+      else if (w === a.id) headToHead.a++;
+      else headToHead.b++;
+    }
+    return { a: { id: a.id, name: a.name }, b: { id: b.id, name: b.name }, metrics, headToHead };
+  }
+
+  return { create, join, leave, directory, requestJoin, invite, myRequests, acceptRequest, declineRequest, cancelRequest, settings, kick, transfer, challenge, accept, decline, cancel, finalize, view, leaderboard, profile, compare };
 }
 
 module.exports = { createTeams, MAX_SIZE };

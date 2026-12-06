@@ -341,12 +341,44 @@
     })
   );
 
+  let teamPick = []; // karşılaştırma için seçilen takım kimlikleri
   function renderTeamBoard(board) {
-    $('#boardHead').innerHTML = '<tr><th>#</th><th>Takım</th><th>Lig</th><th>ELO</th><th>G-M-B</th></tr>';
+    $('#boardHead').innerHTML = '<tr><th>#</th><th>Takım</th><th>Lig</th><th>ELO</th><th>Bugün ⌀</th><th>Hafta ⌀</th><th>G-M-B</th></tr>';
     $('#leaderboard').innerHTML = board.length
-      ? board.map((t, i) => `<tr><td>${i + 1}</td><td>${esc(t.name)} <span class="muted">(${t.size})</span></td><td>${t.leagueIcon} ${esc(t.league)}</td><td>${t.elo}</td><td>${t.wins}-${t.losses}-${t.draws}</td></tr>`).join('')
-      : '<tr><td colspan="5" class="muted">Henüz düello oynanmadı.</td></tr>';
+      ? board.map((t, i) => `<tr class="team-row ${teamPick.includes(t.id) ? 'me' : ''}" data-team="${esc(t.id)}"><td>${i + 1}</td><td>${esc(t.name)} <span class="muted">(${t.size})</span></td><td>${t.leagueIcon} ${esc(t.league)}</td><td>${t.elo}</td><td>${t.todayAvg}</td><td>${t.weekAvg}</td><td>${t.wins}-${t.losses}-${t.draws}</td></tr>`).join('')
+      : '<tr><td colspan="7" class="muted">Henüz takım yok.</td></tr>';
+    if (!$('#teamCompare').innerHTML) $('#teamCompare').innerHTML = '<p class="muted">Bir takıma tıkla: profilini gör. İkinci bir takıma da tıklarsan yan yana karşılaştırılır.</p>';
   }
+
+  async function showTeamPanel() {
+    const box = $('#teamCompare');
+    try {
+      if (teamPick.length === 2) {
+        const c = await api(`/api/teams/compare?a=${encodeURIComponent(teamPick[0])}&b=${encodeURIComponent(teamPick[1])}`);
+        const mark = (m, side) => (m.winner === side ? ' class="win"' : '');
+        box.innerHTML = `<h3>${esc(c.a.name)} ⚔️ ${esc(c.b.name)}</h3>
+          <table class="table compare"><thead><tr><th></th><th>${esc(c.a.name)}</th><th>${esc(c.b.name)}</th></tr></thead><tbody>
+          ${c.metrics.map((m) => `<tr><td>${m.label}</td><td${mark(m, 'a')}>${m.a}</td><td${mark(m, 'b')}>${m.b}</td></tr>`).join('')}
+          <tr><td>Aralarındaki düellolar</td><td colspan="2">${c.headToHead.a} - ${c.headToHead.draws} - ${c.headToHead.b} <span class="muted">(G-B-G)</span></td></tr></tbody></table>`;
+      } else if (teamPick.length === 1) {
+        const t = await api(`/api/teams/${encodeURIComponent(teamPick[0])}/profile`);
+        box.innerHTML = `<h3>${t.leagueIcon} ${esc(t.name)}</h3>
+          <p class="muted">${esc(t.description || 'Açıklama yok.')} · Kaptan: ${esc(t.owner)} · ${t.size}/5 üye${t.free ? ` · ${t.free} boş yer` : ''}</p>
+          <p>ELO <b>${t.elo}</b> · ${t.wins}G ${t.losses}M ${t.draws}B · Galibiyet %${t.winRate} · Bugün ⌀ ${t.todayAvg} · Hafta ⌀ ${t.weekAvg}</p>
+          <ul class="list">${t.members.map((m) => `<li><span>${m.owner ? '👑 ' : ''}${esc(m.username)} <span class="muted">${m.leagueIcon || ''} ${m.elo || ''}</span></span><span class="muted">bugün ${m.today} · hafta ${m.weeklyPoints}</span></li>`).join('')}</ul>
+          <p class="muted">Karşılaştırmak için başka bir takıma tıkla.</p>`;
+      } else box.innerHTML = '';
+    } catch (err) { box.textContent = err.message; }
+  }
+
+  $('#leaderboard').addEventListener('click', (e) => {
+    const row = e.target.closest('tr[data-team]');
+    if (!row || boardPeriod !== 'teams') return;
+    const id = row.dataset.team;
+    teamPick = teamPick.includes(id) ? teamPick.filter((x) => x !== id) : [...teamPick, id].slice(-2);
+    row.parentElement.querySelectorAll('tr').forEach((r) => r.classList.toggle('me', teamPick.includes(r.dataset.team)));
+    showTeamPanel();
+  });
 
   function renderBoard(board) {
     if (boardPeriod === 'teams') return renderTeamBoard(board);

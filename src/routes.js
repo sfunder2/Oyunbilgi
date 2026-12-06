@@ -30,6 +30,8 @@ function mountRoutes(app, { auth, daily, teams, store }) {
   // ----- Takımlar ve düellolar -----
   app.get('/api/teams/mine', route((req, me) => teams.view(me)));
   app.get('/api/teams/leaderboard', route(() => teams.leaderboard(), { authed: false }));
+  app.get('/api/teams/compare', route((req) => teams.compare(req.query.a, req.query.b), { authed: false }));
+  app.get('/api/teams/:id/profile', route((req) => teams.profile(req.params.id), { authed: false }));
   app.post('/api/teams', route((req, me) => teams.create(me, req.body.name)));
   app.post('/api/teams/join', route((req, me) => teams.join(me, req.body.code)));
   app.post('/api/teams/leave', route((req, me) => teams.leave(me)));
