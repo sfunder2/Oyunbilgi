@@ -400,6 +400,7 @@
 
   // ---------- Arena ----------
   async function refreshArena(){
+    refreshCups();
     try{
       const a=await api('/api/arena'),p=a.profile;
       $('#arenaProfile').innerHTML='<div class="arena-rank">'+esc(p.rank)+' · '+p.rating+' Elo</div><p>Seviye '+p.level+' · '+p.xp+' XP</p><progress max="500" value="'+(p.xp%500)+'"></progress><p>'+p.badges.map(esc).join(' · ')+'</p>';
@@ -412,6 +413,8 @@
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 
+  async function refreshCups(){try{const cups=await api('/api/tournaments');$('#cups').replaceChildren(...cups.map(t=>{const card=document.createElement('div');card.className='cup-item';const title=document.createElement('h3');title.textContent=t.name+' · '+t.players.length+'/'+t.size;card.append(title);for(const [i,round] of t.rounds.entries()){const p=document.createElement('p');p.textContent='Tur '+(i+1)+': '+round.map(m=>m.players.join(' vs ')+(m.winner?' → '+m.winner:'')).join(' | ');card.append(p);}if(t.champion){const p=document.createElement('p');p.textContent='Şampiyon: '+t.champion;card.append(p);}const join=t.status==='open'&&!t.players.includes(state.username),play=t.status==='playing'&&t.rounds.at(-1).some(m=>!m.winner&&m.players.includes(state.username));if(join||play){const b=document.createElement('button');b.textContent=join?'Katıl':'Maçı oyna';b.onclick=async()=>{try{if(join){await api('/api/tournaments/join',{id:t.id});await refreshCups();}else await emit('tournament:play',{id:t.id});}catch(e){$('#cupStatus').textContent=e.message;}};card.append(b);}return card;}));}catch(e){$('#cupStatus').textContent=e.message;}}
+  $('#cupForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);try{await api('/api/tournaments',{name:f.get('name'),size:f.get('size')});e.target.reset();await refreshCups();}catch(err){$('#cupStatus').textContent=err.message;}});
   async function refreshLobby() {
     refreshArena();
     try {
