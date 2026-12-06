@@ -1,0 +1,89 @@
+'use strict';
+(()=> {
+const NS='http://www.w3.org/2000/svg';
+function svg(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(parent)parent.append(e);return e;}
+function el(tag,cls,text,parent){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;if(parent)parent.append(e);return e;}
+function label(p,x,y,t,cls){const e=svg('text',{x,y,class:cls,'text-anchor':'middle'},p);e.textContent=t;return e;}
+const realms=[
+ {x:210,y:145,c:'#44bfff',icon:'❄',name:'BUZ KRALLIĞI'},
+ {x:600,y:122,c:'#ff6668',icon:'♜',name:'EJDERHA DİYARI'},
+ {x:140,y:365,c:'#bc79ff',icon:'☾',name:'GÖLGE ORMANI'},
+ {x:420,y:285,c:'#f98e42',icon:'▲',name:'ATEŞ ÜLKESİ'},
+ {x:450,y:470,c:'#efc45d',icon:'♛',name:'ALTIN VADİ'},
+ {x:785,y:365,c:'#30d9c7',icon:'✦',name:'KRİSTAL ADALARI'}
+];
+// Five interlocking irregular polygons per continent, with shared edges.
+const shapes=[
+ [[-119,-47],[-80,-95],[-26,-80],[-8,-31],[-40,7],[-110,14]],
+ [[-26,-80],[22,-106],[83,-80],[112,-24],[48,-9],[-8,-31]],
+ [[-110,14],[-40,7],[-8,-31],[48,-9],[32,42],[-25,61],[-83,62]],
+ [[48,-9],[112,-24],[125,32],[83,72],[32,42]],
+ [[-83,62],[-25,61],[32,42],[83,72],[45,101],[-14,85],[-61,110]]
+];
+const centers=[[-68,-42],[47,-57],[-32,23],[82,25],[0,77]];
+function points(shape){return shape.map(p=>p.join(',')).join(' ');}
+function makeMap(root){
+ root.replaceChildren();const top=el('div','empire-header',undefined,root);
+ const title=el('div','',undefined,top);el('small','empire-kicker','ARENA · DÜNYA FETHİ',title);el('h2','','Bilgi İmparatorluğu',title);
+ const stats=el('div','empire-stats',undefined,top);
+ const controls=el('div','empire-controls',undefined,root);
+ const status=el('strong','empire-status','Savaş alanı hazırlanıyor',controls);status.setAttribute('role','status');
+ const zoom=el('div','empire-zoom',undefined,controls);
+ const viewport=el('div','empire-viewport',undefined,root);
+ const canvas=svg('svg',{viewBox:'0 0 1000 600',class:'empire-svg',role:'group','aria-label':'Otuz bölgeli fantastik savaş haritası'},viewport);
+ const defs=svg('defs',{},canvas);
+ const sea=svg('radialGradient',{id:'empire-sea'},defs);svg('stop',{offset:'0%','stop-color':'#20576c'},sea);svg('stop',{offset:'100%','stop-color':'#0a1d32'},sea);
+ const pattern=svg('pattern',{id:'empire-grid',width:52,height:52,patternUnits:'userSpaceOnUse'},defs);svg('path',{d:'M0 0L52 52M52 0L0 52',stroke:'#b1d1d6','stroke-opacity':'.09',fill:'none'},pattern);
+ svg('rect',{width:1000,height:600,fill:'url(#empire-sea)'},canvas);svg('rect',{width:1000,height:600,fill:'url(#empire-grid)'},canvas);
+ const layer=svg('g',{},canvas);const paths=[];
+ for(const [a,b] of [[0,1],[0,2],[0,3],[1,3],[1,5],[2,4],[3,4],[3,5],[4,5]])svg('path',{d:'M'+realms[a].x+' '+realms[a].y+' Q500 300 '+realms[b].x+' '+realms[b].y,fill:'none',stroke:'#e5d7aa','stroke-opacity':'.45','stroke-width':2,'stroke-dasharray':'6 9'},layer);
+ realms.forEach((realm,c)=>{
+ const g=svg('g',{transform:'translate('+realm.x+' '+realm.y+')'},layer);
+ shapes.forEach((shape,i)=>{
+ const id=c*5+i;const tile=svg('g',{class:'empire-tile',tabindex:0,role:'button','data-tile':id},g);
+ const poly=svg('polygon',{points:points(shape),fill:realm.c,'fill-opacity':'.28',stroke:realm.c,'stroke-width':3,'stroke-linejoin':'round'},tile);
+ const [x,y]=centers[i];const mark=label(tile,x,y+6,i===0?'♜':'•','empire-marker');const tt=svg('title',{},tile);
+ paths[id]={tile,poly,mark,tt,realm};
+ tile.addEventListener('click',()=>inspect(id));tile.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspect(id);}});
+ });
+ label(g,0,-116,realm.name,'empire-realm-name');
+ });
+ // Original decorative navigation compass, wave lines and mountains.
+ const compass=svg('g',{transform:'translate(925 95)'},canvas);svg('circle',{r:39,fill:'#0b2337',stroke:'#bca87a','stroke-width':2},compass);svg('path',{d:'M0 -35L8 -8L35 0L8 8L0 35L-8 8L-35 0L-8 -8Z',fill:'#d9c795'},compass);label(compass,0,-46,'K','empire-realm-name');
+ for(let i=0;i<8;i++)svg('path',{d:'M'+(20+i*120)+' 565q12 -8 24 0t24 0',fill:'none',stroke:'#a4d2dd','stroke-opacity':'.4','stroke-width':2},canvas);
+ const detail=el('div','empire-detail',undefined,root);detail.setAttribute('aria-live','polite');
+ const legend=el('div','empire-legend',undefined,root);for(const [color,t] of [['#35aaff','Mavi takım'],['#f65a6e','Kırmızı takım'],['#697b8c','Tarafsız'],['#ffe19a','Savaş hedefi']]){const item=el('span','',undefined,legend);const dot=el('i','',undefined,item);dot.style.background=color;item.append(document.createTextNode(t));}
+ let data=null,selected=null,scale=1;
+ function inspect(id){selected=id;const t=data?.tiles.find(t=>t.id===id);if(!t)return;detail.replaceChildren();el('b','',t.name+(t.capital?' · Başkent':''),detail);el('span','',t.continent+' · '+(t.owner==='A'?'Mavi takım':t.owner==='B'?'Kırmızı takım':'Tarafsız')+(data.active===id?' · Bu sorunun hedefi':''),detail);paths.forEach((p,i)=>p.tile.classList.toggle('inspected',i===id));}
+ function setZoom(n){scale=Math.max(1,Math.min(2,n));canvas.style.width=(scale*100)+'%';canvas.style.maxWidth='none';}
+ for(const [t,fn] of [['−',()=>setZoom(scale-.25)],['+',()=>setZoom(scale+.25)],['Sığdır',()=>{setZoom(1);viewport.scrollTo(0,0)}]]){const b=el('button','empire-tool',t,zoom);b.type='button';b.onclick=fn;}
+ const full=el('button','empire-tool','Tam ekran',zoom);full.type='button';full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen();}catch{status.textContent='Bu tarayıcı harita tam ekranını desteklemiyor.';}};
+ return function update(next){data=next;const a=next.tiles.filter(t=>t.owner==='A').length,b=next.tiles.filter(t=>t.owner==='B').length;stats.replaceChildren();el('span','team-a','MAVİ '+a+' / 30',stats);el('span','team-b','KIRMIZI '+b+' / 30',stats);el('span','neutral','BOŞ '+(30-a-b),stats);
+ for(const t of next.tiles){const p=paths[t.id];if(!p)continue;p.poly.setAttribute('fill',t.owner==='A'?'#167ac6':t.owner==='B'?'#bc3548':p.realm.c);p.poly.setAttribute('fill-opacity',t.owner?'.9':'.23');p.poly.setAttribute('stroke',t.owner==='A'?'#56c9ff':t.owner==='B'?'#ff8090':p.realm.c);p.tile.classList.toggle('target',next.active===t.id);p.tile.classList.toggle('captured',next.active==null&&next.last?.id===t.id&&!!next.last.owner);p.mark.textContent=t.capital?'♜':t.owner?'⚑':'·';p.tt.textContent=t.name;p.tile.setAttribute('aria-label',t.name+' '+(t.owner||'Tarafsız')+(next.active===t.id?' savaş hedefi':''));}
+ const target=next.tiles.find(t=>t.id===next.active);const last=next.tiles.find(t=>t.id===next.last?.id);status.textContent=target?'⚔ Savaş hedefi: '+target.name:last?(next.last.owner?(next.last.owner==='A'?'Mavi':'Kırmızı')+' takım '+last.name+' bölgesini fethetti!':last.name+' tarafsız kaldı.'):'Dünya haritası';inspect(target?.id??selected??last?.id??0);
+ };
+}
+const instances=new WeakMap();
+function conquest(root,data){if(!data||!root)return;let update=instances.get(root);if(!update){update=makeMap(root);instances.set(root,update);}update(data);}
+const branches={FPS:{c:'#39baff',icon:'⌖',names:['Nişancı','Refleks','Harita bilgisi','Takım taktiği','Silah bilgisi','Keskin göz','Arena uzmanı','Rekabetçi','Elit nişancı','FPS efsanesi']},RPG:{c:'#f35c68',icon:'⚔',names:['Maceracı','Hikâye avcısı','Eşya bilgisi','Görev ustası','Boss bilgisi','Karakter uzmanı','Zindan rehberi','Destan yazarı','Kahraman','RPG efsanesi']},Strateji:{c:'#64dd83',icon:'♜',names:['Planlayıcı','Kaynak ustası','Taktikçi','Savunmacı','Komutan','Harita uzmanı','İmparator','Fatih','Baş stratejist','Strateji efsanesi']},Yarış:{c:'#ffd166',icon:'◴',names:['Çaylak pilot','Viraj ustası','Pist bilgisi','Ralli uzmanı','Hız tutkunu','Araç uzmanı','Nitro ustası','Şampiyon','Elit pilot','Yarış efsanesi']},Korku:{c:'#bc7cff',icon:'☾',names:['Kaşif','Gerilim tutkunu','Gizem avcısı','Hayatta kalan','Canavar bilgisi','Karanlık rehber','Korkusuz','Gece ustası','Gölge avcısı','Korku efsanesi']}};
+function mastery(root,skills){
+ root.replaceChildren();root.classList.add('mastery-world');const head=el('div','mastery-heading',undefined,root);el('small','empire-kicker','OYUNCU USTALIĞI',head);el('h2','','Efsane yolculuğun',head);
+ const wrap=el('div','mastery-scroll',undefined,root);const g=svg('svg',{viewBox:'0 0 900 620',class:'mastery-svg',role:'group','aria-label':'Beş uzmanlık dalı ve elli yetenek'},wrap);
+ const defs=svg('defs',{},g);const bg=svg('radialGradient',{id:'mastery-glow'},defs);svg('stop',{offset:0,'stop-color':'#342b58'},bg);svg('stop',{offset:1,'stop-color':'#090e20'},bg);svg('rect',{width:900,height:620,fill:'url(#mastery-glow)'},g);
+ for(const r of [80,150,220,285])svg('circle',{cx:450,cy:310,r,fill:'none',stroke:'#bda56b','stroke-opacity':'.16','stroke-dasharray':'4 8'},g);
+ for(let i=0;i<65;i++){const x=(i*137.4)%900,y=(i*83.7)%620;svg('circle',{cx:x,cy:y,r:i%7===0?1.7:.8,fill:'#c6d4ff',opacity:.32},g);}
+ const detail=el('div','mastery-detail',undefined,root);detail.setAttribute('aria-live','polite');let selected=null;const nodes=[];
+ function choose(skill,i,node){if(selected)selected.classList.remove('selected');selected=node;node.classList.add('selected');const b=branches[skill.name];const req=i*20;detail.replaceChildren();const intro=el('div','mastery-detail-title',undefined,detail);el('span','mastery-detail-icon',b.icon,intro).style.color=b.c;const words=el('div','',undefined,intro);el('small','empire-kicker',skill.name+' · SEVİYE '+(i+1),words);el('h3','',b.names[i],words);el('span','mastery-lock-state',skill.correct>=req?'✓ Açıldı':'🔒 Kilitli',intro);
+ el('p','',req===0?'Bu uzmanlık dalının başlangıç yeteneği.':req+' doğru cevap ile açılan ustalık unvanı.',detail);const progress=el('progress','',undefined,detail);progress.max=Math.max(1,req);progress.value=req===0?1:Math.min(req,skill.correct);el('small','',skill.correct+' doğru · '+(skill.accuracy==null?'Henüz isabet verisi yok':'%'+skill.accuracy+' isabet')+' · '+Math.max(0,req-skill.correct)+' doğru kaldı',detail);}
+ const angle=[-153,-90,-27,126,54];
+ skills.forEach((skill,bidx)=>{const b=branches[skill.name];if(!b)return;const theta=angle[bidx]*Math.PI/180;const cx=450+Math.cos(theta)*228,cy=310+Math.sin(theta)*228;
+ const route=[];for(let i=0;i<10;i++){const row=Math.floor(i/2),side=i%2===0?-1:1;const dist=92+row*35;const spread=side*(17+row*5);const x=450+Math.cos(theta)*dist-Math.sin(theta)*spread,y=310+Math.sin(theta)*dist+Math.cos(theta)*spread;route.push([x,y]);}
+ route.forEach(([x,y],i)=>{const prev=i<2?[450,310]:route[i-2];svg('path',{d:'M'+prev.join(' ')+'L'+x+' '+y,stroke:b.c,'stroke-width':i<skill.level?4:2,opacity:i<skill.level?.8:.24,fill:'none'},g);});
+ label(g,cx,cy-21,skill.name.toUpperCase(),'mastery-branch-label').setAttribute('fill',b.c);label(g,cx,cy-5,'SEVİYE '+skill.level+' / 10','mastery-branch-level');
+ route.forEach(([x,y],i)=>{const unlocked=skill.correct>=i*20;const n=svg('g',{class:'mastery-node '+(unlocked?'unlocked':'locked'),tabindex:0,role:'button','aria-label':b.names[i]+' '+(unlocked?'açık':'kilitli')},g);svg('circle',{cx:x,cy:y,r:15,fill:unlocked?b.c:'#182039','fill-opacity':unlocked?.28:1,stroke:b.c,'stroke-opacity':unlocked?1:.45,'stroke-width':unlocked?3:1.5},n);label(n,x,y+4,unlocked?(i===0?b.icon:String(i+1)):'🔒','mastery-node-label');const t=svg('title',{},n);t.textContent=b.names[i];n.onclick=()=>choose(skill,i,n);n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(skill,i,n);}};nodes.push([skill,i,n]);});
+ });
+ svg('circle',{cx:450,cy:310,r:64,fill:'#bb85ff','fill-opacity':'.09',stroke:'#bfa0ff','stroke-opacity':'.5','stroke-width':2},g);svg('circle',{cx:450,cy:310,r:51,fill:'#1b1832',stroke:'#ffda84','stroke-width':3},g);label(g,450,303,'♛','mastery-crown');label(g,450,326,'GAMING','mastery-core');label(g,450,341,'MASTER','mastery-core');
+ if(nodes.length)choose(...nodes[0]);
+}
+window.ArenaWorld={conquest,mastery};
+})();
