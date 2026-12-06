@@ -1,7 +1,28 @@
 'use strict';
 (()=>{
 const el=(tag,cls,t,p)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t!==undefined)e.textContent=t;if(p)p.append(e);return e;};
-function portrait(root,name,selected){let h=0;for(const c of name)h=(Math.imul(h,31)+c.codePointAt(0))>>>0;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 128 128');svg.setAttribute('aria-hidden','true');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','/arena-portraits.svg#hero'+(Number.isInteger(selected)&&selected>=0&&selected<30?selected:h%6));svg.append(use);root.replaceChildren(svg);}
+function portrait(root,name,selected){
+  let hash=0;
+  for(const c of name)hash=(Math.imul(hash,31)+c.codePointAt(0))>>>0;
+  const id=Number.isInteger(selected)&&selected>=0&&selected<30?selected:hash%6;
+  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  icon.setAttribute('viewBox','0 0 128 128');
+  icon.setAttribute('aria-hidden','true');
+  const use=document.createElementNS('http://www.w3.org/2000/svg','use');
+  use.setAttribute('href','/arena-portraits.svg#hero'+id);
+  icon.append(use);
+  root.replaceChildren(icon);
+  if(id<6){
+    const image=el('img','arena-portrait');
+    image.alt='';
+    image.width=image.height=256;
+    image.loading='lazy';
+    image.decoding='async';
+    image.addEventListener('error',()=>image.replaceWith(icon),{once:true});
+    image.src='/arena-6/portrait-'+id+'.webp';
+    root.replaceChildren(image);
+  }
+}
 function rankEmblem(rank){const colors={Bronz:'#cd8b56',Gümüş:'#c6e0f3',Altın:'#ffd166',Efsane:'#c18aff'};const c=colors[rank]||colors.Bronz;const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 80 80');icon.setAttribute('class','rank-emblem');icon.setAttribute('aria-hidden','true');icon.innerHTML='<path d="M40 4L70 21 64 57 40 76 16 57 10 21Z" fill="#171e34" stroke="'+c+'" stroke-width="3"/><path d="M40 13L61 26 55 51 40 65 25 51 19 26Z" fill="'+c+'" opacity=".2"/><path d="M20 32L31 40 40 23 49 40 60 32 54 52H26Z" fill="'+c+'" stroke="#fff1c0" stroke-width="1"/><path d="M32 58H48" stroke="'+c+'" stroke-width="3"/>';return icon;}
 const cache=new WeakMap();
 function royale(root,teams,username,winner){if(!root||!Array.isArray(teams))return;let v=cache.get(root);if(!v){root.replaceChildren();const head=el('header','royale-head',undefined,root);el('small','empire-kicker','BATTLE ROYALE · ELEME ARENASI',head);const title=el('h2','','Son ayakta kalan',head);const count=el('strong','royale-count','',head);const ring=el('div','royale-ring',undefined,root);const grid=el('div','royale-grid',undefined,ring);const footer=el('p','royale-note','',root);footer.setAttribute('role','status');v={title,count,grid,footer,players:new Map()};cache.set(root,v);}const list=teams.flatMap(t=>t.members.map(m=>({...m,id:t.id,score:t.score})));const alive=list.filter(m=>!m.eliminated);v.count.textContent=alive.length+' / '+list.length+' hayatta';v.title.textContent=winner===undefined?'Son ayakta kalan':winner==='draw'?'Arena berabere':winner===null?'Karşılaşma tamamlandı':'Şampiyon · '+(list.find(m=>m.id===winner)?.username||'');for(const [name,node] of v.players){if(!list.some(m=>m.username===name)){node.card.remove();v.players.delete(name);}}for(const m of list){let n=v.players.get(m.username);const fresh=!n;if(fresh){const card=el('article','royale-player',undefined,v.grid);const avatar=el('div','royale-avatar',undefined,card);portrait(avatar,m.username,m.avatar);const name=el('b','',m.username,card);const hearts=el('div','royale-hearts','',card);const score=el('small','','',card);n={card,hearts,score,wasOut:!!m.eliminated};v.players.set(m.username,n);}n.card.classList.toggle('is-me',m.username===username);n.card.classList.toggle('is-out',!!m.eliminated);n.card.classList.toggle('is-winner',winner===m.id);if(!fresh&&!n.wasOut&&m.eliminated){n.card.classList.remove('just-out');void n.card.offsetWidth;n.card.classList.add('just-out');}n.wasOut=!!m.eliminated;const lives=Math.max(0,Math.min(2,m.lives??2));n.hearts.textContent=m.eliminated?'ELENDİ':'♥'.repeat(lives)+'♡'.repeat(2-lives);n.hearts.setAttribute('aria-label',m.eliminated?'Elendi':lives+' can kaldı');n.score.textContent=(m.points??0)+' puan';}const me=list.find(m=>m.username===username);v.footer.textContent=winner!==undefined?'Maç tamamlandı.':me?.eliminated?'Seyirci modundasın · kalan oyuncuları izle.':alive.length===2?'Son iki yarışmacı!':'İki canını koru, son ayakta kalan ol.';}
