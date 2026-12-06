@@ -152,7 +152,8 @@ class Room {
     this.roundIndex = 0;
     this.questionIndex = 0;
     this.emit('game:start', { rounds: this.rounds.length, questionsPerRound: this.rounds[0].questions.length, variant:this.config.variant||'classic' });
-    this.askQuestion();
+    const introMs=this.solo?0:(this.config.introMs??1800);
+    if(introMs>0){this.emit('game:intro',{teams:this.state().teams,mode:this.mode,ms:introMs});this.timer=setTimeout(()=>{if(this.status==='playing')this.askQuestion();},introMs);}else this.askQuestion();
   }
 
   askQuestion() {
@@ -343,7 +344,7 @@ class Room {
       teams: this.teamIds.filter(id=>!this.royale||this.membersOf(id).length).map((id) => ({
         id,
         name: this.royale ? this.membersOf(id)[0].username : this.solo ? 'Sen' : TEAM_NAMES[id],
-        members: this.membersOf(id).map((m) => ({ username: m.username, connected: m.connected })),
+        members: this.membersOf(id).map((m) => ({ username: m.username, connected: m.connected, card:m.card||{} })),
       })),
     };
   }
