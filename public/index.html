@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Oyunbilgi Arena · Video oyunları bilgi yarışması, günlük 3 soru ve takım düellosu</title>
-  <meta name="description" content="Oyunbilgi Arena: video oyunları hakkında ücretsiz bilgi yarışması. Her gün herkese aynı 3 soru, takım kur, 1v1'den 5v5'e canlı yarış, ligde yüksel ve arkadaşlarınla düello yap.">
+  <title>Oyunbilgi Arena · Video oyunları bilgi yarışması, günlük 10 soru ve takım düellosu</title>
+  <meta name="description" content="Oyunbilgi Arena: video oyunları hakkında ücretsiz bilgi yarışması. Her gün herkese aynı 10 soru, takım kur, 1v1'den 5v5'e canlı yarış, ligde yüksel ve arkadaşlarınla düello yap.">
   <meta name="keywords" content="oyun bilgi yarışması, video oyunları quiz, oyun bilgi testi, günlük oyun sorusu, takım düellosu, oyunbilgi, gaming quiz türkçe">
   <link rel="canonical" href="https://oyun.oyunradari.com/">
   <meta name="robots" content="index, follow, max-image-preview:large">
@@ -23,7 +23,7 @@
   <meta name="twitter:image" content="https://oyun.oyunradari.com/og.jpg">
   <link rel="icon" href="/arena.svg" type="image/svg+xml">
   <!--GSC-->
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://oyun.oyunradari.com/#site","url":"https://oyun.oyunradari.com/","name":"Oyunbilgi Arena","inLanguage":"tr-TR","description":"Video oyunları hakkında günlük sorular, takım düellosu ve canlı bilgi yarışması."},{"@type":"WebApplication","@id":"https://oyun.oyunradari.com/#app","name":"Oyunbilgi Arena","url":"https://oyun.oyunradari.com/","applicationCategory":"GameApplication","genre":"Bilgi yarışması","operatingSystem":"Web","inLanguage":"tr-TR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Oyunbilgi Arena nedir?","acceptedAnswer":{"@type":"Answer","text":"Video oyunları hakkında ücretsiz, Türkçe bir bilgi yarışmasıdır. Tek başına, arkadaşlarınla ya da takım olarak oynayabilirsin."}},{"@type":"Question","name":"Günlük 3 soru nasıl çalışır?","acceptedAnswer":{"@type":"Answer","text":"Her gün herkese aynı 3 soru gelir ve günde yalnızca bir hakkın vardır. Sorular Türkiye saatiyle gece yarısı yenilenir."}},{"@type":"Question","name":"Takım düellosu nedir?","acceptedAnswer":{"@type":"Answer","text":"En fazla 5 kişilik takımlar aynı günün sorularını cevaplar, takım puanı üyelerin ortalamasıdır. Kazanan takım ELO puanı alır."}}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://oyun.oyunradari.com/#site","url":"https://oyun.oyunradari.com/","name":"Oyunbilgi Arena","inLanguage":"tr-TR","description":"Video oyunları hakkında günlük sorular, takım düellosu ve canlı bilgi yarışması."},{"@type":"WebApplication","@id":"https://oyun.oyunradari.com/#app","name":"Oyunbilgi Arena","url":"https://oyun.oyunradari.com/","applicationCategory":"GameApplication","genre":"Bilgi yarışması","operatingSystem":"Web","inLanguage":"tr-TR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Oyunbilgi Arena nedir?","acceptedAnswer":{"@type":"Answer","text":"Video oyunları hakkında ücretsiz, Türkçe bir bilgi yarışmasıdır. Tek başına, arkadaşlarınla ya da takım olarak oynayabilirsin."}},{"@type":"Question","name":"Günlük 10 soru nasıl çalışır?","acceptedAnswer":{"@type":"Answer","text":"Her gün herkese aynı 10 soru gelir ve günde yalnızca bir hakkın vardır. Sorular Türkiye saatiyle gece yarısı yenilenir."}},{"@type":"Question","name":"Takım düellosu nedir?","acceptedAnswer":{"@type":"Answer","text":"En fazla 5 kişilik takımlar aynı günün sorularını cevaplar, takım puanı üyelerin ortalamasıdır. Kazanan takım ELO puanı alır."}}]}]}</script>
   <noscript><style>.seo-footer{display:block!important}</style></noscript>
   <link rel="stylesheet" href="style.css?v=ui-9"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
@@ -61,7 +61,7 @@
           <div class="brand"><span class="crown">👑</span><b>OYUNBİLGİ</b><em>ARENA</em></div>
           <button data-goto="lobbyTop" class="active"><span>🏠</span>Ana Sayfa</button>
           <button data-goto="modesSection"><span>🎮</span>Oyun Modları</button>
-          <button data-goto="dailyCard"><span>📅</span>Günün 3 Sorusu</button>
+          <button data-goto="dailyCard"><span>📅</span>Günün 10 Sorusu</button>
           <button data-goto="teamCard"><span>🛡️</span>Takımım</button>
           <button data-goto="boardCard"><span>🏆</span>Liderlik Tablosu</button>
           <button data-goto="friendsCard"><span>👥</span>Arkadaşlar</button>
@@ -130,7 +130,7 @@
         </div>
         
             <div class="card daily-card" id="dailyCard">
-          <div class="row between"><h2>📅 Günün 3 sorusu</h2><span id="dailyStreak" class="pill hidden"></span></div>
+          <div class="row between"><h2>📅 Günün 10 Sorusu</h2><span id="dailyStreak" class="pill hidden"></span></div>
           <p class="muted" id="dailyText"></p>
           <button id="dailyBtn" class="big"></button>
           <h3>Bugünün tablosu</h3>
@@ -242,7 +242,7 @@
       <div class="card"><h3>🎖️ Başarılar ve rozetler <span class="muted" id="pfEarned"></span></h3><div id="pfBadges" class="badge-grid"></div></div>
     </section>
 
-    <!-- Günün 3 sorusu -->
+    <!-- Günün 10 Sorusu -->
     <section id="view-daily" class="view hidden">
       <div class="card question-card daily-q">
         <div class="row between">
@@ -259,7 +259,7 @@
     </section>
 
     <section id="view-dailyresult" class="view hidden card narrow center">
-      <h2>📅 Günün 3 sorusu tamamlandı</h2>
+      <h2>📅 Günün 10 Sorusu tamamlandı</h2>
       <p id="drSquares" class="squares"></p>
       <p id="drPoints" class="big-number"></p>
       <p id="drMeta" class="muted"></p>
@@ -367,7 +367,7 @@
     <p>Oyunbilgi Arena, <strong>video oyunları hakkında Türkçe bilgi yarışması</strong>dır. Retro klasiklerden e-spora, oyun tarihinden Türk yapımlarına kadar yüzlerce soruyla bilgini sına. Kayıt ücretsiz, tarayıcıdan oynanır.</p>
     <h3>Neler yapabilirsin?</h3>
     <ul>
-      <li><strong>Günün 3 sorusu:</strong> Her gün herkese aynı 3 oyun sorusu, günde tek hak. Seri yap, günlük sıralamada yüksel.</li>
+      <li><strong>Günün 10 Sorusu:</strong> Her gün herkese aynı 10 oyun sorusu, günde tek hak. Seri yap, günlük sıralamada yüksel.</li>
       <li><strong>Takım düellosu:</strong> 1-5 kişilik takım kur, başka takımlarla günün sorularında yarış, takım ELO'sunu yükselt.</li>
       <li><strong>Canlı yarışma:</strong> Tek başına, 1v1'den 5v5'e kadar canlı odalarda; Klasik, Sprint, Maraton ve Bilgi İmparatorluğu modları.</li>
       <li><strong>Lig ve profil:</strong> Bronz'dan Şampiyon'a lig sistemi, başarılar, rozetler ve haftalık sıralama.</li>

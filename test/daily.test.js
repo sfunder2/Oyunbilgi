@@ -25,15 +25,15 @@ async function setup(startIso = '2026-12-07T09:00:00Z') {
   };
   const today = () => srv.daily.istanbulDay();
   /** Bugünün 3 sorusunu verilen sıralı doğru/yanlış desenine göre cevaplar. */
-  const play = async (token, pattern = [true, true, true], gapMs = 1000) => {
+  const play = async (token, pattern = Array(10).fill(true), gapMs = 1000) => {
     let res = await call(token, 'POST', '/api/daily/start');
     assert.strictEqual(res.status, 200, JSON.stringify(res.body));
     const qs = srv.daily.questionsFor(today());
     let last;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 10; i++) {
       clock.t += gapMs;
       const q = qs[i];
-      last = await call(token, 'POST', '/api/daily/answer', { choice: pattern[i] ? q.answer : (q.answer + 1) % 4 });
+      last = await call(token, 'POST', '/api/daily/answer', { choice: pattern[i] ?? pattern[pattern.length - 1] ? q.answer : (q.answer + 1) % 4 });
       assert.strictEqual(last.status, 200, JSON.stringify(last.body));
     }
     return last.body;
@@ -48,12 +48,12 @@ test('herkese aynı 3 soru gelir, doğru cevap sızmaz, ertesi gün sorular değ
     const qa = (await s.call(a, 'POST', '/api/daily/start')).body.question;
     const qb = (await s.call(b, 'POST', '/api/daily/start')).body.question;
     assert.deepStrictEqual(qa, { ...qb, remainingMs: qa.remainingMs, durationMs: qa.durationMs });
-    assert.ok(!('answer' in qa) && qa.options.length === 4 && qa.total === 3 && qa.number === 1);
+    assert.ok(!('answer' in qa) && qa.options.length === 4 && qa.total === 10 && qa.number === 1);
     const day1 = s.srv.daily.questionsFor(s.today()).map((q) => q.text);
     s.clock.t += DAY;
     const day2 = s.srv.daily.questionsFor(s.today()).map((q) => q.text);
     assert.notDeepStrictEqual(day1, day2);
-    assert.strictEqual(new Set(s.srv.daily.questionsFor(s.today()).map((q) => q.category)).size, 3);
+    assert.strictEqual(new Set(s.srv.daily.questionsFor(s.today()).map((q) => q.category)).size, 10);
   } finally { s.close(); }
 });
 
@@ -61,10 +61,10 @@ test('günde bir hak: 3 soru bitince tekrar başlatılamaz, puan ve seri işleni
   const s = await setup();
   try {
     const a = await s.user('ayse');
-    const done = await s.play(a, [true, true, false], 1000);
+    const done = await s.play(a, [true, true, false, true, true, true, true, true, true, true], 1000);
     assert.strictEqual(done.done, true);
-    assert.strictEqual(done.result.correct, 2);
-    assert.ok(done.result.points >= 200 && done.result.points <= 300);
+    assert.strictEqual(done.result.correct, 9);
+    assert.ok(done.result.points >= 900 && done.result.points <= 1500);
     assert.strictEqual((await s.call(a, 'POST', '/api/daily/start')).status, 400);
     assert.strictEqual((await s.call(a, 'POST', '/api/daily/answer', { choice: 0 })).status, 400);
     const st = (await s.call(a, 'GET', '/api/daily')).body;
@@ -96,8 +96,14 @@ test('süre dolan soru 0 puan sayılır, yarım kalan oturum sürer, seri bir g�
     const late = (await s.call(a, 'POST', '/api/daily/answer', { choice: 0 })).body;
     assert.strictEqual(late.correct, false);
     assert.strictEqual(late.points, 0);
-    assert.strictEqual(late.done, true);
-    assert.strictEqual(late.result.answers.filter((x) => x.points === 0).length, 2);
+    assert.strictEqual(late.done, false);
+    let fin = late;
+    for (let i = 3; i < 10; i++) {
+      s.clock.t += 1000;
+      fin = (await s.call(a, 'POST', '/api/daily/answer', { choice: s.srv.daily.questionsFor(s.today())[i].answer })).body;
+    }
+    assert.strictEqual(fin.done, true);
+    assert.strictEqual(fin.result.answers.filter((x) => x.points === 0).length, 2);
 
     // Ertesi gün oyna: seri 2. Bir gün atla: seri görünürde 0.
     s.clock.t += DAY;

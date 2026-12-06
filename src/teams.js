@@ -501,7 +501,7 @@ function createTeams({ store, daily, auth, now = Date.now }) {
       }
       for (const d of store.data.duels) {
         if (d.status !== 'scheduled' || !(d.a.roster.includes(username) || d.b.roster.includes(username))) continue;
-        if (d.day === today && !daily.pointsOn(d.day, username).played) items.push({ kind: 'play', text: 'Düello için bugünkü 3 soruyu henüz oynamadın!' });
+        if (d.day === today && !daily.pointsOn(d.day, username).played) items.push({ kind: 'play', text: 'Düello için bugünkü 10 soruyu henüz oynamadın!' });
       }
       const unread = unreadChat(username, team);
       if (unread) items.push({ kind: 'chat', text: `Takım sohbetinde ${unread} yeni mesaj var.` });

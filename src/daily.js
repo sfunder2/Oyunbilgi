@@ -1,11 +1,11 @@
 'use strict';
-// Günlük 3 soru: herkese aynı sorular, günde bir hak, günlük/haftalık tablo ve seri.
+// Günlük 10 soru: herkese aynı sorular, günde bir hak, günlük/haftalık tablo ve seri.
 const { BANK, CATEGORIES, shuffle, makeQuestion } = require('./questions');
 const { answerPoints } = require('./scoring');
 const { weekKey } = require('./ranking');
 const { DomainError } = require('./errors');
 
-const COUNT = 3;
+const COUNT = 10;
 const QUESTION_MS = 15000;
 const GRACE_MS = 2000; // ağ gecikmesi payı
 const KEEP_DAYS = 90;
@@ -62,7 +62,11 @@ function createDaily({ store, auth, now = Date.now }) {
   store.data.daily ||= {}; // gün -> kullanıcı -> oturum
   store.data.dailyQuestions ||= {}; // gün -> sorular (gün içinde banka değişse de sabit kalsın)
 
-  const questionsFor = (day) => (store.data.dailyQuestions[day] ||= pickQuestions(day));
+  const questionsFor = (day) => {
+    const have = store.data.dailyQuestions[day];
+    if (!have || have.length !== COUNT) store.data.dailyQuestions[day] = pickQuestions(day); // aynı tohum: ilk sorular değişmez
+    return store.data.dailyQuestions[day];
+  };
   const sessionsOf = (day) => (store.data.daily[day] ||= {});
   const pub = (day, i) => {
     const q = questionsFor(day)[i];
@@ -150,7 +154,7 @@ function createDaily({ store, auth, now = Date.now }) {
     if (sessions[username]) {
       const s = sessions[username];
       settle(username, day, s, now());
-      if (s.done) throw new DomainError('Bugünkü 3 soru hakkını kullandın. Yarın yeni sorular geliyor.');
+      if (s.done) throw new DomainError('Bugünkü 10 soru hakkını kullandın. Yarın yeni sorular geliyor.');
       return status(username); // yarım kalan oturuma devam (süre işlemeye devam eder)
     }
     sessions[username] = { index: 0, qStartedAt: now(), startedAt: now(), answers: [], done: false };

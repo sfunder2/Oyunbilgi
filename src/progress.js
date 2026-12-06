@@ -12,7 +12,7 @@ const ACHIEVEMENTS = [
   { id: 'gold', icon: '🥇', name: 'Altın Lig', desc: 'Altın lige ulaş.', test: (c) => c.elo >= 1250 },
   { id: 'diamond', icon: '💎', name: 'Elmas Lig', desc: 'Elmas lige ulaş.', test: (c) => c.elo >= 1550 },
   { id: 'champion', icon: '👑', name: 'Şampiyon', desc: 'Şampiyon lige ulaş.', test: (c) => c.elo >= 1750 },
-  { id: 'perfect_daily', icon: '✨', name: 'Kusursuz', desc: 'Günün 3 sorusunu tamamen doğru yap.', hidden: true, test: (c) => c.perfects >= 1 },
+  { id: 'perfect_daily', icon: '✨', name: 'Kusursuz', desc: 'Günün 10 Sorusunu tamamen doğru yap.', hidden: true, test: (c) => c.perfects >= 1 },
   { id: 'unbeaten', icon: '⚡', name: 'Yenilmez', desc: 'Üst üste 5 maç kazan.', hidden: true, test: (c) => c.bestWinStreak >= 5 },
   { id: 'loyal', icon: '📅', name: 'Sadık Oyuncu', desc: 'Günlük soruları 30 kez oyna.', hidden: true, test: (c) => c.dailyPlayed >= 30 },
 ];

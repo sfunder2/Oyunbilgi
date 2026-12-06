@@ -1,5 +1,5 @@
 'use strict';
-// Günlük 3 soru ve takım düellosu için HTTP uçları.
+// Günlük 10 soru ve takım düellosu için HTTP uçları.
 const { AuthError } = require('./auth');
 const { DomainError } = require('./errors');
 
@@ -21,7 +21,7 @@ function mountRoutes(app, { auth, daily, teams, store }) {
     }
   };
 
-  // ----- Günlük 3 soru -----
+  // ----- Günlük 10 soru -----
   app.get('/api/daily', route((req, me) => daily.status(me)));
   app.post('/api/daily/start', route((req, me) => daily.start(me)));
   app.post('/api/daily/answer', route((req, me) => daily.answer(me, req.body.choice, Number.isInteger(req.body.number) ? req.body.number : undefined)));
