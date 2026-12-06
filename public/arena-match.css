@@ -228,7 +228,8 @@
 #roomError { flex-basis: 100%; }
 #roomError:empty { display: none; }
 
-body[data-view="room"] #chatPanel {
+body[data-view="room"] #chatPanel,
+body[data-view="game"]:has(#view-game[data-variant="boss"]) #chatPanel {
   position: relative;
   inset: auto;
   width: min(1050px, calc(100% - 32px));
@@ -336,7 +337,6 @@ body[data-view="room"] #chatPanel {
   .result-screen .result-grid { grid-template-columns: minmax(0, 1fr); }
   .result-actions #backBtn { margin-inline-start: 0; }
   .room-actions #startBtn { width: 100%; }
-  body[data-view="room"] #chatPanel { width: calc(100% - 32px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

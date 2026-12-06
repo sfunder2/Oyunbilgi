@@ -198,6 +198,7 @@ async function run() {
     await playMode(mobile, 'boss', true);
     const boss = mobile.locator('#bossWorld .boss-creature');
     await boss.waitFor();
+    assert.equal(await mobile.locator('#chatPanel').evaluate(panel => getComputedStyle(panel).position), 'relative');
     await boss.evaluate(element => element.decode());
     assert.match(await boss.evaluate(element => element.currentSrc), /boss-small/);
     assert.match(await mobile.locator('.boss-hp').textContent(), /900/);
