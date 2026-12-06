@@ -169,3 +169,48 @@ test('hızlı eşleşme: 2vs2 oyuncuları aynı odaya, dengeli takımlara yerle�
     srv.io.close();
   }
 });
+
+test('sohbet ve emoji: yalnızca aynı odadakilere gider, temizlenir, hız sınırı ve geçmiş çalışır', async () => {
+  const srv = await startServer();
+  const sockets = [];
+  try {
+    for (const n of ['sohbet1', 'sohbet2', 'disarda']) sockets.push(await client(srv.url, await register(srv.url, n)));
+    const [a, b, outsider] = sockets;
+    const { code } = await a.call('room:create', { mode: 2 });
+    await b.call('room:join', { code });
+    await outsider.call('room:create', { mode: 1 });
+
+    const got = new Promise((r) => b.once('chat:message', r));
+    const leaked = [];
+    outsider.on('chat:message', (m) => leaked.push(m));
+    outsider.on('emoji:reaction', (m) => leaked.push(m));
+    assert.strictEqual((await a.call('chat:send', { text: '  merhaba\u0000 takım  ' })).ok, true);
+    const msg = await got;
+    assert.strictEqual(msg.username, 'sohbet1');
+    assert.strictEqual(msg.text, 'merhaba  takım');
+
+    assert.strictEqual((await a.call('chat:send', { text: 'çok hızlı' })).ok, false); // hız sınırı
+    assert.strictEqual((await b.call('chat:send', { text: '   ' })).ok, false);
+    assert.strictEqual((await outsider.call('chat:send', { text: 'x'.repeat(500) })).ok, true);
+    assert.strictEqual(srv.rooms.get(code).chat.length, 1);
+
+    const react = new Promise((r) => a.once('emoji:reaction', r));
+    assert.strictEqual((await b.call('emoji:send', { emoji: '🔥' })).ok, true);
+    assert.deepStrictEqual(await react, { username: 'sohbet2', emoji: '🔥' });
+    assert.strictEqual((await a.call('emoji:send', { emoji: '💣' })).ok, false); // listede yok
+    // Dışarıdaki oyuncu yalnızca kendi odasındaki (kendi) mesajını görür, öbür odanınkini değil.
+    assert.deepStrictEqual(leaked.map((m) => m.username), ['disarda']);
+    assert.strictEqual(leaked[0].text.length, 200);
+
+    // Sonradan odaya giren geçmişi görür.
+    const late = await client(srv.url, await register(srv.url, 'gec_gelen'));
+    sockets.push(late);
+    const hist = new Promise((r) => late.once('chat:history', r));
+    await late.call('room:join', { code });
+    assert.deepStrictEqual((await hist).map((m) => m.text), ['merhaba  takım']);
+  } finally {
+    sockets.forEach((s) => s.close());
+    srv.rooms.forEach((r) => r.stop());
+    srv.io.close();
+  }
+});

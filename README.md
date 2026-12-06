@@ -10,7 +10,11 @@ Kayıtlı kullanıcıların tek başına ya da takım halinde (1vs1'den 5vs5'e k
 - **Takım puanı:** Takım üyelerinin puan ortalamasıdır. Böylece bir takım eksik kalsa bile maç adil olur.
 - **Modlar:** Tek Başına (antrenman), 1vs1, 2vs2, 3vs3, 4vs4, 5vs5. Oda sahibi her takımda en az bir oyuncu varken oyunu başlatabilir.
 - **Rastgele eşleşme:** Lobide mod seçip "Rastgele oda bul"a basan oyuncu, aynı moddaki bekleyen bir odaya yerleştirilir; yoksa yeni oda açılıp rakip beklenir. Takımlar dengeli dolar (1. oyuncu Kırmızı, 2. Mavi, 3. Kırmızı...) ve oda dolunca oyun 3 saniye sonra kendiliğinden başlar. Arkadaşlarla hazır oda kurmak (oda kodu ile katılma) de aynen duruyor; rastgele eşleşme yalnızca hızlı eşleşme odalarına yerleştirir, arkadaş odalarına yabancı girmez.
-- **Liderlik tablosu:** Toplam puan, maç sayısı, galibiyet ve isabet oranı. Lobide son maçların da listelenir.
+- **ELO ve ligler:** İki takımlı maçlarda ELO değişir (başlangıç 1000, takım derecesi üyelerin ortalaması, K=32). Bronz, Gümüş (1100), Altın (1250), Platin (1400) ve Elmas (1550) ligleri var. Tek başına mod antrenmandır, ELO değiştirmez.
+- **Joker hakları:** Her oyuncu her jokeri maç başına bir kez kullanır: 50:50 (iki yanlış şıkkı eler), +5 sn (soruya herkes için 5 saniye ekler), Pas (cevapsız 50 puan garanti).
+- **Sohbet ve emoji:** Bekleme odasında ve oyun sırasında oda sohbeti, emoji tepkileri. Odaya davet linki (`/?oda=KOD`) ile girilir.
+- **Ses ve mobil:** Ses efektleri tarayıcıda üretilir (dosya yok), sağ üstten kapatılabilir. Arayüz telefonda kullanılabilir.
+- **Liderlik tablosu:** Lig (ELO), bu haftanın puanı ve tüm zamanların puanı sekmeleri. Lobide son maçların da listelenir.
 - Oyun sırasında sayfa yenilenirse oyuncu kaldığı yerden devam eder.
 
 ## İnternette yayınlama

@@ -18,6 +18,7 @@
   // ---------- Yardımcılar ----------
   function show(view) {
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== `view-${view}`));
+    $('#chatPanel').classList.toggle('hidden', !['room', 'game', 'break'].includes(view));
   }
 
   async function api(path, body) {
@@ -38,6 +39,11 @@
   }
 
   const modeText = (mode) => (mode === 'solo' ? 'Tek Başına' : `${mode}vs${mode}`);
+
+  // ---------- Ses ----------
+  const renderMute = () => ($('#muteBtn').textContent = sfx.muted ? '🔇' : '🔊');
+  $('#muteBtn').addEventListener('click', () => { sfx.toggle(); renderMute(); sfx.play('click'); });
+  renderMute();
 
   // ---------- Giriş ----------
   let authMode = 'login';
@@ -160,6 +166,69 @@
     try { await emit('room:join', { code }); } catch (err) { $('#lobbyError').textContent = err.message; }
   }
 
+  // ---------- Sohbet, emoji tepkileri, davet linki ----------
+  let unread = 0;
+  const chatCollapsed = () => $('#chatPanel').classList.contains('collapsed');
+  if (window.matchMedia('(max-width: 760px)').matches) $('#chatPanel').classList.add('collapsed');
+
+  $('#chatToggle').addEventListener('click', () => {
+    $('#chatPanel').classList.toggle('collapsed');
+    $('#chatToggle').setAttribute('aria-expanded', String(!chatCollapsed()));
+    if (!chatCollapsed()) { unread = 0; $('#chatBadge').classList.add('hidden'); }
+  });
+
+  function addChat(msg) {
+    const p = document.createElement('p');
+    const b = document.createElement('b');
+    b.textContent = msg.username + ': ';
+    p.append(b, document.createTextNode(msg.text));
+    $('#chatLog').append(p);
+    $('#chatLog').scrollTop = $('#chatLog').scrollHeight;
+    if (chatCollapsed() && msg.username !== state.username) {
+      unread += 1;
+      $('#chatBadge').textContent = unread;
+      $('#chatBadge').classList.remove('hidden');
+    }
+  }
+
+  $('#chatForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('#chatInput').value.trim();
+    if (!text) return;
+    $('#chatInput').value = '';
+    try { await emit('chat:send', { text }); } catch (err) { /* hız sınırı: sessizce geç */ }
+  });
+
+  $('#reactions').addEventListener('click', async (e) => {
+    const emoji = e.target.dataset.emoji;
+    if (emoji) try { await emit('emoji:send', { emoji }); } catch (err) { /* hız sınırı */ }
+  });
+
+  function floatEmoji({ username, emoji }) {
+    const el = document.createElement('div');
+    el.className = 'floater';
+    el.style.left = `${10 + Math.random() * 75}%`;
+    const big = document.createElement('span');
+    big.textContent = emoji;
+    const who = document.createElement('small');
+    who.textContent = username;
+    el.append(big, who);
+    $('#floaters').append(el);
+    setTimeout(() => el.remove(), 2500);
+  }
+
+  $('#copyInvite').addEventListener('click', async () => {
+    const link = $('#inviteLink').value;
+    try {
+      await navigator.clipboard.writeText(link);
+      $('#copyInvite').textContent = 'Kopyalandı ✓';
+    } catch (_) {
+      $('#inviteLink').select();
+      $('#copyInvite').textContent = 'Linki seçtim, kopyala';
+    }
+    setTimeout(() => ($('#copyInvite').textContent = 'Davet linkini kopyala'), 2000);
+  });
+
   // ---------- Bekleme odası ----------
   function renderRoom(room) {
     state.room = room;
@@ -167,6 +236,7 @@
     show('room');
     $('#roomMode').textContent = room.modeLabel;
     $('#roomCode').textContent = room.code;
+    $('#inviteLink').value = `${location.origin}/?oda=${room.code}`;
     $('#teams').innerHTML = room.teams.map((t) => {
       const empty = Math.max(0, room.teamSize - t.members.length);
       return `<div class="team ${t.id}" data-team="${t.id}">
@@ -221,9 +291,15 @@
   function startTimer(durationMs, remainingMs) {
     cancelAnimationFrame(state.timerRaf);
     const end = performance.now() + remainingMs;
+    let lastSecond = Infinity;
     const tick = () => {
       const left = Math.max(0, end - performance.now());
       $('#timerBar').style.width = `${(left / durationMs) * 100}%`;
+      const urgent = left < 5000 && left > 0;
+      $('#timerBar').classList.toggle('urgent', urgent);
+      const sec = Math.ceil(left / 1000);
+      if (urgent && sec < lastSecond && !state.answered) sfx.play('tick');
+      lastSecond = sec;
       if (left > 0) state.timerRaf = requestAnimationFrame(tick);
     };
     tick();
@@ -242,6 +318,7 @@
     try {
       const res = await emit('game:joker', { type });
       state.jokers[type] = false;
+      sfx.play('joker');
       if (type === 'fifty') hideOptions(res.hidden);
       if (type === 'skip') {
         state.answered = true;
@@ -274,6 +351,7 @@
     const alreadyAnswered = state.answeredBy.has(state.username);
     $('#options').innerHTML = q.options.map((o, i) => `<button class="option" data-choice="${i}" ${alreadyAnswered ? 'disabled' : ''}>${String.fromCharCode(65 + i)}) ${esc(o)}</button>`).join('');
     if (alreadyAnswered) $('#feedback').textContent = 'Cevabın alındı, diğerleri bekleniyor…';
+    sfx.play('question');
     startTimer(q.durationMs, q.remainingMs);
     renderJokers();
     renderScores($('#scoreboard'), scoresFromRoom(), { showAnswered: true });
@@ -283,6 +361,7 @@
     const btn = e.target.closest('[data-choice]');
     if (!btn || btn.disabled) return;
     const choice = Number(btn.dataset.choice);
+    sfx.play('click');
     document.querySelectorAll('.option').forEach((b) => (b.disabled = true));
     btn.classList.add('picked');
     state.myChoice = choice;
@@ -309,11 +388,25 @@
     const mine = results.find((r) => r.username === state.username);
     state.answered = true;
     renderJokers();
+    if (mine && mine.correct) { sfx.play('correct'); bump(); } else if (mine && !mine.skipped) sfx.play('wrong');
     $('#feedback').textContent = mine && mine.skipped ? `Pas geçtin, +${mine.points} puan.` : !mine || mine.choice === null ? 'Süre doldu!' : mine.correct ? `Doğru! +${mine.points} puan` : 'Yanlış cevap.';
     renderScores($('#scoreboard'), scores);
   }
 
+  function bump() {
+    const el = $('#feedback');
+    el.classList.remove('pop');
+    void el.offsetWidth; // animasyonu yeniden başlat
+    el.classList.add('pop');
+  }
+
+  function confetti() {
+    const pieces = ['🎉', '🏆', '⭐', '🎊', '✨'];
+    for (let i = 0; i < 24; i++) setTimeout(() => floatEmoji({ username: '', emoji: pieces[i % pieces.length] }), i * 80);
+  }
+
   function onRoundEnd({ round, nextCategory, scores }) {
+    sfx.play('round');
     show('break');
     $('#breakTitle').textContent = `${round}. tur bitti`;
     $('#breakNext').textContent = `Sıradaki kategori: ${nextCategory}`;
@@ -329,6 +422,9 @@
     else if (summary.winner === 'draw') title = 'Berabere!';
     else title = mine && summary.winner === mine.id ? 'Kazandınız! 🏆' : 'Kaybettiniz, bir dahakine!';
     $('#resultTitle').textContent = title;
+    const won = summary.winner !== null && summary.winner !== 'draw' && mine && summary.winner === mine.id;
+    sfx.play(won || summary.winner === null ? 'win' : summary.winner === 'draw' ? 'round' : 'lose');
+    if (won) confetti();
     renderScores($('#resultScores'), summary.teams);
     const me = mine && mine.members.find((m) => m.username === state.username);
     if (me && me.elo && summary.winner !== null) {
@@ -356,6 +452,9 @@
     });
     socket.on('rooms', renderRooms);
     socket.on('room:state', renderRoom);
+    socket.on('chat:history', (msgs) => { $('#chatLog').innerHTML = ''; unread = 0; $('#chatBadge').classList.add('hidden'); msgs.forEach(addChat); });
+    socket.on('chat:message', (m) => { addChat(m); if (m.username !== state.username) sfx.play('chat'); });
+    socket.on('emoji:reaction', floatEmoji);
     socket.on('room:countdown', ({ ms }) => { $('#startHint').textContent = `Oda doldu, oyun ${Math.round(ms / 1000)} saniye içinde başlıyor…`; });
     socket.on('game:start', () => { lastScores = null; state.jokers = { fifty: true, time: true, skip: true }; });
     socket.on('game:jokers', ({ jokers, hidden }) => { state.jokers = jokers; hideOptions(hidden); renderJokers(); });
@@ -370,6 +469,19 @@
     socket.on('game:end', onEnd);
   }
 
+  // Davet linkiyle (/?oda=KOD) gelen oyuncu giriş yaptıktan sonra doğrudan o odaya katılır.
+  const inviteCode = new URLSearchParams(location.search).get('oda');
+  if (inviteCode) {
+    sessionStorage.setItem('oyunbilgi.invite', inviteCode.toUpperCase().slice(0, 6));
+    history.replaceState(null, '', location.pathname);
+  }
+  function joinFromInvite() {
+    const code = sessionStorage.getItem('oyunbilgi.invite');
+    if (!code) return;
+    sessionStorage.removeItem('oyunbilgi.invite');
+    state.socket.once('connect', () => joinRoom(code));
+  }
+
   async function boot() {
     if (!state.token) return show('auth');
     try {
@@ -380,6 +492,7 @@
       show('lobby');
       connect();
       refreshLobby();
+      joinFromInvite();
     } catch (_) {
       localStorage.removeItem('oyunbilgi.token');
       state.token = null;

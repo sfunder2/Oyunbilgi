@@ -6,7 +6,7 @@ const express = require('express');
 const { Server } = require('socket.io');
 const { Store } = require('./store');
 const { createAuth, AuthError } = require('./auth');
-const { Room, parseMode } = require('./game');
+const { Room, parseMode, REACTIONS } = require('./game');
 const { eloDelta, leagueOf, normalizeUser } = require('./ranking');
 
 /**
@@ -169,6 +169,7 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
       userRoom.set(username, room.code);
       socket.leave('lobby');
       socket.join(room.code);
+      socket.emit('chat:history', room.chat);
       broadcastState(room);
       if (room.status === 'playing' && room.current) {
         socket.emit('game:question', room.questionPayload());
@@ -278,6 +279,31 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
     });
 
     on('room:leave', () => leaveCurrent());
+
+    // Sohbet ve emoji tepkileri: kısa, hız sınırlı, yalnızca aynı odadakilere gider.
+    let lastChatAt = 0;
+    let lastReactAt = 0;
+    on('chat:send', ({ text }) => {
+      const room = rooms.get(userRoom.get(username));
+      if (!room) throw new Error('Bir odada değilsin.');
+      const clean = String(text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200);
+      if (!clean) throw new Error('Boş mesaj gönderilemez.');
+      if (Date.now() - lastChatAt < 700) throw new Error('Çok hızlı yazıyorsun.');
+      lastChatAt = Date.now();
+      const msg = { username, text: clean, at: Date.now() };
+      room.chat.push(msg);
+      if (room.chat.length > 50) room.chat.shift();
+      io.to(room.code).emit('chat:message', msg);
+    });
+
+    on('emoji:send', ({ emoji }) => {
+      const room = rooms.get(userRoom.get(username));
+      if (!room) throw new Error('Bir odada değilsin.');
+      if (!REACTIONS.includes(emoji)) throw new Error('Geçersiz emoji.');
+      if (Date.now() - lastReactAt < 400) throw new Error('Çok hızlı gönderiyorsun.');
+      lastReactAt = Date.now();
+      io.to(room.code).emit('emoji:reaction', { username, emoji });
+    });
 
     on('game:joker', ({ type }) => {
       const room = rooms.get(userRoom.get(username));

@@ -60,6 +60,7 @@ class Room {
     this.rand = rand || Math.random;
     this.status = 'lobby'; // lobby | playing | finished
     this.players = new Map(); // username -> { username, team, points, correct, connected }
+    this.chat = []; // son mesajlar, odaya sonradan girene gösterilir
     this.timer = null;
     this.current = null;
   }
@@ -321,4 +322,6 @@ class Room {
   }
 }
 
-module.exports = { Room, JOKER_TYPES, EXTRA_TIME_MS, SKIP_POINTS, parseMode, modeLabel, DEFAULTS, TEAM_NAMES };
+const REACTIONS = ['👏', '😂', '🔥', '😮', '💪', '😢'];
+
+module.exports = { Room, REACTIONS, JOKER_TYPES, EXTRA_TIME_MS, SKIP_POINTS, parseMode, modeLabel, DEFAULTS, TEAM_NAMES };
