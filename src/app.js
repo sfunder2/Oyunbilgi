@@ -4,6 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const { Server } = require('socket.io');
+const platform=require('./platform');
 const { Store } = require('./store');
 const { createAuth, AuthError } = require('./auth');
 const { Room, parseMode, REACTIONS } = require('./game');
@@ -25,7 +26,10 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   const rooms = new Map(); // code -> Room
   const userRoom = new Map(); // username -> code
 
-  app.use(express.json());
+  app.disable('x-powered-by');
+  app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'});next();});
+  app.use(express.json({limit:'16kb'}));
+  app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store').json({release:'arena-main-v2',commit:process.env.RENDER_GIT_COMMIT||null});});
   const daily = createDaily({ store, auth, now });
   const teams = createTeams({ store, daily, auth, now });
   mountRoutes(app, { auth, daily, teams, store });
@@ -33,7 +37,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   const finalizer = setInterval(() => teams.finalize(), 60000);
   finalizer.unref();
   server.on('close', () => clearInterval(finalizer));
-  app.use(express.static(path.join(__dirname, '..', 'public')));
+  app.use(express.static(path.join(__dirname, '..', 'public'),{setHeaders(res,file){if(/\.(html|js|css)$/.test(file))res.set('Cache-Control','no-cache');}}));
 
   const handle = (fn) => (req, res) => {
     try {
@@ -93,6 +97,10 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
     res.json(mine);
   });
 
+  const arenaRoute=fn=>(req,res)=>{const u=auth.userFromToken(bearer(req));if(!u)return res.status(401).json({error:'Oturum bulunamadı.'});try{res.json(fn(u,req));}catch(e){res.status(400).json({error:e.message});}};
+  app.get('/api/arena',arenaRoute(u=>{const p=platform.profile(u);return {profile:p,coaching:platform.recommend(p),requests:(store.data.friendRequests||[]).filter(r=>r.to===u.username)};}));
+  app.post('/api/arena/friends',arenaRoute((u,req)=>{const other=auth.getUser(String(req.body.username||''));if(!other)throw Error('Oyuncu bulunamadı.');if(platform.profile(u).friends.includes(other.username))throw Error('Zaten arkadaşsınız.');platform.friendRequest(store,u.username,other.username);return {ok:true};}));
+  app.post('/api/arena/accept',arenaRoute((u,req)=>{platform.acceptFriend(store,u,req.body.id,auth.getUser);return {ok:true};}));
   // ---------- Maç sonu istatistikleri ----------
   function recordMatch(summary) {
     // ELO yalnızca iki takımlı maçlarda değişir (tek başına mod antrenmandır).
@@ -119,6 +127,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
         m.elo = { before, after: u.stats.elo, league: leagueOf(u.stats.elo).name };
       }
     }
+    platform.recordProgress(summary,auth.getUser);
     store.data.matches.push(summary);
     if (store.data.matches.length > 500) store.data.matches.splice(0, store.data.matches.length - 500);
     store.save();
@@ -206,13 +215,14 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       socket.on(event, (payload = {}, ack) => {
         const reply = typeof ack === 'function' ? ack : () => {};
         try {
+          if(!auth.userFromToken(socket.handshake.auth.token))throw Error('Oturum bulunamadı.');
           reply({ ok: true, ...(fn(payload) || {}) });
         } catch (e) {
           reply({ ok: false, error: e.message });
         }
       });
 
-    on('room:create', ({ mode }) => {
+    on('room:create', ({ mode, variant='classic' }) => {
       if (!parseMode(mode)) throw new Error('Geçersiz oyun modu.');
       leaveCurrent();
       const code = newCode();
@@ -220,7 +230,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
         code,
         mode,
         host: username,
-        config: gameConfig,
+        config: {...platform.modeConfig(variant),...gameConfig,variant:Object.hasOwn(platform.MODES,variant)?variant:'classic'},
         emit: (event, data) => io.to(code).emit(event, data),
         onFinish: (summary) => {
           recordMatch(summary);
@@ -321,10 +331,10 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       return room.useJoker(username, type);
     });
 
-    on('game:answer', ({ choice }) => {
+    on('game:answer', ({ choice,questionId }) => {
       const room = rooms.get(userRoom.get(username));
       if (!room) throw new Error('Bir odada değilsin.');
-      const result = room.answer(username, choice);
+      const result = room.answer(username, choice,questionId);
       if (!result) throw new Error('Cevap alınamadı.');
       return result;
     });
