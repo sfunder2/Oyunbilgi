@@ -15,6 +15,35 @@
     timerRaf: null,
   };
 
+  // Arena 3.1: each lobby destination is a focused view; original nodes and listeners remain mounted.
+  const uxPages={
+    home:['Ana sayfa','Oyun bilgini test et, eğlen ve yüksel.'],
+    play:['Oyna','Bir oyun biçimi seç ve hemen yarışmaya başla.'],
+    daily:['Günün soruları','Her gün aynı 10 soru, tek hak ve günlük sıralama.'],
+    compete:['Rekabet','Lig, sezon görevleri, ödüller ve turnuvalar.'],
+    social:['Sosyal','Takım kur, arkadaş ekle ve düelloya katıl.'],
+    personal:['Benim alanım','Favorilerin, uzmanlıkların ve performansın.'],
+    discover:['Oyun keşfi','Oyunradarı ve oyun serisine özel antrenmanlar.']
+  };
+  let uxArea='home';
+  function uxNavigate(id,{focus=false,scroll=true}={}){
+    const target=document.getElementById(id);if(!target)return;
+    const area=id==='lobbyTop'?'home':target.closest('[data-ux-area]')?.dataset.uxArea.split(' ')[0]||uxArea;
+    if(!Object.hasOwn(uxPages,area))return;
+    uxArea=area;
+    const lobby=$('#view-lobby');lobby.dataset.uxActive=area;
+    for(const el of lobby.querySelectorAll('[data-ux-area]'))el.classList.toggle('ux-off',!el.dataset.uxArea.split(' ').includes(area));
+    $('#uxPageTitle').textContent=uxPages[area][0];$('#uxPageHint').textContent=uxPages[area][1];
+    for(const b of document.querySelectorAll('#sideNav [data-goto],#bottomNav [data-goto],.ux-mobile-more [data-ux-go]')){
+      const key=b.dataset.goto||b.dataset.uxGo;const dest=document.getElementById(key);
+      const active=(key==='lobbyTop'?'home':dest?.closest('[data-ux-area]')?.dataset.uxArea.split(' ')[0])===area;
+      b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    }
+    if(scroll){if(id==='lobbyTop'||['modesSection','dailyCard','seasonCard','teamCard','personalHub','radarCard'].includes(id))window.scrollTo({top:0,behavior:'auto'});else target.scrollIntoView({behavior:'auto',block:'start'});}
+    if(focus)$('#uxPageHead').focus({preventScroll:true});
+  }
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-ux-go]');if(b){uxNavigate(b.dataset.uxGo,{focus:true});sfx.play('click');}});
+  uxNavigate('lobbyTop',{scroll:false});
   // ---------- Yardımcılar ----------
   function show(view) {
     if(view!=='game')window.ArenaMedia?.stop();
@@ -74,9 +103,9 @@
     const b = e.target.closest('[data-qa]');
     if (!b) return;
     sfx.play('click');
-    const go = (id) => document.getElementById(id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    if (b.dataset.qa === 'daily') $('#dailyBtn').click();
-    else if (b.dataset.qa === 'quick') { go('playCard'); $('#quickForm button, #quickForm select')?.focus(); }
+    const go = (id) => uxNavigate(id);
+    if (b.dataset.qa === 'daily') {uxNavigate('dailyCard');$('#dailyBtn').click();}
+    else if (b.dataset.qa === 'quick') { uxSelectMode('classic');go('playCard'); $('#quickForm button, #quickForm select')?.focus(); }
     else if (b.dataset.qa === 'rival') teamAction('/api/teams/find-rival', {});
     else go('teamCard');
   });
@@ -143,28 +172,27 @@
     nav.addEventListener('click', (e) => {
       const b = e.target.closest('[data-goto]');
       if (!b) return;
-      const el = document.getElementById(b.dataset.goto);
-      if (el) el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
-      nav.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+      uxNavigate(b.dataset.goto,{focus:true});
     });
   }
   // Oyun modu kartları: seçilen yarışma biçimini belirler (takım boyutu düğmeleri odayı açar)
-  $('#modeCards').addEventListener('click', (e) => {
-    const c = e.target.closest('[data-variant]');
-    if (!c) return;
-    sfx.play('click');
-    $('#variant').value = c.dataset.variant;
-    document.querySelectorAll('.size-row .mode').forEach(b=>{b.hidden=(['royale','boss'].includes(c.dataset.variant)&&b.dataset.mode!=='solo');});
-    document.querySelector('.size-row .mode.solo').textContent=c.dataset.variant==='royale'?'Battle Royale odası oluştur':c.dataset.variant==='boss'?'Boss Rush başlat':'Tek Başına';
-    document.querySelectorAll('#modeCards .mode-card').forEach((x) => x.classList.toggle('selected', x === c));
-    document.querySelector('.size-row').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
-  });
-  $('#heroPlay').addEventListener('click', () => { sfx.play('click'); document.querySelector('.mode.solo').click(); });
-  $('#createToggle').addEventListener('click', () => document.querySelector('.size-row').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' }));
-  $('#joinToggle').addEventListener('click', () => {
-    $('#joinForm').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
-    $('#joinForm input').focus();
-  });
+  function uxSelectMode(variant,{scroll=false}={}){
+    const card=[...document.querySelectorAll('#modeCards [data-variant]')].find(c=>c.dataset.variant===variant);if(!card)return;
+    $('#variant').value=variant;
+    const special=['royale','boss'].includes(variant);
+    for(const b of document.querySelectorAll('.size-row .mode'))b.hidden=special&&b.dataset.mode!=='solo';
+    const solo=document.querySelector('.size-row .mode.solo');
+    solo.textContent=variant==='royale'?'⚔ Battle Royale odası oluştur':variant==='boss'?'▶ Boss Rush başlat':'▶ Tek başına oyna';
+    $('#uxSelectedMode').textContent=card.querySelector('b').textContent+' · Nasıl oynayalım?';
+    $('#uxModeHint').textContent=variant==='royale'?'Odanı oluştur, en az 2 oyuncu katılınca başlat.':variant==='boss'?'Tek başına boss ile karşılaş.':'Tek başına antrenman yap veya takım odası oluştur.';
+    $('#quickForm').hidden=special;$('#uxQuickHint').textContent=special?'Bu mod özel oda ile başlar. Yukarıdaki başlat düğmesini kullan.':'Takım boyutunu seç; sistem uygun rakibi arar.';
+    for(const c of document.querySelectorAll('#modeCards .mode-card')){c.classList.toggle('selected',c===card);c.setAttribute('aria-pressed',String(c===card));}
+    if(scroll)document.querySelector('.size-row').scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});
+  }
+  $('#modeCards').addEventListener('click',e=>{const c=e.target.closest('[data-variant]');if(c){sfx.play('click');uxSelectMode(c.dataset.variant,{scroll:true});}});
+  $('#heroPlay').addEventListener('click',()=>{sfx.play('click');uxNavigate('modesSection',{scroll:false});uxSelectMode('classic');document.querySelector('.mode.solo').click();});
+  $('#createToggle').addEventListener('click',()=>{uxNavigate('modesSection');document.querySelector('.size-row').scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});});
+  $('#joinToggle').addEventListener('click',()=>{uxNavigate('playCard',{scroll:false});$('#joinForm').scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});$('#joinForm input').focus({preventScroll:true});});
 
   async function api(path, body) {
     const res = await fetch(path, {
@@ -179,7 +207,8 @@
 
   function emit(event, payload = {}) {
     return new Promise((resolve, reject) => {
-      state.socket.emit(event, payload, (res) => (res && res.ok ? resolve(res) : reject(new Error((res && res.error) || 'Hata'))));
+      if(!state.socket?.connected)return reject(new Error('Bağlantı kurulamadı. Biraz sonra tekrar dene.'));
+      state.socket.timeout(10000).emit(event,payload,(err,res)=>err?reject(new Error('Sunucu yanıt vermedi. Oda durumunu kontrol et.')):res&&res.ok?resolve(res):reject(new Error(res?.error||'İşlem başarısız.')));
     });
   }
 
@@ -737,17 +766,17 @@
     if (code) joinRoom(code);
   });
 
+  let uxJoining=false;
+  async function uxRoomAction(action){if(uxJoining)return;uxJoining=true;const buttons=[...document.querySelectorAll('.mode,#quickForm button,#joinForm button,#heroPlay')];buttons.forEach(b=>b.disabled=true);$('#lobbyError').textContent='Bağlanıyor…';try{await action();$('#lobbyError').textContent='';}catch(err){$('#lobbyError').textContent=err.message;uxNavigate('playCard');}finally{uxJoining=false;buttons.forEach(b=>b.disabled=false);}}
   document.querySelectorAll('.mode').forEach((b) =>
     b.addEventListener('click', async () => {
-      $('#lobbyError').textContent = '';
-      try { await emit('room:create', { mode: $('#variant').value==='royale'?'royale':b.dataset.mode, variant: $('#variant').value }); } catch (err) { $('#lobbyError').textContent = err.message; }
+      await uxRoomAction(()=>emit('room:create',{mode:$('#variant').value==='royale'?'royale':b.dataset.mode,variant:$('#variant').value}));
     })
   );
 
   $('#quickForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    $('#lobbyError').textContent = '';
-    try { await emit('room:quick', { mode: $('#quickMode').value, variant:$('#variant').value }); } catch (err) { $('#lobbyError').textContent = err.message; }
+    await uxRoomAction(()=>emit('room:quick',{mode:$('#quickMode').value,variant:$('#variant').value}));
   });
 
   $('#joinForm').addEventListener('submit', (e) => {
@@ -757,8 +786,7 @@
   });
 
   async function joinRoom(code) {
-    $('#lobbyError').textContent = '';
-    try { await emit('room:join', { code }); } catch (err) { $('#lobbyError').textContent = err.message; }
+    await uxRoomAction(()=>emit('room:join',{code}));
   }
 
   // ---------- Sohbet, emoji tepkileri, davet linki ----------
@@ -891,6 +919,8 @@
     return (state.room ? state.room.teams : []).map((t) => ({ ...t, score: 0, members: t.members.map((m) => ({ username: m.username, points: 0 })) }));
   }
 
+  // Keyboard shortcuts only on active question screens, never while typing.
+  document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select,[contenteditable]'))return;const view=document.body.dataset.view;if(view!=='game'&&view!=='daily')return;const i='1234'.indexOf(e.key);if(i<0||e.key.length!==1)return;const root=view==='game'?'#options':'#dOptions';const b=document.querySelector(root+' [data-choice="'+i+'"]');if(b&&!b.disabled&&!b.classList.contains('eliminated')){e.preventDefault();b.click();}});
   // ---------- Soru ekranı efektleri ----------
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function burst(el) {

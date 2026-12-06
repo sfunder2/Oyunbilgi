@@ -12,25 +12,25 @@
   <meta property="og:site_name" content="Oyunbilgi Arena">
   <meta property="og:locale" content="tr_TR">
   <meta property="og:title" content="Oyunbilgi Arena · Oyun bilgi yarışması">
-  <meta property="og:description" content="Her gün 3 yeni oyun sorusu, takım düellosu ve canlı yarışmalar. Bilginle yüksel!">
+  <meta property="og:description" content="Her gün 10 yeni oyun sorusu, takım düellosu ve canlı yarışmalar. Bilginle yüksel!">
   <meta property="og:url" content="https://oyun.oyunradari.com/">
   <meta property="og:image" content="https://oyun.oyunradari.com/og.jpg">
   <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Oyunbilgi Arena: altın kupa ve Bilginle yüksel yazısı">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Oyunbilgi Arena · Oyun bilgi yarışması">
-  <meta name="twitter:description" content="Her gün 3 yeni oyun sorusu, takım düellosu ve canlı yarışmalar.">
+  <meta name="twitter:description" content="Her gün 10 yeni oyun sorusu, takım düellosu ve canlı yarışmalar.">
   <meta name="twitter:image" content="https://oyun.oyunradari.com/og.jpg">
   <link rel="icon" href="/arena.svg" type="image/svg+xml">
   <!--GSC-->
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://oyun.oyunradari.com/#site","url":"https://oyun.oyunradari.com/","name":"Oyunbilgi Arena","inLanguage":"tr-TR","description":"Video oyunları hakkında günlük sorular, takım düellosu ve canlı bilgi yarışması."},{"@type":"WebApplication","@id":"https://oyun.oyunradari.com/#app","name":"Oyunbilgi Arena","url":"https://oyun.oyunradari.com/","applicationCategory":"GameApplication","genre":"Bilgi yarışması","operatingSystem":"Web","inLanguage":"tr-TR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Oyunbilgi Arena nedir?","acceptedAnswer":{"@type":"Answer","text":"Video oyunları hakkında ücretsiz, Türkçe bir bilgi yarışmasıdır. Tek başına, arkadaşlarınla ya da takım olarak oynayabilirsin."}},{"@type":"Question","name":"Günlük 10 soru nasıl çalışır?","acceptedAnswer":{"@type":"Answer","text":"Her gün herkese aynı 10 soru gelir ve günde yalnızca bir hakkın vardır. Sorular Türkiye saatiyle gece yarısı yenilenir."}},{"@type":"Question","name":"Takım düellosu nedir?","acceptedAnswer":{"@type":"Answer","text":"En fazla 5 kişilik takımlar aynı günün sorularını cevaplar, takım puanı üyelerin ortalamasıdır. Kazanan takım ELO puanı alır."}}]}]}</script>
   <noscript><style>.seo-footer{display:block!important}</style></noscript>
-  <link rel="stylesheet" href="style.css?v=arena-3"><link rel="stylesheet" href="arena3.css?v=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <link rel="stylesheet" href="style.css?v=arena-3"><link rel="stylesheet" href="arena3.css?v=1"><link rel="stylesheet" href="arena-ux.css?v=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
   <header class="topbar">
-    <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA V3</small></h1>
+    <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA 3.1</small></h1>
     <div id="userbox" class="hidden">
       <button id="themeBtn" class="ghost small" aria-label="Temayı değiştir (otomatik, koyu, açık)" title="Tema">🌗</button>
       <button id="muteBtn" class="ghost small" aria-label="Sesi aç/kapat">🔊</button>
@@ -59,61 +59,60 @@
       <div class="arena-layout">
         <nav id="sideNav" class="sidenav" aria-label="Ana menü">
           <div class="brand"><span class="crown">👑</span><b>OYUNBİLGİ</b><em>ARENA</em></div>
-          <button data-goto="lobbyTop" class="active"><span>🏠</span>Ana Sayfa</button>
-          <button data-goto="modesSection"><span>🎮</span>Oyun Modları</button>
-          <button data-goto="dailyCard"><span>📅</span>Günün 10 Sorusu</button>
-          <button data-goto="teamCard"><span>🛡️</span>Takımım</button>
-          <button data-goto="boardCard"><span>🏆</span>Liderlik Tablosu</button>
-          <button data-goto="friendsCard"><span>👥</span>Arkadaşlar</button>
-          <button data-goto="statsCard"><span>📊</span>İstatistikler</button>
-          <button data-open="profile"><span>🏅</span>Profil ve Lig</button>
+          <button data-goto="lobbyTop" class="active"><span aria-hidden="true">⌂</span>Ana sayfa</button>
+          <button data-goto="modesSection"><span aria-hidden="true">🎮</span>Oyna</button>
+          <button data-goto="dailyCard"><span aria-hidden="true">📅</span>Günlük</button>
+          <button data-goto="seasonCard"><span aria-hidden="true">🏆</span>Rekabet</button>
+          <button data-goto="teamCard"><span aria-hidden="true">👥</span>Sosyal</button>
+          <button data-goto="personalHub"><span aria-hidden="true">★</span>Benim alanım</button>
+          <button data-goto="radarCard"><span aria-hidden="true">◈</span>Oyun keşfi</button>
           <div class="sidenav-coach" id="sideCoachSlot"></div>
         </nav>
-        <div class="arena-center" id="lobbyTop">
-          <div class="arena-topbar">
-            <input id="roomSearch" type="search" placeholder="Açık odalarda oyuncu veya mod ara…" aria-label="Oda ara">
+        <div class="arena-center" id="lobbyTop"><div class="ux-mobile-more" aria-label="Diğer bölümler"><button data-ux-go="teamCard" class="ghost">👥 Sosyal</button><button data-ux-go="radarCard" class="ghost">◈ Oyun keşfi</button></div><div id="uxPageHead" class="ux-page-head" tabindex="-1"><div><span class="eyebrow">OYUNBİLGİ ARENA</span><h2 id="uxPageTitle">Ana sayfa</h2><p id="uxPageHint" class="muted">Oyun bilgini test et, eğlen ve yüksel.</p></div><button class="ghost" id="uxHomeProfile" data-open="profile">Profilim</button></div>
+          <div class="arena-topbar" data-ux-area="play">
+            
             <button id="joinToggle" class="ghost">🔑 Oda Koduyla Katıl</button>
             <button id="createToggle">Oda Oluştur ＋</button>
           </div>
-          <div class="arena-hero"><div class="hero-text"><h2>Bilginle <em>yüksel.</em></h2><p>Gerçek zamanlı, rekabetçi bilgi yarışması. Tek başına pratik yap, arkadaşlarınla takım kur, rakiplerini bilginle geride bırak.</p><button id="heroPlay" class="gold">▶ Hemen Oyna ›</button></div><div class="hero-trophy" aria-hidden="true"><svg viewBox="0 0 160 160" class="arena-cup"><path d="M48 28h64v37c0 25-15 38-32 38S48 90 48 65z" fill="#ffd166" stroke="#fff0b2" stroke-width="3"/><path d="M48 38H26v17c0 20 13 27 27 27M112 38h22v17c0 20-13 27-27 27M80 103v21M55 133h50" fill="none" stroke="#ffd166" stroke-width="9" stroke-linecap="round"/><path d="m80 42 7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#9d5b12"/></svg></div></div>
-          <section id="homeStrip" class="home-strip" aria-label="Özet">
+          <div class="arena-hero" data-ux-area="home"><div class="hero-text"><span class="ux-hero-kicker">TÜRKÇE GAMING QUIZ</span><h2>Oyunu biliyor musun?</h2><p>Sevdiğin oyunlar hakkında yarış. Tek başına dene ya da arkadaşlarına meydan oku.</p><div class="ux-hero-actions"><button id="heroPlay" class="gold">▶ Hemen oyna</button><button class="ux-hero-secondary" data-ux-go="modesSection">Tüm modlar</button></div></div><div class="hero-trophy" aria-hidden="true"><svg viewBox="0 0 160 160" class="arena-cup"><path d="M48 28h64v37c0 25-15 38-32 38S48 90 48 65z" fill="#ffd166" stroke="#fff0b2" stroke-width="3"/><path d="M48 38H26v17c0 20 13 27 27 27M112 38h22v17c0 20-13 27-27 27M80 103v21M55 133h50" fill="none" stroke="#ffd166" stroke-width="9" stroke-linecap="round"/><path d="m80 42 7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#9d5b12"/></svg></div></div>
+          <section id="homeStrip" data-ux-area="home" class="home-strip" aria-label="Özet">
             <div class="home-card home-daily" id="homeDaily"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div>
             <div class="home-card" id="homeDuel"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div>
           </section>
-          <div class="quick-actions" id="quickActions">
+          <section class="ux-home-actions" data-ux-area="home" aria-label="Hızlı başlangıç"><button data-ux-go="dailyCard"><span class="ux-tile-icon daily">📅</span><b>Günün 10 sorusu</b><small>Her gün yeni mücadele</small><span aria-hidden="true">→</span></button><button data-ux-go="playCard"><span class="ux-tile-icon live">⚡</span><b>Rakip bul</b><small>Canlı eşleşme</small><span aria-hidden="true">→</span></button><button data-ux-go="personalHub"><span class="ux-tile-icon mastery">★</span><b>Ustalığını keşfet</b><small>Seviyeler ve favoriler</small><span aria-hidden="true">→</span></button><button data-ux-go="seasonCard"><span class="ux-tile-icon cup">🏆</span><b>Sezon ve ödüller</b><small>Görevleri tamamla</small><span aria-hidden="true">→</span></button></section><div class="quick-actions" id="quickActions" data-ux-area="home">
             <button data-qa="daily">📅 <span>Günlük sorular</span></button>
             <button data-qa="quick">⚡ <span>Hızlı eşleşme</span></button>
             <button data-qa="rival" class="hidden">🎯 <span>Rakip bul</span></button>
             <button data-qa="team">🛡️ <span>Takımım</span></button>
           </div>
-          <section class="card personal-hub" id="personalHub"><span class="eyebrow">SANA ÖZEL ARENA</span><h2 id="personalTitle">Oyuncu merkezi</h2><p id="personalSummary" class="muted">Profilin yükleniyor…</p><div id="favoriteGames" class="favorite-games"></div><details><summary>Sevdiğim oyunları düzenle</summary><div id="favoriteChoices" class="favorite-games"></div><button id="favoriteSave">Kaydet</button></details><h3>Gaming yetenek ağacı</h3><div id="skillTree" class="skill-tree"></div><h3>Son karşılaşmalar</h3><div id="recentGames" class="favorite-games"></div><p id="personalStatus" role="status"></p></section><section class="arena3-hub" aria-label="Arena 3.0"><div class="card season-card" id="seasonCard"><span class="eyebrow">REKABET SEZONU</span><h2 id="seasonTitle">Sezon</h2><p id="seasonMeta" class="muted">Yükleniyor…</p><ol id="seasonBoard" class="list"></ol><h3>Sezon görevleri</h3><div id="seasonMissions"></div><h3>Kozmetik ödüller</h3><div id="seasonRewards" class="favorite-games"></div></div><div class="card radar-card"><span class="eyebrow">OYUNRADARI × ARENA</span><h2>Oyun dünyasını keşfet</h2><p class="muted">Oyun keşfine devam et ve bilgini Arena’da test et.</p><a class="radar-link" href="https://oyunradari.com/" target="_blank" rel="noopener noreferrer">Oyunradarı’nı aç ↗</a><div class="radar-quiz"><label for="radarTopic">Oyun serisine özel antrenman</label><select id="radarTopic"><option value="">Oyun seç</option></select><button id="radarPlay" disabled>Bilgini test et</button><p id="radarStatus" class="muted" role="status"></p></div></div></section><h2 class="section-title" id="modesSection">🎮 Oyun Modları</h2>
-          <div class="mode-cards" id="modeCards">
-            <button class="mode-card selected" data-variant="classic"><span class="mc-icon">👑</span><b>Klasik</b><small>Dengeli ve stratejik yarış. 5 tur, tur başına 3 soru (15 sn).</small><span class="mc-meta">👥 1–5 · ⏱ 5 Tur</span></button>
-            <button class="mode-card" data-variant="sprint"><span class="mc-icon">⚡</span><b>Sprint</b><small>Hız ve refleks zamanı! Daha kısa sürede daha çok soru.</small><span class="mc-meta">👥 1–5 · ⏱ Hızlı</span></button>
-            <button class="mode-card" data-variant="marathon"><span class="mc-icon">⏳</span><b>Maraton</b><small>Bilgi dayanıklılığını test et. Uzun soluklu, artan zorlukta sorular.</small><span class="mc-meta">👥 1–5 · ∞ Sınırsız</span></button>
-            <button class="mode-card" data-variant="conquest"><span class="mc-icon">🏰</span><b>Bilgi İmparatorluğu</b><small>Bölgeleri fethet, bilgiyle imparatorluğunu kur! Takım stratejisi ve seri maçlar.</small><span class="mc-meta">👥 2–5 · ♟ Strateji</span></button>
-            <button class="mode-card" data-variant="royale"><span class="mc-icon">⚔</span><b>Battle Royale</b><small>2–10 oyuncu, iki can, son kalan kazanır.</small><span class="mc-meta">Bireysel · Eleme</span></button>
-            <button class="mode-card" data-variant="boss"><span class="mc-icon">♜</span><b>Boss Rush</b><small>Doğru cevaplarla boss canını sıfırla.</small><span class="mc-meta">Tek oyuncu · 900 HP</span></button>
-            <button class="mode-card" data-variant="media"><span class="mc-icon">◈</span><b>Multimedya</b><small>Görsel, şema ve sesli ipuçları.</small><span class="mc-meta">1–5 · 20 sn</span></button>
+          <section class="card personal-hub" id="personalHub" data-ux-area="personal"><span class="eyebrow">SANA ÖZEL ARENA</span><h2 id="personalTitle">Oyuncu merkezi</h2><p id="personalSummary" class="muted">Profilin yükleniyor…</p><div id="favoriteGames" class="favorite-games"></div><details><summary>Sevdiğim oyunları düzenle</summary><div id="favoriteChoices" class="favorite-games"></div><button id="favoriteSave">Kaydet</button></details><h3>Gaming yetenek ağacı</h3><div id="skillTree" class="skill-tree"></div><h3>Son karşılaşmalar</h3><div id="recentGames" class="favorite-games"></div><p id="personalStatus" role="status"></p></section><section class="arena3-hub ux-split" aria-label="Arena 3.0"><div class="card season-card" id="seasonCard" data-ux-area="compete"><span class="eyebrow">REKABET SEZONU</span><h2 id="seasonTitle">Sezon</h2><p id="seasonMeta" class="muted">Yükleniyor…</p><ol id="seasonBoard" class="list"></ol><h3>Sezon görevleri</h3><div id="seasonMissions"></div><h3>Kozmetik ödüller</h3><div id="seasonRewards" class="favorite-games"></div></div><div class="card radar-card" id="radarCard" data-ux-area="discover"><span class="eyebrow">OYUNRADARI × ARENA</span><h2>Oyun dünyasını keşfet</h2><p class="muted">Oyun keşfine devam et ve bilgini Arena’da test et.</p><a class="radar-link" href="https://oyunradari.com/" target="_blank" rel="noopener noreferrer">Oyunradarı’nı aç ↗</a><div class="radar-quiz"><label for="radarTopic">Oyun serisine özel antrenman</label><select id="radarTopic"><option value="">Oyun seç</option></select><button id="radarPlay" disabled>Bilgini test et</button><p id="radarStatus" class="muted" role="status"></p></div></div></section><div id="modesSection" data-ux-area="play" class="ux-step"><span class="ux-step-num">1</span><div><h2>Oyun biçimini seç</h2><p class="muted">Yarışmak istediğin modu seç, ardından nasıl oynayacağını belirle.</p></div></div>
+          <div class="mode-cards" id="modeCards" data-ux-area="play" role="group" aria-label="Oyun biçimi">
+            <button type="button" class="mode-card selected" data-variant="classic" aria-pressed="true"><span class="mc-icon ux-icon-classic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 5 5 4-8 4 8 5-5-2 13H5L3 7z"/></svg></span><b>Klasik</b><small>Her seviyeye uygun dengeli yarış.</small><span class="mc-meta">15 soru · 15 sn</span></button>
+            <button type="button" class="mode-card" data-variant="sprint" aria-pressed="false"><span class="mc-icon ux-icon-sprint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 10-12h-8z"/></svg></span><b>Sprint</b><small>Hızlı karar ver, bonus puanı kap.</small><span class="mc-meta">9 soru · 8 sn</span></button>
+            <button type="button" class="mode-card" data-variant="marathon" aria-pressed="false"><span class="mc-icon ux-icon-marathon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></svg></span><b>Maraton</b><small>Uzun yarışta dayanıklılığını ölç.</small><span class="mc-meta">30 soru · 20 sn</span></button>
+            <button type="button" class="mode-card" data-variant="conquest" aria-pressed="false"><span class="mc-icon ux-icon-conquest" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V6h4v4h3V3h4v7h3V6h4v15H3zM10 21v-6h4v6"/></svg></span><b>Bilgi İmparatorluğu</b><small>Doğru cevaplarla bölge kazan.</small><span class="mc-meta">15 soru · Fetih</span></button>
+            <button type="button" class="mode-card" data-variant="royale" aria-pressed="false"><span class="mc-icon ux-icon-royale" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 3 15 15m-4 2 5-5M20 3 5 18m-1-3 5 5M4 3h5M20 3h-5"/></svg></span><b>Battle Royale</b><small>Son ayakta kalan ol.</small><span class="mc-meta">2–10 oyuncu · 2 can</span></button>
+            <button type="button" class="mode-card" data-variant="boss" aria-pressed="false"><span class="mc-icon ux-icon-boss" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 7 3l5 5 5-5 4 6v8l-9 5-9-5zM7 12l3 2m7-2-3 2"/></svg></span><b>Boss Rush</b><small>Doğru cevaplarla boss’u yen.</small><span class="mc-meta">Tek oyuncu · 900 HP</span></button>
+            <button type="button" class="mode-card" data-variant="media" aria-pressed="false"><span class="mc-icon ux-icon-media" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/></svg></span><b>Multimedya</b><small>İpuçlarını çöz, oyunu bul.</small><span class="mc-meta">Görsel · Ses · Harita</span></button>
           </div>
-          <div class="size-row"><h3>👥 Takım Boyutu Seç</h3><div class="modes">
-            <button data-mode="solo" class="mode solo">Tek Başına</button>
+          <div class="size-row card" data-ux-area="play"><div class="ux-step"><span class="ux-step-num">2</span><div><h3 id="uxSelectedMode">Klasik · Nasıl oynayalım?</h3><p id="uxModeHint" class="muted">Tek başına antrenman yap veya takım odası oluştur.</p></div></div><div class="modes">
+            <button data-mode="solo" class="mode solo">▶ Tek başına oyna</button>
             <button data-mode="1" class="mode">1vs1</button>
             <button data-mode="2" class="mode">2vs2</button>
             <button data-mode="3" class="mode">3vs3</button>
             <button data-mode="4" class="mode">4vs4</button>
             <button data-mode="5" class="mode">5vs5</button>
           </div></div>
-          <div class="card rooms-card"><div class="row between"><h2>📡 Açık Odalar <small class="muted">(Katıl ve hemen oyna)</small></h2><span class="live-dot">● Canlı</span></div>
-            <table class="table rooms-table"><thead><tr><th>Oda</th><th>Takım</th><th>Oyuncu</th><th>Durum</th></tr></thead><tbody id="roomList"></tbody></table>
+          <div class="card rooms-card" id="roomsCard" data-ux-area="play"><div class="row between"><h2>📡 Açık Odalar <small class="muted">(Katıl ve hemen oyna)</small></h2><span class="live-dot">● Canlı</span></div>
+            <input id="roomSearch" type="search" placeholder="Açık odalarda oyuncu veya mod ara…" aria-label="Oda ara"><div class="table-wrap"><table class="table rooms-table"><thead><tr><th>Oda</th><th>Takım</th><th>Oyuncu</th><th>Durum</th></tr></thead><tbody id="roomList"></tbody></table></div>
           </div>
-          <div class="grid">
-            <div class="card" id="playCard">
+          <div class="grid ux-split">
+            <div class="card" id="playCard" data-ux-area="play">
           <h2>⚡ Hızlı eşleşme</h2><label class="hidden">Yarışma biçimi <select id="variant"><option value="classic">Klasik</option><option value="sprint">Sprint</option><option value="marathon">Maraton</option><option value="conquest">Bilgi İmparatorluğu</option><option value="royale">Battle Royale</option><option value="boss">Boss Rush</option><option value="media">Multimedya</option></select></label>
-          <p class="muted">Klasik maç 5 tur, her turda 3 soru. Doğru cevap 100 puan, hızlı cevaba 50 puana kadar bonus. Takım puanı, üyelerin ortalamasıdır.</p>
+          <p class="muted">Bir rakip bul veya arkadaşının oda koduyla katıl.</p>
           
           <h3>Rastgele eşleş</h3>
-          <p class="muted">Sistem seni bekleyen uygun bir odaya yerleştirir, yoksa yeni oda açıp rakip bekler. Takımlar dengeli dolar ve oda dolunca oyun kendiliğinden başlar.</p>
+          <p id="uxQuickHint" class="muted">Takım boyutunu seç; sistem uygun rakibi arar.</p>
           <form id="quickForm" class="inline">
             <select id="quickMode" aria-label="Oyun modu">
               <option value="1">1vs1</option>
@@ -129,10 +128,10 @@
             <input name="code" placeholder="Oda kodu" maxlength="6" required>
             <button type="submit">Katıl</button>
           </form>
-          <p class="error" id="lobbyError"></p>
+          <p class="error" id="lobbyError" role="alert"></p>
         </div>
         
-            <div class="card daily-card" id="dailyCard">
+            <div class="card daily-card" id="dailyCard" data-ux-area="daily">
           <div class="row between"><h2>📅 Günün 10 Sorusu</h2><span id="dailyStreak" class="pill hidden"></span></div>
           <p class="muted" id="dailyText"></p>
           <button id="dailyBtn" class="big"></button>
@@ -140,10 +139,10 @@
           <ol id="dailyBoard" class="list ranked"><li class="skeleton sk-line"></li><li class="skeleton sk-line"></li><li class="skeleton sk-line"></li></ol>
         </div>
         
-            <div class="card" id="teamCard">
+            <div class="card" id="teamCard" data-ux-area="social">
           <h2>🛡️ Takımım</h2>
           <div id="teamNone">
-            <p class="muted">Takım kur ya da bir arkadaşının takım koduyla katıl. Takımlar 1-5 kişilik olur ve günün 3 sorusunda başka takımlarla düello yapar.</p>
+            <p class="muted">Takım kur ya da bir arkadaşının takım koduyla katıl. Takımlar 1-5 kişilik olur ve günün sorularında başka takımlarla düello yapar.</p>
             <form id="teamCreateForm" class="inline"><input name="name" placeholder="Takım adı" maxlength="20" required><button type="submit">Kur</button></form>
             <form id="teamJoinForm" class="inline"><input name="code" placeholder="Takım kodu" maxlength="6" required><button type="submit">Katıl</button></form>
           </div>
@@ -181,7 +180,7 @@
           <p class="error" id="teamError"></p>
         </div>
         
-            <div class="card hidden" id="teamDirCard">
+            <div class="card hidden" id="teamDirCard" data-ux-area="social">
           <h2>🔎 Takım ara</h2>
           <div id="myRequestsBox" class="hidden">
             <h3 class="first">Davetlerim</h3>
@@ -195,18 +194,17 @@
           <ul id="teamDir" class="list"></ul>
         </div>
         
-            <div class="card"><h2>🏆 Turnuva merkezi</h2><form id="cupForm" class="inline"><input name="name" required maxlength="48" placeholder="Turnuva adı"><select name="size"><option>4</option><option>8</option><option>16</option><option>32</option></select><button>Kur</button></form><div id="cups"></div><p id="cupStatus" role="status"></p></div>
-            <div class="card" id="statsCard">
+            <div class="card" id="cupCard" data-ux-area="compete"><h2>🏆 Turnuva merkezi</h2><form id="cupForm" class="inline"><input name="name" required maxlength="48" placeholder="Turnuva adı"><select name="size"><option>4</option><option>8</option><option>16</option><option>32</option></select><button>Kur</button></form><div id="cups"></div><p id="cupStatus" role="status"></p></div>
+            <div class="card" id="statsCard" data-ux-area="personal">
           <h2>İstatistiklerin</h2>
           <div id="myStats" class="stats"></div>
           <h3>Son maçlar</h3>
           <ul id="history" class="list"></ul>
         </div>
           </div>
-        </div>
         <aside class="arena-side">
-          <div class="card profile-card" id="profileCard"><div id="homeMe" class="profile-top"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div><div id="arenaProfile"></div><button class="ghost small" data-open="profile" id="openProfile">Profil ve başarılar ›</button></div>
-          <div class="card" id="boardCard">
+          <div class="card profile-card" id="profileCard" data-ux-area="home personal"><div id="homeMe" class="profile-top"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div><div id="arenaProfile"></div><button class="ghost small" data-open="profile" id="openProfile">Profil ve başarılar ›</button></div>
+          <div class="card" id="boardCard" data-ux-area="compete">
           <h2>Liderlik tablosu</h2>
           <div class="tabs small" id="boardTabs">
             <button class="tab active" data-period="elo">Lig</button>
@@ -223,14 +221,15 @@
           <div id="teamCompare" class="team-compare"></div>
         </div>
         
-          <div class="card" id="friendsCard"><h2>👥 Arkadaşlar</h2><div id="arenaFriends"></div><form id="friendForm" class="inline"><input name="username" placeholder="Oyuncu adı" required maxlength="20"><button>İstek gönder</button></form><p id="arenaStatus" role="status"></p><div id="arenaRequests"></div></div>
-          <div class="card hidden" id="notifCard">
+          <div class="card" id="friendsCard" data-ux-area="social"><h2>👥 Arkadaşlar</h2><div id="arenaFriends"></div><form id="friendForm" class="inline"><input name="username" placeholder="Oyuncu adı" required maxlength="20"><button>İstek gönder</button></form><p id="arenaStatus" role="status"></p><div id="arenaRequests"></div></div>
+          <div class="card hidden" id="notifCard" data-ux-area="home social">
           <h2>🔔 Bildirimler</h2>
           <ul id="notifList" class="list"></ul>
         </div>
         
-          <div class="card coach-card" id="coachCard"><h2>🎯 Kategori Koçu</h2><p class="muted">Güçlü ve gelişime açık kategorilerini keşfet.</p><div id="arenaCoach"></div></div>
+          <div class="card coach-card" id="coachCard" data-ux-area="personal"><h2>🎯 Kategori Koçu</h2><p class="muted">Güçlü ve gelişime açık kategorilerini keşfet.</p><div id="arenaCoach"></div></div>
         </aside>
+        </div>
       </div>
     </section>
 
@@ -344,10 +343,11 @@
 
   <!-- Oda sohbeti: bekleme odasında ve oyun sırasında görünür -->
   <nav id="bottomNav" class="bottomnav hidden" aria-label="Hızlı gezinme">
-    <button data-goto="dailyCard"><span>📅</span>Günlük</button>
-    <button data-goto="playCard"><span>⚡</span>Oyna</button>
-    <button data-goto="teamCard"><span>🛡️</span>Takım</button>
-    <button data-goto="boardCard"><span>🏆</span>Sıralama</button>
+    <button data-goto="lobbyTop" class="active"><span aria-hidden="true">⌂</span>Ana sayfa</button>
+    <button data-goto="modesSection"><span aria-hidden="true">🎮</span>Oyna</button>
+    <button data-goto="dailyCard"><span aria-hidden="true">📅</span>Günlük</button>
+    <button data-goto="seasonCard"><span aria-hidden="true">🏆</span>Rekabet</button>
+    <button data-goto="personalHub"><span aria-hidden="true">★</span>Benim</button>
   </nav>
   <aside id="chatPanel" class="chat hidden">
     <button id="chatToggle" class="chat-head" aria-expanded="true">💬 Sohbet <span id="chatBadge" class="badge hidden"></span></button>
@@ -380,6 +380,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
-  <script src="arena-media.js?v=1"></script><script src="app.js?v=arena-3"></script>
+  <script src="arena-media.js?v=1"></script><script src="app.js?v=arena-31"></script>
 </body>
 </html>
