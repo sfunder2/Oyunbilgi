@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { Server } = require('socket.io');
 const platform=require('./platform');
+const tournaments=require('./tournaments');
 const { Store } = require('./store');
 const { createAuth, AuthError } = require('./auth');
 const { Room, parseMode, REACTIONS } = require('./game');
@@ -101,6 +102,9 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.get('/api/arena',arenaRoute(u=>{const p=platform.profile(u);return {profile:p,coaching:platform.recommend(p),requests:(store.data.friendRequests||[]).filter(r=>r.to===u.username)};}));
   app.post('/api/arena/friends',arenaRoute((u,req)=>{const other=auth.getUser(String(req.body.username||''));if(!other)throw Error('Oyuncu bulunamadı.');if(platform.profile(u).friends.includes(other.username))throw Error('Zaten arkadaşsınız.');platform.friendRequest(store,u.username,other.username);return {ok:true};}));
   app.post('/api/arena/accept',arenaRoute((u,req)=>{platform.acceptFriend(store,u,req.body.id,auth.getUser);return {ok:true};}));
+  app.get('/api/tournaments',arenaRoute(()=>tournaments.list(store).slice(-100)));
+  app.post('/api/tournaments',arenaRoute((u,req)=>tournaments.create(store,u.username,req.body.name,Number(req.body.size))));
+  app.post('/api/tournaments/join',arenaRoute((u,req)=>tournaments.join(store,req.body.id,u.username)));
   // ---------- Maç sonu istatistikleri ----------
   function recordMatch(summary) {
     // ELO yalnızca iki takımlı maçlarda değişir (tek başına mod antrenmandır).
@@ -134,7 +138,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   }
 
   // ---------- Gerçek zamanlı kısım ----------
-  const publicRooms = () => [...rooms.values()].filter((r) => r.status === 'lobby' && !r.solo).map((r) => r.summary());
+  const publicRooms = () => [...rooms.values()].filter((r) => r.status === 'lobby' && !r.solo && !r.tournament).map((r) => r.summary());
   const broadcastRooms = () => io.to('lobby').emit('rooms', publicRooms());
   const broadcastState = (room) => io.to(room.code).emit('room:state', room.state());
 
@@ -184,6 +188,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
     }
 
     function enterRoom(room, team) {
+      if(room.tournament && !room.tournament.players.includes(username))throw Error('Bu turnuva odası özel.');
       room.join(username, team);
       userRoom.set(username, room.code);
       socket.leave('lobby');
@@ -245,6 +250,14 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       return { code };
     });
 
+    on('tournament:play',({id})=>{
+      const m=tournaments.activeMatch(store,id,username);
+      let room=[...rooms.values()].find(r=>r.tournament?.id===id&&r.tournament.matchId===m.id);
+      if(room && userRoom.get(username)===room.code)return {code:room.code};
+      leaveCurrent();
+      if(!room){const code=newCode();room=new Room({code,mode:1,host:username,quick:true,config:gameConfig,emit:(event,data)=>io.to(code).emit(event,data),onFinish:summary=>{recordMatch(summary);tournaments.record(store,id,m.id,summary);closeRoom(room);}});room.tournament={id,matchId:m.id,players:m.players};rooms.set(code,room);}
+      enterRoom(room);return {code:room.code};
+    });
     on('room:quick', ({ mode }) => {
       const parsed = parseMode(mode);
       if (!parsed) throw new Error('Geçersiz oyun modu.');
@@ -252,7 +265,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       leaveCurrent();
       // Aynı moddaki bekleyen hızlı eşleşme odaları arasında en dolu olanı seç; takımlar zaten dengeli dolar.
       const candidates = [...rooms.values()]
-        .filter((r) => r.quick && r.status === 'lobby' && r.mode === parsed.teamSize && !r.full)
+        .filter((r) => r.quick && !r.tournament && r.status === 'lobby' && r.mode === parsed.teamSize && !r.full)
         .sort((a, b) => b.players.size - a.players.size);
       let room = candidates[0];
       if (!room) {
