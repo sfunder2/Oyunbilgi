@@ -70,7 +70,7 @@
         </nav>
         <div class="arena-center" id="lobbyTop"><div class="ux-mobile-more" aria-label="Diğer bölümler"><button data-ux-go="teamCard" class="ghost">👥 Sosyal</button><button data-ux-go="radarCard" class="ghost">◈ Oyun keşfi</button></div><div id="uxPageHead" class="ux-page-head" tabindex="-1"><div><span class="eyebrow">OYUNBİLGİ ARENA</span><h2 id="uxPageTitle">Ana sayfa</h2><p id="uxPageHint" class="muted">Oyun bilgini test et, eğlen ve yüksel.</p></div><button class="ghost" id="uxHomeProfile" data-open="profile">Profilim</button></div>
           <div class="arena-topbar" data-ux-area="play">
-            <input id="roomSearch" type="search" placeholder="Açık odalarda oyuncu veya mod ara…" aria-label="Oda ara">
+            
             <button id="joinToggle" class="ghost">🔑 Oda Koduyla Katıl</button>
             <button id="createToggle">Oda Oluştur ＋</button>
           </div>
@@ -104,7 +104,7 @@
             <button data-mode="5" class="mode">5vs5</button>
           </div></div>
           <div class="card rooms-card" id="roomsCard" data-ux-area="play"><div class="row between"><h2>📡 Açık Odalar <small class="muted">(Katıl ve hemen oyna)</small></h2><span class="live-dot">● Canlı</span></div>
-            <div class="table-wrap"><table class="table rooms-table"><thead><tr><th>Oda</th><th>Takım</th><th>Oyuncu</th><th>Durum</th></tr></thead><tbody id="roomList"></tbody></table></div>
+            <input id="roomSearch" type="search" placeholder="Açık odalarda oyuncu veya mod ara…" aria-label="Oda ara"><div class="table-wrap"><table class="table rooms-table"><thead><tr><th>Oda</th><th>Takım</th><th>Oyuncu</th><th>Durum</th></tr></thead><tbody id="roomList"></tbody></table></div>
           </div>
           <div class="grid ux-split">
             <div class="card" id="playCard" data-ux-area="play">
@@ -202,7 +202,6 @@
           <ul id="history" class="list"></ul>
         </div>
           </div>
-        </div>
         <aside class="arena-side">
           <div class="card profile-card" id="profileCard" data-ux-area="home personal"><div id="homeMe" class="profile-top"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div><div id="arenaProfile"></div><button class="ghost small" data-open="profile" id="openProfile">Profil ve başarılar ›</button></div>
           <div class="card" id="boardCard" data-ux-area="compete">
@@ -230,6 +229,7 @@
         
           <div class="card coach-card" id="coachCard" data-ux-area="personal"><h2>🎯 Kategori Koçu</h2><p class="muted">Güçlü ve gelişime açık kategorilerini keşfet.</p><div id="arenaCoach"></div></div>
         </aside>
+        </div>
       </div>
     </section>
 
