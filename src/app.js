@@ -299,14 +299,15 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       if(!room){const code=newCode();room=new Room({code,mode:1,host:username,quick:true,config:gameConfig,emit:(event,data)=>io.to(code).emit(event,data),onFinish:summary=>{recordMatch(summary);tournaments.record(store,id,m.id,summary);closeRoom(room);}});room.tournament={id,matchId:m.id,players:m.players};rooms.set(code,room);}
       enterRoom(room);return {code:room.code};
     });
-    on('room:quick', ({ mode }) => {
+    on('room:quick', ({ mode, variant='classic' }) => {
+      if(!['classic','sprint','marathon','conquest','media'].includes(variant))throw Error('Bu mod özel oda gerektirir.');
       const parsed = parseMode(mode);
       if (!parsed) throw new Error('Geçersiz oyun modu.');
       if (parsed.solo || parsed.royale) throw new Error('Bu mod için özel oda oluştur.');
       leaveCurrent();
       // Aynı moddaki bekleyen hızlı eşleşme odaları arasında en dolu olanı seç; takımlar zaten dengeli dolar.
       const candidates = [...rooms.values()]
-        .filter((r) => r.quick && !r.tournament && r.status === 'lobby' && r.mode === parsed.teamSize && !r.full)
+        .filter((r) => r.quick && !r.tournament && r.status === 'lobby' && r.mode === parsed.teamSize && (r.config.variant||'classic')===variant && !r.full)
         .sort((a, b) => b.players.size - a.players.size);
       let room = candidates[0];
       if (!room) {
@@ -316,7 +317,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
           mode: parsed.teamSize,
           host: username,
           quick: true,
-          config: gameConfig,
+          config: {...platform.modeConfig(variant),...gameConfig,variant},
           emit: (event, data) => io.to(code).emit(event, data),
           onFinish: (summary) => {
             recordMatch(summary);
