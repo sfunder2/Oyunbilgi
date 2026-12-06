@@ -81,7 +81,7 @@ class Room {
         .filter((t) => this.membersOf(t).length < this.teamSize)
         .sort((a, b) => this.membersOf(a).length - this.membersOf(b).length)[0];
     }
-    const p = { username, team: chosen, points: 0, correct: 0, connected: true };
+    const p = { username, team: chosen, points: 0, correct: 0, connected: true, categories: {} };
     this.players.set(username, p);
     return p;
   }
@@ -158,6 +158,7 @@ class Room {
   answer(username, choice) {
     const p = this.players.get(username);
     if (!p || !this.current || this.current.answers.has(username)) return null;
+    if (Date.now() - this.current.startedAt >= this.config.questionMs) return null;
     if (!Number.isInteger(choice) || choice < 0 || choice >= this.current.q.options.length) return null;
     const elapsed = Date.now() - this.current.startedAt;
     const correct = choice === this.current.q.answer;
@@ -181,6 +182,7 @@ class Room {
     const results = [];
     for (const p of this.players.values()) {
       const a = answers.get(p.username);
+      const c = p.categories[q.category] ||= {correct:0,total:0}; c.total++; if(a?.correct)c.correct++;
       if (a) {
         p.points += a.points;
         if (a.correct) p.correct += 1;
@@ -216,7 +218,7 @@ class Room {
         id,
         name: this.solo ? 'Sen' : TEAM_NAMES[id],
         score: teamScore(members.map((m) => m.points)),
-        members: members.map((m) => ({ username: m.username, points: m.points, correct: m.correct })),
+        members: members.map((m) => ({ username: m.username, points: m.points, correct: m.correct, categories: m.categories })),
       };
     });
   }
@@ -233,6 +235,7 @@ class Room {
     const summary = {
       code: this.code,
       mode: this.mode,
+      variant: this.config.variant || 'classic',
       finishedAt: new Date().toISOString(),
       winner,
       totalQuestions,
