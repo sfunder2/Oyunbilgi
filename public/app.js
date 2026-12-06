@@ -38,7 +38,7 @@
       const fire = d.streak > 0 ? `<span class="flame" aria-hidden="true">🔥</span> <b>${d.streak}</b> günlük seri` : 'Seri başlatmak için bugün oyna';
       $('#homeDaily').innerHTML = d.state === 'done'
         ? `<h3>📅 Bugün tamam ✓</h3><p class="big-num">${d.result.points} <small>puan</small></p><p class="muted">Yeni sorulara <b class="tick">${countdownText(left)}</b></p><p>${fire}</p>`
-        : `<h3>📅 Günün 3 sorusu</h3><p class="big-num">${d.state === 'inProgress' ? 'Yarım kaldı!' : 'Hazır'}</p><p class="muted">Günün bitmesine <b class="tick">${countdownText(left)}</b> · bugün ${d.players} kişi oynadı</p><p>${fire}</p>`;
+        : `<h3>📅 Günün 10 Sorusu</h3><p class="big-num">${d.state === 'inProgress' ? 'Yarım kaldı!' : 'Hazır'}</p><p class="muted">Günün bitmesine <b class="tick">${countdownText(left)}</b> · bugün ${d.players} kişi oynadı</p><p>${fire}</p>`;
     }
     const m = home.me;
     if (m) {
@@ -182,7 +182,7 @@
 
   const modeText = (mode) => (mode === 'solo' ? 'Tek Başına' : `${mode}vs${mode}`);
 
-  // ---------- Günün 3 sorusu ----------
+  // ---------- Günün 10 Sorusu ----------
   const fmtLeft = (ms) => {
     const m = Math.max(0, Math.floor(ms / 60000));
     return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk`;
@@ -205,7 +205,7 @@
       } else {
         $('#dailyText').textContent = st.state === 'inProgress'
           ? 'Yarım kalan sorun var, süre işliyor!'
-          : `Her gün herkese aynı 3 soru, günde yalnızca 1 hak. Bugün ${st.players} kişi oynadı.`;
+          : `Her gün herkese aynı 10 soru, günde yalnızca 1 hak. Bugün ${st.players} kişi oynadı.`;
         btn.textContent = st.state === 'inProgress' ? 'Devam et' : 'Başla';
         btn.classList.remove('ghost');
       }
@@ -323,7 +323,7 @@
     show('dailyresult');
     $('#drSquares').textContent = squaresOf(r.answers);
     countUp($('#drPoints'), r.points, ' puan');
-    $('#drMeta').textContent = `${r.correct}/3 doğru · Yeni sorular gece yarısı (Türkiye saati) geliyor.`;
+    $('#drMeta').textContent = `${r.correct}/${r.total || 10} doğru · Yeni sorular gece yarısı (Türkiye saati) geliyor.`;
     $('#drReviewBox').classList.toggle('hidden', !r.review);
     $('#drReviewBox').open = false;
     $('#drReview').innerHTML = (r.review || []).map((q, i) => {
@@ -331,8 +331,8 @@
       const mine = a.choice === null ? 'Süre doldu' : q.options[a.choice];
       return `<li class="${a.correct ? 'good' : 'bad'}"><b>${esc(q.text)}</b><br>${a.correct ? '✅' : '❌'} ${a.correct ? esc(mine) : `Senin cevabın: ${esc(mine)} · Doğru: <b>${esc(q.options[a.correctAnswer])}</b>`}</li>`;
     }).join('');
-    state.dailyImage = { title: 'Günün 3 Sorusu', big: String(r.points), lines: [`${r.correct}/3 doğru`, squaresOf(r.answers), state.today || ''] };
-    state.shareText = `Oyunbilgi Günün 3 Sorusu ${state.today || ''}\n${squaresOf(r.answers)} ${r.points} puan`;
+    state.dailyImage = { title: 'Günün 10 Sorusu', big: String(r.points), lines: [`${r.correct}/${r.total || 10} doğru`, squaresOf(r.answers), state.today || ''] };
+    state.shareText = `Oyunbilgi Günün 10 Sorusu ${state.today || ''}\n${squaresOf(r.answers)} ${r.points} puan`;
     sfx.play(r.correct >= 2 ? 'win' : 'round');
     if (r.correct === 3) confetti();
   }
