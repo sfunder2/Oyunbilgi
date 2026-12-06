@@ -209,6 +209,7 @@
     show('game');
     state.answeredBy = new Set(q.answered || []);
     state.myChoice = null;
+    state.questionId=q.questionId;
     $('#qCategory').textContent = q.category;
     $('#qProgress').textContent = `Tur ${q.round}/${q.roundCount} · Soru ${q.question}/${q.perRound}`;
     $('#qText').textContent = q.text;
@@ -228,7 +229,7 @@
     btn.classList.add('picked');
     state.myChoice = choice;
     $('#feedback').textContent = 'Cevabın alındı, diğerleri bekleniyor…';
-    try { await emit('game:answer', { choice }); } catch (err) { $('#feedback').textContent = err.message; }
+    try { await emit('game:answer', { choice, questionId: state.questionId }); } catch (err) { $('#feedback').textContent = err.message; }
   });
 
   function onAnswered({ username }) {
