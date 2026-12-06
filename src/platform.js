@@ -4,7 +4,10 @@ const MODES = Object.freeze({
  classic: { rounds: 5, questionsPerRound: 3, questionMs: 15000 },
  sprint: { rounds: 3, questionsPerRound: 3, questionMs: 8000 },
  marathon: { rounds: 6, questionsPerRound: 5, questionMs: 20000 },
- conquest: { rounds: 5, questionsPerRound: 3, questionMs: 15000 }
+ conquest: { rounds: 5, questionsPerRound: 3, questionMs: 15000 },
+ royale: { rounds: 5, questionsPerRound: 3, questionMs: 12000 },
+ boss: { rounds: 5, questionsPerRound: 3, questionMs: 15000 },
+ media: { rounds: 4, questionsPerRound: 3, questionMs: 20000 }
 });
 function modeConfig(name) { return Object.hasOwn(MODES,name) ? MODES[name] : MODES.classic; }
 function rank(rating) { return rating >= 1800 ? 'Efsane' : rating >= 1500 ? 'Elmas' : rating >= 1300 ? 'Platin' : rating >= 1150 ? 'Altın' : rating >= 1000 ? 'Gümüş' : 'Bronz'; }
@@ -22,7 +25,7 @@ function recordProgress(summary,getUser){
   const u=getUser(m.username); if(!u)continue;
   const p=init(u); p.xp+=Math.max(0,10+m.correct*10);
   for(const [category,counts] of Object.entries(m.categories||{})){const c=p.categories[category] ||= {correct:0,total:0};c.correct+=counts.correct;c.total+=counts.total;}
-  if(summary.mode!=='solo' && teams.length===2 && teams[0].members.length===teams[1].members.length && summary.winner!==null){p.rating=u.stats.elo??elo(p.rating,ratings[1-i],summary.winner==='draw'?0.5:Number(summary.winner===t.id));p.rankedMatches++;}
+  if(summary.mode!=='solo' && summary.mode!=='royale' && teams.length===2 && teams[0].members.length===teams[1].members.length && summary.winner!==null){p.rating=u.stats.elo??elo(p.rating,ratings[1-i],summary.winner==='draw'?0.5:Number(summary.winner===t.id));p.rankedMatches++;}
  }
 }
 function recommend(p){return Object.entries(p.categories).sort((a,b)=>a[1].correct/Math.max(1,a[1].total)-b[1].correct/Math.max(1,b[1].total)).slice(0,3).map(([category,c])=>({category,accuracy:Math.round(100*c.correct/Math.max(1,c.total))}));}
