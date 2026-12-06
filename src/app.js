@@ -386,6 +386,11 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       return room.useJoker(username, type);
     });
 
+    on('game:conquest:select', ({id,questionId}) => {
+      const room=rooms.get(userRoom.get(username));
+      if(!room)throw Error('Bir odada değilsin.');
+      return room.chooseTerritory(username,id,questionId);
+    });
     on('game:answer', ({ choice,questionId }) => {
       const room = rooms.get(userRoom.get(username));
       if (!room) throw new Error('Bir odada değilsin.');
