@@ -6,6 +6,7 @@ const express = require('express');
 const { Server } = require('socket.io');
 const { Store } = require('./store');
 const { createAuth, AuthError } = require('./auth');
+const platform = require('./platform');
 const { Room, parseMode } = require('./game');
 
 /**
@@ -21,7 +22,17 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
   const rooms = new Map(); // code -> Room
   const userRoom = new Map(); // username -> code
 
-  app.use(express.json());
+  app.disable('x-powered-by');
+  app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'});next();});
+  app.use(express.json({limit:'16kb'}));
+  const attempts = new Map();
+  app.use(['/api/login','/api/register'],(req,res,next)=>{
+    const now=Date.now(), k=req.ip, old=attempts.get(k);
+    if(attempts.size>10000) for(const [ip,v] of attempts) if(v.until<=now)attempts.delete(ip);
+    if(!old&&attempts.size>=10000)return res.status(429).json({error:'Daha sonra tekrar dene.'});
+    const entry=old&&old.until>now?old:{count:0,until:now+60000};attempts.set(k,entry);
+    if(++entry.count>15)return res.status(429).json({error:'Çok fazla giriş denemesi.'});next();
+  });
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
   const handle = (fn) => (req, res) => {
@@ -68,6 +79,23 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
     res.json(mine);
   });
 
+  const protectedRoute = fn => (req,res) => {
+    const u=auth.userFromToken(bearer(req)); if(!u)return res.status(401).json({error:'Oturum bulunamadı.'});
+    try{res.json(fn(u,req));}catch(e){res.status(400).json({error:e.message});}
+  };
+  app.get('/api/arena',protectedRoute(u=>{
+    const p=platform.profile(u);
+    const ladder=Object.values(store.data.users).map(platform.profile).filter(x=>x.rankedMatches).sort((a,b)=>b.rating-a.rating).slice(0,50).map(({username,rating,rank})=>({username,rating,rank}));
+    return {profile:p,coaching:platform.recommend(p),ladder,requests:(store.data.friendRequests||[]).filter(r=>r.to===u.username)};
+  }));
+  app.post('/api/arena/friends',protectedRoute((u,req)=>{
+    const other=auth.getUser(String(req.body.username||''));
+    if(!other)throw Error('Oyuncu bulunamadı.');
+    if(platform.profile(u).friends.includes(other.username))throw Error('Zaten arkadaşsınız.');
+    platform.friendRequest(store,u.username,other.username);return {ok:true};
+  }));
+  app.post('/api/arena/accept',protectedRoute((u,req)=>{platform.acceptFriend(store,u,req.body.id,auth.getUser);return {ok:true};}));
+
   // ---------- Maç sonu istatistikleri ----------
   function recordMatch(summary) {
     for (const team of summary.teams) {
@@ -82,6 +110,7 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
         if (won) u.stats.wins += 1;
       }
     }
+    platform.recordProgress(summary,auth.getUser);
     store.data.matches.push(summary);
     if (store.data.matches.length > 500) store.data.matches.splice(0, store.data.matches.length - 500);
     store.save();
@@ -147,13 +176,14 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
       socket.on(event, (payload = {}, ack) => {
         const reply = typeof ack === 'function' ? ack : () => {};
         try {
+          if(!auth.userFromToken(socket.handshake.auth.token)) throw new Error('Oturum bulunamadı.');
           reply({ ok: true, ...(fn(payload) || {}) });
         } catch (e) {
           reply({ ok: false, error: e.message });
         }
       });
 
-    on('room:create', ({ mode }) => {
+    on('room:create', ({ mode, variant = 'classic' }) => {
       if (!parseMode(mode)) throw new Error('Geçersiz oyun modu.');
       leaveCurrent();
       const code = newCode();
@@ -161,7 +191,7 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
         code,
         mode,
         host: username,
-        config: gameConfig,
+        config: { ...platform.modeConfig(variant), ...gameConfig, variant: Object.hasOwn(platform.MODES,variant)?variant:'classic' },
         emit: (event, data) => io.to(code).emit(event, data),
         onFinish: (summary) => {
           recordMatch(summary);
