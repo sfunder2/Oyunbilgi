@@ -25,12 +25,12 @@
   <!--GSC-->
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://oyun.oyunradari.com/#site","url":"https://oyun.oyunradari.com/","name":"Oyunbilgi Arena","inLanguage":"tr-TR","description":"Video oyunları hakkında günlük sorular, takım düellosu ve canlı bilgi yarışması."},{"@type":"WebApplication","@id":"https://oyun.oyunradari.com/#app","name":"Oyunbilgi Arena","url":"https://oyun.oyunradari.com/","applicationCategory":"GameApplication","genre":"Bilgi yarışması","operatingSystem":"Web","inLanguage":"tr-TR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Oyunbilgi Arena nedir?","acceptedAnswer":{"@type":"Answer","text":"Video oyunları hakkında ücretsiz, Türkçe bir bilgi yarışmasıdır. Tek başına, arkadaşlarınla ya da takım olarak oynayabilirsin."}},{"@type":"Question","name":"Günlük 10 soru nasıl çalışır?","acceptedAnswer":{"@type":"Answer","text":"Her gün herkese aynı 10 soru gelir ve günde yalnızca bir hakkın vardır. Sorular Türkiye saatiyle gece yarısı yenilenir."}},{"@type":"Question","name":"Takım düellosu nedir?","acceptedAnswer":{"@type":"Answer","text":"En fazla 5 kişilik takımlar aynı günün sorularını cevaplar, takım puanı üyelerin ortalamasıdır. Kazanan takım ELO puanı alır."}}]}]}</script>
   <noscript><style>.seo-footer{display:block!important}</style></noscript>
-  <link rel="stylesheet" href="style.css?v=arena-3"><link rel="stylesheet" href="arena3.css?v=1"><link rel="stylesheet" href="arena-ux.css?v=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <link rel="stylesheet" href="style.css?v=arena-3"><link rel="stylesheet" href="arena3.css?v=1"><link rel="stylesheet" href="arena-ux.css?v=1"><link rel="stylesheet" href="arena-world.css?v=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
   <header class="topbar">
-    <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA 3.1</small></h1>
+    <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA 4.0</small></h1>
     <div id="userbox" class="hidden">
       <button id="themeBtn" class="ghost small" aria-label="Temayı değiştir (otomatik, koyu, açık)" title="Tema">🌗</button>
       <button id="muteBtn" class="ghost small" aria-label="Sesi aç/kapat">🔊</button>
@@ -292,7 +292,7 @@
 
     <!-- Oyun -->
     <section id="view-intro" class="view hidden intro-screen" aria-label="Maç öncesi"><span class="eyebrow">ARENA 3.0</span><h2>Karşılaşma başlıyor</h2><div id="introPlayers" class="intro-players"></div></section><section id="view-game" class="view hidden">
-      <div class="game">
+      <section id="empireMap" class="empire-world hidden" aria-label="Bilgi İmparatorluğu"></section><div class="game">
         <div class="card question-card"><div class="mobile-game-tools"><button id="fullGame" class="ghost small" type="button">Tam ekran</button><button id="hapticToggle" class="ghost small" type="button" aria-pressed="false">Titreşim kapalı</button></div>
           <div class="row between">
             <span class="pill" id="qCategory"></span>
@@ -332,7 +332,7 @@
         <div class="card mvp-card" id="mvpCard"></div>
         <div class="card xp-card" id="xpCard"></div>
       </div>
-      <div class="card"><div id="resultScores"></div>
+      <section id="empireResult" class="empire-world hidden" aria-label="Fetih sonucu"></section><div class="card"><div id="resultScores"></div>
       <p id="resultElo" class="elo"></p>
       <div id="leagueBar" class="league-bar hidden" aria-hidden="true"><div class="league-bar-fill"></div></div>
       <p id="leagueUp" class="league-up hidden" role="status"></p></div>
@@ -380,6 +380,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
-  <script src="arena-media.js?v=1"></script><script src="app.js?v=arena-31"></script>
+  <script src="arena-media.js?v=1"></script><script src="arena-world.js?v=1"></script><script src="app.js?v=arena-40"></script>
 </body>
 </html>
