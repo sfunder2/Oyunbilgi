@@ -8,6 +8,9 @@
 | `boss.webp`, `boss-small.webp` | Alev Muhafızı şeffaf ön planı, 1440×900 ve 600×375 |
 | `boss-cavern*.webp` | Boss Rush mağarası, 1200×730 ve 640×389 |
 | `conquest.webp`, `royale.webp`, `hall.webp` | Harita, eleme arenası ve oyuncu vitrini, 1000×600 |
+| `match-hall*.webp`, `match-results*.webp` | Bekleme odası, maç girişi ve sonuç sahneleri, 1440×810 ve 720×540 |
+| `boss-pounce*.webp` | Alev Muhafızı saldırı pozu, 1120×700 ve 576×360 |
+| `boss-fx-*.webp` | Çizgi roman tarzı oyuncu darbesi ve ejderha pençesi, şeffaf WebP |
 | `mastery.webp` | Ustalık grafiğinin yıldız haritası, 1200×740 |
 | `mode-*.webp` | Yedi mod kapağı ve soru sahneleri, 640×360 |
 | `portrait-*.webp` | Otuz oyuncu görünümü, 256×256 |

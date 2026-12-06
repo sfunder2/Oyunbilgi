@@ -1,7 +1,7 @@
 /* Arena 5.3 quality presets: gameplay and readability are unchanged. */
 .graphics-control{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.graphics-control select{max-width:110px;min-height:36px}.graphics-status{font-size:.72rem;color:var(--muted)}
 html[data-graphics=low] .cinematic-motes,html[data-graphics=low] .arena-impact i{display:none!important}
-html[data-graphics=low] .boss-creature,html[data-graphics=low] .boss-hit .boss-creature,html[data-graphics=low] .royale-player.just-out{animation:none!important}
+html[data-graphics=low] .boss-creature,html[data-graphics=low] .royale-player.just-out{animation:none!important}
 html[data-graphics=low] .empire-world,html[data-graphics=low] .boss-world,html[data-graphics=low] .royale-world,html[data-graphics=low] .mastery-world,html[data-graphics=low] .showcase-world{box-shadow:none!important}
 html[data-graphics=low] .empire-svg *,html[data-graphics=low] .mastery-svg *,html[data-graphics=low] .boss-stage svg{filter:none!important}
 html[data-graphics=medium] .cinematic-motes i:nth-child(n+3){display:none}html[data-graphics=medium] .royale-ring:before{box-shadow:none}

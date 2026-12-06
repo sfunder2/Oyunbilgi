@@ -754,7 +754,54 @@
   function paintHaptic(){const b=$('#hapticToggle');b.textContent=haptic?'Titreşim açık':'Titreşim kapalı';b.setAttribute('aria-pressed',String(haptic));}
   function vibrate(pattern){if(haptic&&navigator.vibrate)navigator.vibrate(pattern);}
   $('#hapticToggle').addEventListener('click',()=>{haptic=!haptic;localStorage.setItem('oyunbilgi.haptic',haptic?'1':'0');paintHaptic();vibrate(25);});paintHaptic();
-  function showIntro(data){show('intro');const root=$('#introPlayers');root.replaceChildren();data.teams.forEach((t,i)=>{if(i===1&&data.teams.length===2)root.append(makeEl('strong','VS','intro-vs'));const group=makeEl('div',undefined,'intro-team');group.append(makeEl('h3',t.name));for(const m of t.members){const card=makeEl('div',undefined,'intro-player');card.dataset.cosmetic=m.card?.cosmetic||'bronze';const portrait=makeEl('span',undefined,'avatar');window.ArenaShowcase.portrait(portrait,m.username,m.card?.avatar);card.append(portrait,makeEl('b',m.username),makeEl('small',(m.card?.league||'Yeni oyuncu')+' · '+(m.card?.elo??'—')+' Elo'),makeEl('small',m.card?.winRate==null?'Galibiyet verisi yok':'%'+m.card.winRate+' galibiyet'));group.append(card);}root.append(group);});}
+  const modeNames = new Map([...document.querySelectorAll('#modeCards [data-variant]')]
+    .map(button => [button.dataset.variant, button.querySelector('b').textContent]));
+
+  function matchPlayer(member, { host, showRecord = false } = {}) {
+    const player = makeEl('li', undefined, 'match-player');
+    const portrait = makeEl('span', undefined, 'match-portrait');
+    const identity = makeEl('div', undefined, 'match-player-identity');
+    const mine = member.username === state.username;
+    player.classList.toggle('is-local', mine);
+    window.ArenaShowcase.portrait(portrait, member.username, member.card?.avatar);
+    identity.append(makeEl('b', member.username));
+    if (member.card?.elo != null) {
+      identity.append(makeEl('small', [member.card.league, member.card.elo + ' Elo'].filter(Boolean).join(' · ')));
+    }
+    if (showRecord && member.card?.winRate != null) {
+      identity.append(makeEl('small', '%' + member.card.winRate + ' galibiyet'));
+    }
+    player.append(portrait, identity);
+    const roles = [mine && 'Sen', member.username === host && 'Oda sahibi'].filter(Boolean);
+    if (roles.length) player.append(makeEl('span', roles.join(' · '), 'match-player-role'));
+    return player;
+  }
+
+  function showIntro({ teams, mode, ms }) {
+    const root = $('#introPlayers');
+    root.replaceChildren();
+    const royale = mode === 'royale';
+    root.classList.toggle('solo-room', royale);
+    $('#introMode').textContent = modeNames.get(state.lastVariant) || 'Oyunbilgi Arena';
+    $('#view-intro').style.setProperty('--intro-duration', ms + 'ms');
+    if (royale) {
+      const roster = makeEl('ul', undefined, 'royale-roster');
+      roster.append(...teams.flatMap(team => team.members.map(member => matchPlayer(member, { showRecord: true }))));
+      root.append(roster);
+    } else {
+      for (const team of teams) {
+        if (root.childElementCount) root.append(makeEl('span', 'VS', 'match-versus'));
+        const group = makeEl('section', undefined, 'team match-team');
+        group.dataset.side = team.id;
+        const roster = makeEl('ul');
+        roster.append(...team.members.map(member => matchPlayer(member, { showRecord: true })));
+        group.append(makeEl('h3', team.name), roster);
+        root.append(group);
+      }
+    }
+    show('intro');
+    $('#introTitle').focus({ preventScroll: true });
+  }
   let lastRooms = [];
   function renderRooms(rooms) {
     if (rooms) lastRooms = rooms;
@@ -847,56 +894,101 @@
   }
 
   $('#copyInvite').addEventListener('click', async () => {
-    const link = $('#inviteLink').value;
+    const link = $('#inviteLink');
     try {
-      await navigator.clipboard.writeText(link);
-      $('#copyInvite').textContent = 'Kopyalandı ✓';
+      await navigator.clipboard.writeText(link.value);
+      $('#roomCopyStatus').textContent = 'Davet linki kopyalandı.';
     } catch (_) {
-      $('#inviteLink').select();
-      $('#copyInvite').textContent = 'Linki seçtim, kopyala';
+      $('#inviteDetails').open = true;
+      link.focus();
+      link.select();
+      $('#roomCopyStatus').textContent = 'Davet bağlantısı seçildi. Kopyalayabilirsin.';
     }
-    setTimeout(() => ($('#copyInvite').textContent = 'Davet linkini kopyala'), 2000);
   });
 
   // ---------- Bekleme odası ----------
   function renderRoom(room) {
+    const entering = document.body.dataset.view !== 'room';
+    const newRoom = state.room?.code !== room.code;
+    const pendingSelection = document.activeElement?.closest('#teams [data-team]')?.dataset.team;
     state.room = room;
     state.lastMode = room.mode;
     state.lastVariant = room.variant;
     state.lastTopic = room.topic||null;
     if (room.status !== 'lobby') return;
-    show('room');
-    $('#roomMode').textContent = room.modeLabel+(room.variant==='media'?' · Multimedya':'');
+
+    const royale = room.mode === 'royale';
+    const teams = $('#teams');
+    const modeName = modeNames.get(room.variant);
+    $('#roomMode').textContent = modeName && modeName !== room.modeLabel ? modeName + ' · ' + room.modeLabel : room.modeLabel;
     $('#roomCode').textContent = room.code;
+    $('#roomPopulation').textContent = room.players + ' / ' + room.capacity + ' oyuncu';
     $('#inviteLink').value = `${location.origin}/?oda=${room.code}`;
-    const teamCol = (t) => {
-      const empty = Math.max(0, room.teamSize - t.members.length);
-      return `<div class="team ${t.id}" data-team="${t.id}">
-        <h3>${esc(t.name)} <span class="muted">${t.members.length}/${room.teamSize}</span></h3>
-        <ul>${t.members.map((m) => `<li class="player ${m.username === state.username ? 'me' : ''}"><span class="avatar sm">${esc(m.username.slice(0, 1).toLocaleUpperCase('tr'))}</span><b>${esc(m.username)}</b>${m.username === room.host ? '<span class="crown-tag" title="Oda sahibi">👑</span>' : ''}${m.username === state.username ? '<span class="muted">(sen)</span>' : ''}</li>`).join('')}
-        ${'<li class="slot">＋ Boş yer</li>'.repeat(empty)}</ul></div>`;
-    };
-    $('#teams').innerHTML = room.teams.length === 2 ? `${teamCol(room.teams[0])}<div class="vs-badge" aria-hidden="true">VS</div>${teamCol(room.teams[1])}` : room.teams.map(teamCol).join('');
-    $('#teams').classList.toggle('solo-room', room.teams.length < 2);
-    $('#teams').classList.toggle('royale-room', room.mode==='royale');
+    if (newRoom) {
+      $('#inviteDetails').open = false;
+      $('#roomError').textContent = '';
+      $('#roomCopyStatus').textContent = '';
+    }
+
+    let restoreFocus;
+    teams.replaceChildren();
+    teams.classList.toggle('solo-room', room.teams.length < 2 || royale);
+    if (royale) {
+      const box = makeEl('section', undefined, 'team match-team royale-team');
+      const roster = makeEl('ul', undefined, 'royale-roster');
+      roster.append(...room.teams.flatMap(team => team.members.map(member => matchPlayer(member, { host: room.host }))));
+      box.append(makeEl('h3', 'Yarışmacılar'), roster);
+      teams.append(box);
+    } else {
+      const selectedTeam = room.teams.find(team => team.members.some(member => member.username === state.username));
+      for (const team of room.teams) {
+        if (teams.childElementCount) teams.append(makeEl('span', 'VS', 'match-versus'));
+        const group = makeEl('section', undefined, 'team match-team');
+        group.dataset.side = team.id;
+        const heading = makeEl('h3', team.name);
+        heading.tabIndex = -1;
+        const header = makeEl('div', undefined, 'match-team-head');
+        header.append(heading, makeEl('span', team.members.length + ' / ' + room.teamSize, 'match-team-count'));
+        const roster = makeEl('ul');
+        roster.append(...team.members.map(member => matchPlayer(member, { host: room.host })));
+        const openSlots = room.teamSize - team.members.length;
+        for (let i = 0; i < openSlots; i++) roster.append(makeEl('li', 'Boş yer', 'slot'));
+        group.append(header, roster);
+        if (room.teams.length === 2) {
+          const selected = team.id === selectedTeam?.id;
+          const action = makeEl('button', selected ? 'Takımın' : openSlots > 0 ? 'Takıma geç' : 'Takım dolu', 'team-pick ghost');
+          action.type = 'button';
+          action.dataset.team = team.id;
+          action.disabled = selected || openSlots === 0;
+          action.setAttribute('aria-label', team.name + ' · ' + action.textContent);
+          group.append(action);
+          if (team.id === pendingSelection) restoreFocus = action.disabled ? heading : action;
+        }
+        teams.append(group);
+      }
+    }
+
+    restoreFocus?.focus({ preventScroll: true });
     const isHost = room.host === state.username;
     $('#startBtn').classList.toggle('hidden', !isHost);
     $('#startBtn').disabled = !room.canStart;
-    if (room.quick) {
-      $('#startHint').textContent = room.players < room.capacity
-        ? `Rakipler bekleniyor (${room.players}/${room.capacity}). Oda dolunca oyun kendiliğinden başlar.`
-        : 'Oda doldu, oyun başlıyor…';
-      return;
+    const hint = room.quick
+      ? room.players < room.capacity ? 'Oda dolunca maç otomatik başlayacak.' : 'Oda doldu. Maç başlıyor…'
+      : isHost
+        ? room.canStart ? 'Başlamaya hazır.' : royale ? 'En az iki oyuncu gerekiyor.' : 'Her takımda en az bir oyuncu gerekiyor.'
+        : 'Oda sahibinin maçı başlatması bekleniyor.';
+    if ($('#startHint').textContent !== hint) $('#startHint').textContent = hint;
+    if (entering) {
+      show('room');
+      $('#roomTitle').focus({ preventScroll: true });
     }
-    $('#startHint').textContent = isHost
-      ? room.canStart ? (room.mode==='royale'?'En az iki oyuncu hazır. İstersen on kişiye kadar bekleyebilirsin.':'Hazır olduğunuzda başlatabilirsin.') : (room.mode==='royale'?'En az iki oyuncu gerekli.':'Başlatmak için her takımda en az bir oyuncu olmalı.')
-      : 'Oda sahibinin oyunu başlatması bekleniyor…';
   }
 
   $('#teams').addEventListener('click', async (e) => {
-    const el = e.target.closest('[data-team]');
-    if (!el) return;
-    try { await emit('room:team', { team: el.dataset.team }); } catch (err) { $('#roomError').textContent = err.message; }
+    const button = e.target.closest('button[data-team]');
+    if (!button || button.disabled) return;
+    $('#roomError').textContent = '';
+    try { await emit('room:team', { team: button.dataset.team }); } catch (err) { $('#roomError').textContent = err.message; }
   });
   $('#startBtn').addEventListener('click', async () => {
     try { await emit('room:start'); } catch (err) { $('#roomError').textContent = err.message; }
@@ -970,10 +1062,12 @@
     }
   }
   /** Cevap sonrası: efekt + "doğru cevap" kartı. */
-  function answerFx({ correct, points, timedOut, picked, answerText, cardSel, boxSel, comboSel }) {
+  function answerFx({ correct, points, timedOut, picked, answerText, cardSel, boxSel, comboSel, localMotion = true }) {
     setCombo(comboSel, correct);
-    if (correct) { burst(picked); floatPoints(picked, `+${points}`); }
-    else shake(boxSel);
+    if (localMotion) {
+      if (correct) { burst(picked); floatPoints(picked, `+${points}`); }
+      else shake(boxSel);
+    }
     const card = $(cardSel);
     card.className = `answer-card ${correct ? 'good' : 'bad'}`;
     card.innerHTML = correct
@@ -1117,7 +1211,15 @@
   }
 
   function onReveal({ answer, results, scores, bossHP, eliminated, conquest, boss }) {
-    if(boss)window.ArenaBattle.boss($('#bossWorld'),boss,true);
+    if (boss) {
+      const arena = $('#bossWorld');
+      window.ArenaBattle.boss(arena, boss, true);
+      const stage = arena.querySelector('.boss-stage').getBoundingClientRect();
+      if (stage.bottom <= 0 || stage.top >= window.innerHeight) {
+        window.ArenaAtmosphere.effect($('#view-game .question-card'), boss.damage ? 'hit' : 'miss',
+          boss.damage ? 'VURUŞ! −' + boss.damage + ' HP' : 'PENÇE!');
+      }
+    }
     if(conquest)renderConquest(conquest);
     window.ArenaMedia?.stop();
     state.audioCue=null;
@@ -1134,13 +1236,13 @@
       else if (i === state.myChoice) b.classList.add('wrong');
     });
     const mine = results.find((r) => r.username === state.username);
-    if(mine&&!mine.skipped){vibrate(mine.correct?35:[35,45,35]);if(boss||conquest||!$('#royaleWorld').classList.contains('hidden'))window.ArenaAtmosphere.effect(document.querySelector('.question-card'),mine.correct?'hit':'miss',mine.correct?'+'+mine.points+' PUAN':'SAVUNMA BAŞARISIZ');}
+    if(mine&&!mine.skipped){vibrate(mine.correct?35:[35,45,35]);if(conquest||!$('#royaleWorld').classList.contains('hidden'))window.ArenaAtmosphere.effect(document.querySelector('.question-card'),mine.correct?'hit':'miss',mine.correct?'+'+mine.points+' PUAN':'SAVUNMA BAŞARISIZ');}
     state.answered = true;
     renderJokers();
     if (mine && mine.correct) { sfx.play('correct'); bump(); } else if (mine && !mine.skipped) sfx.play('wrong');
     if (mine && !mine.skipped) {
       const ab = document.querySelector(`#options [data-choice="${answer}"]`);
-      answerFx({ correct: mine.correct, points: mine.points, timedOut: mine.choice === null, picked: document.querySelector(`#options [data-choice="${state.myChoice}"]`) || ab, answerText: optText(ab), cardSel: '#answerCard', boxSel: '.question-card', comboSel: '#combo' });
+      answerFx({ correct: mine.correct, points: mine.points, timedOut: mine.choice === null, picked: document.querySelector(`#options [data-choice="${state.myChoice}"]`) || ab, answerText: optText(ab), cardSel: '#answerCard', boxSel: '.question-card', comboSel: '#combo', localMotion: !boss });
     }
     $('#feedback').textContent = mine && mine.skipped ? `Pas geçtin, +${mine.points} puan.` : !mine || mine.choice === null ? 'Süre doldu!' : mine.correct ? `Doğru! +${mine.points} puan` : 'Yanlış cevap.';
     if (mine && !mine.skipped) $('#feedback').textContent = '';
@@ -1156,6 +1258,7 @@
   }
 
   function confetti() {
+    if (reduceMotion() || document.documentElement.dataset.graphics === 'low') return;
     const pieces = ['🎉', '🏆', '⭐', '🎊', '✨'];
     for (let i = 0; i < 24; i++) setTimeout(() => floatEmoji({ username: '', emoji: pieces[i % pieces.length] }), i * 80);
   }
@@ -1176,24 +1279,40 @@
     $('#empireResult').classList.toggle('hidden',!summary.conquest);
     if(summary.conquest)window.ArenaWorld.conquest($('#empireResult'),summary.conquest);
     const mine = summary.teams.find((t) => t.members.some((m) => m.username === state.username));
-    let title;
-    if(summary.variant==='boss')title=summary.bossDefeated?'Boss yenildi!':'Boss direndi — tekrar dene!';
-    else if (summary.winner === null) title = `Antrenman bitti · ${mine ? mine.score : 0} puan`;
-    else if (summary.winner === 'draw') title = 'Berabere!';
-    else title = mine && summary.winner === mine.id ? 'Kazandınız! 🏆' : 'Kaybettiniz, bir dahakine!';
+    const boss = summary.variant === 'boss';
+    const solo = summary.winner === null;
+    const draw = summary.winner === 'draw';
+    const winningTeam = summary.teams.find(team => team.id === summary.winner);
+    const won = boss ? summary.bossDefeated : Boolean(winningTeam && winningTeam === mine);
+    const outcome = won ? 'win' : draw ? 'draw' : solo && !boss ? 'solo' : 'loss';
+    const titles = { win: 'Zafer!', draw: 'Berabere', solo: 'Antrenman tamamlandı', loss: 'Mağlubiyet' };
+    const title = boss ? won ? 'Boss yenildi!' : 'Boss direndi' : titles[outcome];
     $('#resultTitle').textContent = title;
-    $('#winnerLabel').textContent = summary.winner === null ? 'ANTRENMAN' : summary.winner === 'draw' ? 'BERABERE' : summary.mode==='royale'?'ARENA ŞAMPİYONU':'KAZANAN TAKIM';
-    $('#winnerBanner').className = `winner-banner ${summary.winner === null ? 'solo' : summary.winner === 'draw' ? 'draw' : mine && summary.winner === mine.id ? 'win' : 'loss'}`;
-    const everyone = summary.teams.flatMap((t) => t.members.map((m) => ({ ...m, team: t.name })));
-    const mvp = everyone.slice().sort((x, y) => y.points - x.points || y.correct - x.correct)[0];
-    $('#mvpCard').innerHTML = mvp ? `<small>⭐ MVP</small><div class="avatar mvp-avatar">${esc(mvp.username.slice(0, 1).toLocaleUpperCase('tr'))}</div><b>${esc(mvp.username)}</b><span class="muted">${esc(mvp.team)} · ${mvp.points} puan · ${mvp.correct} doğru</span>` : '';
-    const meNow = everyone.find((m) => m.username === state.username);
+    $('#winnerLabel').textContent = modeNames.get(summary.variant) || 'Maç sonucu';
+    $('#resultSubtitle').textContent = winningTeam
+      ? (summary.mode === 'royale' ? 'Arena şampiyonu · ' : 'Kazanan takım · ') + winningTeam.name
+      : summary.totalQuestions + ' soru oynandı';
+    $('#winnerBanner').dataset.outcome = outcome;
+    $('#rematchBtn').textContent = solo ? 'Tekrar oyna' : 'Rövanş odası aç';
+
+    const everyone = summary.teams.flatMap((team) => team.members.map((member) => ({ ...member, team: team.name })));
+    const mvp = everyone.slice().sort((a, b) => b.points - a.points || b.correct - a.correct)[0];
+    const highlight = $('#mvpCard');
+    highlight.replaceChildren();
+    highlight.classList.toggle('hidden', !mvp);
+    if (mvp) {
+      const portrait = makeEl('span', undefined, 'match-portrait');
+      window.ArenaShowcase.portrait(portrait, mvp.username, mvp.avatar);
+      const info = makeEl('div', undefined, 'result-highlight');
+      info.append(makeEl('h3', 'En çok puan alan'), makeEl('b', mvp.username),
+        makeEl('span', mvp.points + ' puan · ' + mvp.correct + ' doğru'));
+      highlight.append(portrait, info);
+    }
+    const meNow = everyone.find(member => member.username === state.username);
     const xpGain = meNow ? 10 + meNow.correct * 10 : 0;
-    $('#xpCard').innerHTML = `<small>✨ Kazanılan XP</small><b class="xp-num" id="xpNum">+0</b><span class="muted">${meNow ? `${meNow.correct} doğru cevap · ${meNow.points} puan` : ''}</span>`;
-    const xpEl = $('#xpNum');
-    if (reduceMotion()) xpEl.textContent = `+${xpGain}`;
-    else { const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / 1000); xpEl.textContent = `+${Math.round(xpGain * k)}`; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
-    const won = summary.variant==='boss'?summary.bossDefeated:summary.winner !== null && summary.winner !== 'draw' && mine && summary.winner === mine.id;
+    $('#resultPoints').textContent = meNow?.points ?? 0;
+    $('#resultCorrect').textContent = (meNow?.correct ?? 0) + '/' + summary.totalQuestions;
+    $('#xpNum').textContent = '+' + xpGain;
     sfx.play(won || (summary.winner === null && summary.variant!=='boss') ? 'win' : summary.winner === 'draw' ? 'round' : 'lose');
     if (won) {confetti();window.ArenaAtmosphere.effect($('#winnerBanner'),'victory','ZAFER!');}
     renderScores($('#resultScores'), summary.teams);
@@ -1225,6 +1344,7 @@
     state.resultImage = { title: title.replace(/ 🏆/, ''), big: String(mine ? mine.score : 0), lines: [me && me.elo && summary.winner !== null ? `ELO ${me.elo.after} · ${me.elo.league}` : 'Antrenman', mine ? mine.name || '' : ''].filter(Boolean) };
     state.room = null;
     lastScores = null;
+    $('#resultTitle').focus({ preventScroll: true });
   }
 
   $('#resultImage').addEventListener('click', () => shareImage(state.resultImage));

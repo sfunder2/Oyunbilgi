@@ -25,7 +25,7 @@
   <!--GSC-->
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://oyun.oyunradari.com/#site","url":"https://oyun.oyunradari.com/","name":"Oyunbilgi Arena","inLanguage":"tr-TR","description":"Video oyunları hakkında günlük sorular, takım düellosu ve canlı bilgi yarışması."},{"@type":"WebApplication","@id":"https://oyun.oyunradari.com/#app","name":"Oyunbilgi Arena","url":"https://oyun.oyunradari.com/","applicationCategory":"GameApplication","genre":"Bilgi yarışması","operatingSystem":"Web","inLanguage":"tr-TR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Oyunbilgi Arena nedir?","acceptedAnswer":{"@type":"Answer","text":"Video oyunları hakkında ücretsiz, Türkçe bir bilgi yarışmasıdır. Tek başına, arkadaşlarınla ya da takım olarak oynayabilirsin."}},{"@type":"Question","name":"Günlük 10 soru nasıl çalışır?","acceptedAnswer":{"@type":"Answer","text":"Her gün herkese aynı 10 soru gelir ve günde yalnızca bir hakkın vardır. Sorular Türkiye saatiyle gece yarısı yenilenir."}},{"@type":"Question","name":"Takım düellosu nedir?","acceptedAnswer":{"@type":"Answer","text":"En fazla 5 kişilik takımlar aynı günün sorularını cevaplar, takım puanı üyelerin ortalamasıdır. Kazanan takım ELO puanı alır."}}]}]}</script>
   <noscript><style>.seo-footer{display:block!important}</style></noscript>
-  <link rel="stylesheet" href="style.css?v=arena-3"><link rel="stylesheet" href="arena3.css?v=1"><link rel="stylesheet" href="arena-ux.css?v=1"><link rel="stylesheet" href="arena-world.css?v=2"><link rel="stylesheet" href="arena-battle.css?v=1"><link rel="stylesheet" href="arena-showcase.css?v=1"><link rel="stylesheet" href="arena-cinematic.css?v=1"><link rel="stylesheet" href="arena-art-pack.css?v=2"><link rel="stylesheet" href="arena-atmosphere.css?v=1"><link rel="stylesheet" href="arena-graphics.css?v=1"><link rel="stylesheet" href="arena-6.css?v=4"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <link rel="stylesheet" href="style.css?v=arena-3"><link rel="stylesheet" href="arena3.css?v=1"><link rel="stylesheet" href="arena-ux.css?v=1"><link rel="stylesheet" href="arena-world.css?v=2"><link rel="stylesheet" href="arena-battle.css?v=2"><link rel="stylesheet" href="arena-showcase.css?v=1"><link rel="stylesheet" href="arena-cinematic.css?v=1"><link rel="stylesheet" href="arena-art-pack.css?v=2"><link rel="stylesheet" href="arena-atmosphere.css?v=1"><link rel="stylesheet" href="arena-graphics.css?v=2"><link rel="stylesheet" href="arena-6.css?v=4"><link rel="stylesheet" href="arena-match.css?v=1"><link rel="stylesheet" href="arena-combat.css?v=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -286,26 +286,38 @@
 
     <!-- Bekleme odası -->
     <section id="view-room" class="view hidden room-screen">
-      <div class="room-head">
-        <div><span class="pill" id="roomMode"></span><h2>Takım Bekleme Odası</h2></div>
-        <div class="room-code"><small>Oda kodu</small><code id="roomCode"></code></div>
-        <button id="leaveBtn" class="ghost">Odadan çık</button>
-      </div>
-      <div id="teams" class="teams room-teams"></div>
-      <div class="card room-invite">
-        <p class="muted">Arkadaşlarına davet linkini gönder. Takımına tıklayarak takım değiştirebilirsin.</p>
-        <div class="invite row">
-          <input id="inviteLink" readonly aria-label="Davet linki">
-          <button id="copyInvite" class="ghost">Davet linkini kopyala</button>
+      <header class="room-head match-scene">
+        <div class="room-identity">
+          <p class="match-kicker" id="roomMode"></p>
+          <h2 id="roomTitle" tabindex="-1">Bekleme odası</h2>
+          <p id="roomPopulation"></p>
         </div>
-      </div>
-      <button id="startBtn" class="big gold">▶ Oyunu başlat</button>
-      <p class="muted center" id="startHint"></p>
-      <p class="error" id="roomError"></p>
+        <div class="room-access">
+          <div class="room-code"><small>Oda kodu</small><code id="roomCode"></code></div>
+          <button id="copyInvite" class="ghost">Davet linkini kopyala</button>
+          <button id="leaveBtn" class="ghost">Odadan çık</button>
+        </div>
+      </header>
+      <details id="inviteDetails" class="room-invite">
+        <summary>Davet bağlantısı</summary>
+        <input id="inviteLink" readonly aria-label="Davet linki">
+      </details>
+      <p id="roomCopyStatus" class="sr-only" role="status"></p>
+      <div id="teams" class="teams room-teams"></div>
+      <footer class="room-actions">
+        <p id="startHint" role="status"></p>
+        <button id="startBtn" class="big gold">Oyunu başlat</button>
+        <p id="roomError" class="error" role="alert"></p>
+      </footer>
     </section>
 
-    <!-- Oyun -->
-    <section id="view-intro" class="view hidden intro-screen" aria-label="Maç öncesi"><h2>Karşılaşma başlıyor</h2><div id="introPlayers" class="intro-players"></div></section><section id="view-game" class="view hidden">
+    <section id="view-intro" class="view hidden intro-screen match-scene" aria-labelledby="introTitle">
+      <p class="match-kicker" id="introMode"></p>
+      <h2 id="introTitle" tabindex="-1">Karşılaşma başlıyor</h2>
+      <div id="introPlayers" class="intro-players"></div>
+      <div class="intro-countdown" aria-hidden="true"><i></i></div>
+    </section>
+    <section id="view-game" class="view hidden">
       <section id="royaleWorld" class="royale-world hidden" aria-label="Battle Royale arenası"></section><section id="bossWorld" class="boss-world hidden" aria-label="Boss arenası"></section><section id="empireMap" class="empire-world hidden" aria-label="Bilgi İmparatorluğu"></section><div class="game">
         <div class="card question-card"><div class="mobile-game-tools"><button id="fullGame" class="ghost small" type="button">Tam ekran</button><button id="hapticToggle" class="ghost small" type="button" aria-pressed="false">Titreşim kapalı</button></div>
           <div class="row between">
@@ -341,17 +353,36 @@
 
     <!-- Sonuç -->
     <section id="view-result" class="view hidden result-screen">
-      <div class="winner-banner" id="winnerBanner"><span class="wb-crown" aria-hidden="true">🏆</span><small id="winnerLabel"></small><h2 id="resultTitle"></h2></div>
-      <div class="result-grid">
-        <div class="card mvp-card" id="mvpCard"></div>
-        <div class="card xp-card" id="xpCard"></div>
+      <header class="winner-banner match-scene" id="winnerBanner">
+        <p class="match-kicker" id="winnerLabel"></p>
+        <h2 id="resultTitle" tabindex="-1"></h2>
+        <p id="resultSubtitle"></p>
+      </header>
+      <div class="result-actions">
+        <button id="rematchBtn" class="gold">Tekrar oyna</button>
+        <button id="resultImage" class="ghost">Görsel paylaş</button>
+        <button id="backBtn" class="ghost">Lobiye dön</button>
       </div>
-      <section id="royaleResult" class="royale-world hidden" aria-label="Battle Royale sonucu"></section><section id="empireResult" class="empire-world hidden" aria-label="Fetih sonucu"></section><div class="card"><div id="resultScores"></div>
-      <p id="resultElo" class="elo"></p>
-      <div id="leagueBar" class="league-bar hidden" aria-hidden="true"><div class="league-bar-fill"></div></div>
-      <p id="leagueUp" class="league-up hidden" role="status"></p></div>
-      <div class="row center-row"><button id="rematchBtn" class="ghost">🔁 Rövanş</button><button id="resultImage" class="ghost">🖼️ Görsel paylaş</button></div>
-      <button id="backBtn" class="big">Lobiye dön</button>
+      <div class="result-grid">
+        <section class="card result-personal" aria-label="Performansın">
+          <h3>Performansın</h3>
+          <dl>
+            <div><dt>Puan</dt><dd id="resultPoints"></dd></div>
+            <div><dt>Doğru</dt><dd id="resultCorrect"></dd></div>
+            <div><dt>Kazanılan XP</dt><dd id="xpNum"></dd></div>
+          </dl>
+        </section>
+        <section class="card mvp-card" id="mvpCard" aria-label="Maçın öne çıkan oyuncusu"></section>
+      </div>
+      <div class="card result-standings">
+        <h3>Maç skoru</h3>
+        <div id="resultScores"></div>
+        <p id="resultElo" class="elo"></p>
+        <div id="leagueBar" class="league-bar hidden" aria-hidden="true"><div class="league-bar-fill"></div></div>
+        <p id="leagueUp" class="league-up hidden" role="status"></p>
+      </div>
+      <section id="royaleResult" class="royale-world hidden" aria-label="Battle Royale sonucu"></section>
+      <section id="empireResult" class="empire-world hidden" aria-label="Fetih sonucu"></section>
     </section>
   </main>
 
@@ -394,6 +425,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
-  <script src="arena-media.js?v=1"></script><script src="arena-world.js?v=4"></script><script src="arena-battle.js?v=2"></script><script src="arena-showcase.js?v=5"></script><script src="arena-graphics.js?v=1"></script><script src="arena-atmosphere.js?v=2"></script><script src="app.js?v=arena-60-world"></script>
+  <script src="arena-media.js?v=1"></script><script src="arena-world.js?v=4"></script><script src="arena-battle.js?v=3"></script><script src="arena-showcase.js?v=5"></script><script src="arena-graphics.js?v=1"></script><script src="arena-atmosphere.js?v=2"></script><script src="app.js?v=arena-60-match"></script>
 </body>
 </html>
