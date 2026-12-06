@@ -51,6 +51,7 @@ class Room {
     this.players = new Map(); // username -> { username, team, points, correct, connected }
     this.timer = null;
     this.current = null;
+    this.territories = {A:0,B:0};
   }
 
   get teamIds() {
@@ -191,6 +192,10 @@ class Room {
       }
       results.push({ username: p.username, team: p.team, choice: a ? a.choice : null, correct: !!(a && a.correct), points: a ? a.points : 0 });
     }
+    if(this.config.variant==='conquest'){
+      const counts=this.teamIds.map(id=>{const members=this.membersOf(id);return members.filter(m=>answers.get(m.username)?.correct).length/Math.max(1,members.length);});
+      if(this.solo){if(counts[0]>0)this.territories.A++;}else if(counts[0]!==counts[1])this.territories[counts[0]>counts[1]?'A':'B']++;
+    }
     this.emit('game:reveal', { answer: q.answer, results, scores: this.scores() });
 
     const lastInRound = this.questionIndex + 1 >= this.rounds[this.roundIndex].questions.length;
@@ -220,6 +225,7 @@ class Room {
         id,
         name: this.solo ? 'Sen' : TEAM_NAMES[id],
         score: teamScore(members.map((m) => m.points)),
+        ...(this.config.variant==='conquest'?{territories:this.territories[id]}:{}),
         members: members.map((m) => ({ username: m.username, points: m.points, correct: m.correct, categories: m.categories })),
       };
     });
@@ -231,7 +237,8 @@ class Room {
     let winner = null;
     if (!this.solo) {
       const [a, b] = scores;
-      winner = a.score === b.score ? 'draw' : a.score > b.score ? a.id : b.id;
+      const x=this.config.variant==='conquest'?a.territories:a.score,y=this.config.variant==='conquest'?b.territories:b.score;
+      winner = x === y ? 'draw' : x > y ? a.id : b.id;
     }
     const totalQuestions = this.rounds.length * this.config.questionsPerRound;
     const summary = {
