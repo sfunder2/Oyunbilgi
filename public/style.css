@@ -284,3 +284,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .quick-actions button { flex: 1 0 auto; white-space: nowrap; background: var(--btn2); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; }
 .quick-actions button:hover { background: var(--btn2-hover); }
 .quick-actions button span { margin-left: 4px; }
+
+/* ----- Arayüz 3: soru ekranı ----- */
+.ring { position: relative; width: 56px; height: 56px; color: var(--ok); flex: 0 0 auto; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 3.2; }
+.ring-bg { stroke: var(--line); }
+.ring-fg { stroke: currentColor; stroke-linecap: round; stroke-dasharray: 100.53; stroke-dashoffset: 0; }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.pill.combo { background: linear-gradient(90deg, #ff7b00, #ef476f); color: #fff; }
+.pill.pop, .feedback.pop { animation: popIn .35s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes popIn { from { transform: scale(.6); } to { transform: scale(1); } }
+.shake { animation: shake .45s; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+.confetti-bit { position: fixed; z-index: 80; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; animation: confettiOut .85s ease-out forwards; }
+@keyframes confettiOut { to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
+.float-points { position: fixed; z-index: 80; transform: translateX(-50%); color: var(--ok); font-size: 1.6rem; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.35); animation: floatUp 1s ease-out forwards; }
+@keyframes floatUp { to { transform: translate(-50%, -60px); opacity: 0; } }
+.answer-card { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); animation: slideIn .25s ease-out; }
+.answer-card.good { border-color: var(--ok); background: rgba(6, 214, 160, .12); }
+.answer-card.bad { border-color: var(--red); background: rgba(239, 71, 111, .12); }
+.joker.burst { animation: popIn .4s; box-shadow: 0 0 0 4px rgba(255, 183, 3, .45); }

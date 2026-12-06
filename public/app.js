@@ -178,6 +178,8 @@
     $('#dProgress').textContent = `Günlük soru ${q.number}/${q.total}`;
     $('#dText').textContent = q.text;
     $('#dFeedback').textContent = '';
+    $('#dAnswerCard').className = 'answer-card hidden';
+    if (q.number === 1) { combo.n = 0; $('#dCombo').classList.add('hidden'); }
     $('#dOptions').innerHTML = q.options.map((o, i) => `<button class="option" data-choice="${i}">${String.fromCharCode(65 + i)}) ${esc(o)}</button>`).join('');
     sfx.play('question');
     startTimer(q.durationMs, q.remainingMs, '#dTimerBar');
@@ -199,7 +201,9 @@
         else if (i === choice) b.classList.add('wrong');
       });
       if (r.correct) sfx.play('correct'); else sfx.play('wrong');
-      $('#dFeedback').textContent = r.timedOut ? 'Süre doldu!' : r.correct ? `Doğru! +${r.points} puan` : 'Yanlış cevap.';
+      $('#dFeedback').textContent = '';
+      const correctBtn = document.querySelector(`#dOptions [data-choice="${r.correctAnswer}"]`);
+      answerFx({ correct: r.correct, points: r.points, timedOut: r.timedOut, picked: document.querySelector(`#dOptions [data-choice="${choice}"]`) || correctBtn, answerText: correctBtn && correctBtn.textContent.replace(/^[A-D]\)\s*/, ''), cardSel: '#dAnswerCard', boxSel: '.daily-q', comboSel: '#dCombo' });
       await new Promise((res) => setTimeout(res, 1600));
       if (r.done) return showDailyResult(r.result);
       showDailyQuestion(r.next);
@@ -726,14 +730,76 @@
     return (state.room ? state.room.teams : []).map((t) => ({ ...t, score: 0, members: t.members.map((m) => ({ username: m.username, points: 0 })) }));
   }
 
+  // ---------- Soru ekranı efektleri ----------
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function burst(el) {
+    if (!el || reduceMotion()) return;
+    const r = el.getBoundingClientRect();
+    const colors = ['#ffb703', '#06d6a0', '#3a86ff', '#ef476f', '#ffd166'];
+    for (let i = 0; i < 18; i++) {
+      const p = document.createElement('i');
+      p.className = 'confetti-bit';
+      const a = (Math.PI * 2 * i) / 18 + Math.random() * 0.4;
+      const d = 60 + Math.random() * 70;
+      p.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;background:${colors[i % colors.length]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 30}px;--rot:${Math.random() * 540}deg`;
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 900);
+    }
+  }
+  function shake(sel) {
+    const el = $(sel);
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+  }
+  function floatPoints(el, text) {
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const f = document.createElement('b');
+    f.className = 'float-points';
+    f.textContent = text;
+    f.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top}px`;
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 1100);
+  }
+  const combo = { n: 0 };
+  function setCombo(sel, correct) {
+    combo.n = correct ? combo.n + 1 : 0;
+    const el = $(sel);
+    el.classList.toggle('hidden', combo.n < 2);
+    if (combo.n >= 2) {
+      el.textContent = `🔥 x${combo.n} combo`;
+      el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    }
+  }
+  /** Cevap sonrası: efekt + "doğru cevap" kartı. */
+  function answerFx({ correct, points, timedOut, picked, answerText, cardSel, boxSel, comboSel }) {
+    setCombo(comboSel, correct);
+    if (correct) { burst(picked); floatPoints(picked, `+${points}`); }
+    else shake(boxSel);
+    const card = $(cardSel);
+    card.className = `answer-card ${correct ? 'good' : 'bad'}`;
+    card.innerHTML = correct
+      ? `✅ <b>Doğru!</b> ${points ? `+${points} puan` : ''}${combo.n >= 2 ? ` · 🔥 ${combo.n} seri` : ''}`
+      : `${timedOut ? '⏰ <b>Süre doldu.</b>' : '❌ <b>Yanlış.</b>'} Doğru cevap: <b>${esc(answerText || '')}</b>`;
+  }
+
   function startTimer(durationMs, remainingMs, barSel = '#timerBar') {
     cancelAnimationFrame(state.timerRaf);
     const bar = $(barSel);
+    const ring = $(barSel === '#timerBar' ? '#ring' : '#dRing');
     const end = performance.now() + remainingMs;
     let lastSecond = Infinity;
     const tick = () => {
       const left = Math.max(0, end - performance.now());
-      bar.style.width = `${(left / durationMs) * 100}%`;
+      const frac = left / durationMs;
+      bar.style.width = `${frac * 100}%`;
+      bar.style.background = `hsl(${Math.round(frac * 120)}, 85%, 52%)`; // yeşil → sarı → kırmızı
+      if (ring) {
+        ring.querySelector('.ring-fg').style.strokeDashoffset = String((1 - frac) * 100.53);
+        ring.querySelector('b').textContent = Math.ceil(left / 1000);
+        ring.style.color = `hsl(${Math.round(frac * 120)}, 85%, 52%)`;
+      }
       const urgent = left < 5000 && left > 0;
       bar.classList.toggle('urgent', urgent);
       const sec = Math.ceil(left / 1000);
@@ -758,6 +824,7 @@
       const res = await emit('game:joker', { type });
       state.jokers[type] = false;
       sfx.play('joker');
+      btn.classList.add('burst'); setTimeout(() => btn.classList.remove('burst'), 600);
       if (type === 'fifty') hideOptions(res.hidden);
       if (type === 'skip') {
         state.answered = true;
@@ -788,6 +855,7 @@
     $('#qProgress').textContent = `Tur ${q.round}/${q.roundCount} · Soru ${q.question}/${q.perRound}`;
     $('#qText').textContent = q.text;
     $('#feedback').textContent = '';
+    $('#answerCard').className = 'answer-card hidden';
     const alreadyAnswered = state.answeredBy.has(state.username);
     $('#options').innerHTML = q.options.map((o, i) => `<button class="option" data-choice="${i}" ${alreadyAnswered ? 'disabled' : ''}>${String.fromCharCode(65 + i)}) ${esc(o)}</button>`).join('');
     if (alreadyAnswered) $('#feedback').textContent = 'Cevabın alındı, diğerleri bekleniyor…';
@@ -829,7 +897,12 @@
     state.answered = true;
     renderJokers();
     if (mine && mine.correct) { sfx.play('correct'); bump(); } else if (mine && !mine.skipped) sfx.play('wrong');
+    if (mine && !mine.skipped) {
+      const ab = document.querySelector(`#options [data-choice="${answer}"]`);
+      answerFx({ correct: mine.correct, points: mine.points, timedOut: mine.choice === null, picked: document.querySelector(`#options [data-choice="${state.myChoice}"]`) || ab, answerText: ab && ab.textContent.replace(/^[A-D]\)\s*/, ''), cardSel: '#answerCard', boxSel: '.question-card', comboSel: '#combo' });
+    }
     $('#feedback').textContent = mine && mine.skipped ? `Pas geçtin, +${mine.points} puan.` : !mine || mine.choice === null ? 'Süre doldu!' : mine.correct ? `Doğru! +${mine.points} puan` : 'Yanlış cevap.';
+    if (mine && !mine.skipped) $('#feedback').textContent = '';
     renderScores($('#scoreboard'), scores);
   }
 
