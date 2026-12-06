@@ -1,0 +1,16 @@
+/* Arena 5.3 quality presets: gameplay and readability are unchanged. */
+.graphics-control{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.graphics-control select{max-width:110px;min-height:36px}.graphics-status{font-size:.72rem;color:var(--muted)}
+html[data-graphics=low] .cinematic-motes,html[data-graphics=low] .arena-impact i{display:none!important}
+html[data-graphics=low] .boss-creature,html[data-graphics=low] .boss-hit .boss-creature,html[data-graphics=low] .royale-player.just-out{animation:none!important}
+html[data-graphics=low] .empire-world,html[data-graphics=low] .boss-world,html[data-graphics=low] .royale-world,html[data-graphics=low] .mastery-world,html[data-graphics=low] .showcase-world{box-shadow:none!important}
+html[data-graphics=low] .empire-svg *,html[data-graphics=low] .mastery-svg *,html[data-graphics=low] .boss-stage svg{filter:none!important}
+html[data-graphics=medium] .cinematic-motes i:nth-child(n+3){display:none}html[data-graphics=medium] .royale-ring:before{box-shadow:none}
+html[data-graphics=ultra] .cinematic-art{animation:arena-parallax 18s ease-in-out infinite alternate;transform-origin:70% 50%}
+html[data-graphics=ultra] .cinematic-hero:after{background:linear-gradient(90deg,#090e20f5,#090e2090 42%,transparent 86%),radial-gradient(ellipse at 75% 25%,#ffc48020,transparent 45%)}
+html[data-graphics=ultra] .boss-stage{background:radial-gradient(ellipse at 50% 65%,#f2784830,transparent 65%),#141827}
+html[data-graphics=ultra] .royale-ring:before{animation:arena-ring 4s ease-in-out infinite}
+html[data-graphics=ultra] .showcase-avatar,html[data-graphics=ultra] .royale-player.is-winner{box-shadow:0 0 28px #e7b86c88,0 0 5px #fff1bd}
+@keyframes arena-parallax{from{transform:scale(1)}to{transform:scale(1.045) translateX(-.6%)}}
+@keyframes arena-ring{50%{box-shadow:0 0 32px #b886ff99,inset 0 0 32px #b886ff55}}
+@media(prefers-reduced-motion:reduce){html[data-graphics=ultra] .cinematic-art,html[data-graphics=ultra] .royale-ring:before{animation:none!important}.arena-impact i{display:none!important}}
+@media(max-width:600px){.graphics-status{display:none}.graphics-control{gap:3px}.graphics-control select{font-size:.75rem;max-width:85px}}
