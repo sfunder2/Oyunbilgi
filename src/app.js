@@ -124,6 +124,8 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.get('/api/arena',arenaRoute(u=>{const p=platform.profile(u);return {profile:p,coaching:platform.recommend(p),requests:(store.data.friendRequests||[]).filter(r=>r.to===u.username)};}));
   app.post('/api/arena/friends',arenaRoute((u,req)=>{const other=auth.getUser(String(req.body.username||''));if(!other)throw Error('Oyuncu bulunamadı.');if(platform.profile(u).friends.includes(other.username))throw Error('Zaten arkadaşsınız.');platform.friendRequest(store,u.username,other.username);return {ok:true};}));
   app.post('/api/arena/accept',arenaRoute((u,req)=>{platform.acceptFriend(store,u,req.body.id,auth.getUser);return {ok:true};}));
+  app.get('/api/personalization',arenaRoute(u=>require('./personalization').snapshot(store,u,now())));
+  app.post('/api/personalization',arenaRoute((u,req)=>require('./personalization').save(store,u,req.body,now())));
   app.get('/api/season',arenaRoute(u=>require('./season').snapshot(store,u.username,now())));
   app.get('/api/radar/topics',(req,res)=>{const t=require('./radar-topics'),bank=require('./questions').BANK;res.json(Object.entries(t.TOPICS).map(([id,title])=>({id,title,questions:t.matching(bank,id).length})).filter(x=>x.questions>=3));});
   app.get('/api/tournaments',arenaRoute(()=>tournaments.list(store).slice(-100)));
@@ -224,6 +226,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
     function enterRoom(room, team) {
       if(room.tournament && !room.tournament.players.includes(username))throw Error('Bu turnuva odası özel.');
       room.join(username, team);
+      room.players.get(username).card=require('./personalization').playerCard(auth.getUser(username));
       userRoom.set(username, room.code);
       socket.leave('lobby');
       socket.join(room.code);
