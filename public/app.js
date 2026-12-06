@@ -1052,8 +1052,10 @@
   function onQuestion(q) {
     window.ArenaMedia?.stop();
     state.questionId=q.questionId;
+    const variant=q.variant||'classic';
+    $('#view-game').dataset.variant=variant;
     show('game');
-    window.ArenaAtmosphere.scene('game',q.variant||'classic');
+    window.ArenaAtmosphere.scene('game',variant);
     $('#royaleWorld').classList.toggle('hidden',!q.royaleScores);
     if(q.royaleScores){lastScores=q.royaleScores;window.ArenaShowcase.royale($('#royaleWorld'),q.royaleScores,state.username);}
     $('#bossWorld').classList.toggle('hidden',!q.boss);

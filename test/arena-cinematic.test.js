@@ -12,7 +12,7 @@ test('Arena 6 scenes and responsive mode art ship as local WebP files', () => {
   for (const mode of ['classic', 'sprint', 'marathon', 'conquest', 'royale', 'boss', 'media']) {
     assert.match(html, new RegExp('src="/arena-6/mode-' + mode + '\\.webp"'));
   }
-  for (let id = 0; id < 6; id++) assets.add('portrait-' + id + '.webp');
+  for (let id = 0; id < 30; id++) assets.add('portrait-' + id + '.webp');
   for (const asset of assets) {
     const file = fs.readFileSync(path.join(__dirname, '../public/arena-6', asset));
     assert.equal(file.toString('ascii', 8, 12), 'WEBP', asset);

@@ -260,3 +260,109 @@ html[data-graphics=low] .boss-world[data-phase="3"] .boss-creature { filter: non
   .arena-settings-panel { right: 12px; top: calc(100% + 4px); }
   .arena-settings summary, #logoutBtn { min-height: 44px; }
 }
+
+/* Round artwork fades behind the timer and question, above solid answer targets. */
+#view-game {
+  --round-scene: none;
+  --round-accent: #e9ba73;
+}
+
+#view-game[data-variant="classic"] {
+  --round-scene: url('/arena-6/mode-classic.webp');
+}
+
+#view-game[data-variant="sprint"] {
+  --round-scene: url('/arena-6/mode-sprint.webp');
+  --round-accent: #7bdced;
+}
+
+#view-game[data-variant="marathon"] {
+  --round-scene: url('/arena-6/mode-marathon.webp');
+  --round-accent: #ffb18a;
+}
+
+#view-game[data-variant="media"] {
+  --round-scene: url('/arena-6/mode-media.webp');
+  --round-accent: #bda9ff;
+}
+
+#view-game[data-variant="boss"] { --round-accent: #ff9777; }
+#view-game[data-variant="conquest"] { --round-accent: #90dfcd; }
+#view-game[data-variant="royale"] { --round-accent: #c6a7ff; }
+
+#view-game .question-card {
+  --text: #fff3db;
+  --muted: #d5dce5;
+  --line: #41526a;
+  --input: #111b28;
+  --btn2: #233347;
+  --btn2-hover: #31475e;
+  color: var(--text);
+  border: 1px solid #586377;
+  border-top: 2px solid var(--round-accent);
+  background: linear-gradient(180deg, #0e1928b8, #0e1928f5 min(180px, 75%), #111b28 290px),
+    var(--round-scene) center top / 100% auto no-repeat, #111b28;
+}
+
+#view-game .question-card :is(button, input):focus-visible {
+  outline-color: var(--round-accent);
+}
+
+#view-game #qText { text-shadow: 0 2px 4px #000; }
+#view-game .game { grid-template-columns: minmax(0, 1fr) minmax(200px, 25%); }
+#view-game .game > .card { min-width: 0; }
+
+#view-game .game > .card:last-child {
+  border-top: 2px solid var(--round-accent);
+}
+
+#view-intro {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: clamp(18px, 4vw, 48px);
+  border: 1px solid #b58959;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1016226b, #101622f5),
+    url('/arena-6/hall.webp') center / cover, #101622;
+  color: #f9ead5;
+}
+
+.avatar-reset { grid-column: 1/-1; justify-self: start; min-height: 44px; }
+.portrait-choice .portrait-preview img { border-radius: 4px; }
+
+@media (max-width: 900px) {
+  #view-game .game { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 450px) {
+  #view-game .question-card .option { padding-inline: 10px; }
+  #view-game .question-card .jokers { flex-wrap: wrap; }
+}
+
+.royale-world .royale-ring {
+  display: grid;
+  min-height: 275px;
+  align-items: center;
+}
+
+.royale-world .royale-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.royale-world .royale-player {
+  flex: 0 1 145px;
+  background: linear-gradient(155deg, #1e2d48ed, #0d1628f5);
+}
+
+.royale-world .royale-avatar {
+  width: 66px;
+  height: 66px;
+}
+
+@media (max-width: 600px) {
+  .royale-world .royale-ring { min-height: 205px; padding: 12px; }
+  .royale-world .royale-player { flex-basis: 102px; }
+  .royale-world .royale-avatar { width: 48px; height: 48px; }
+}
