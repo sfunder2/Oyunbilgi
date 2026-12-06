@@ -659,8 +659,7 @@
   async function refreshLobby() {
     refreshArena();
     refreshSeason();
-    refreshRadarTopics();
-    refreshPersonal();
+    refreshRadarTopics().then(refreshPersonal);
     try {
       const [me, board, history] = await Promise.all([api('/api/me'), api(boardPeriod === 'teams' ? '/api/teams/leaderboard' : `/api/leaderboard?period=${boardPeriod}`), api('/api/history')]);
       home.me = me; renderHome();
@@ -694,8 +693,9 @@
   $('#radarTopic').addEventListener('change',()=>{$('#radarPlay').disabled=!$('#radarTopic').value;});
   $('#radarPlay').addEventListener('click',async()=>{try{await emit('room:create',{mode:'solo',variant:'classic',topic:$('#radarTopic').value});}catch(e){$('#radarStatus').textContent=e.message;}});
   const makeEl=(tag,txt,cls)=>{const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;if(cls)el.className=cls;return el;};
-  let personalChoices=null,personalBusy=false,personalVersion=0;
+  let personalChoices=null,personalBusy=false,personalVersion=0,personalUser=null;
   async function refreshPersonal(){
+    if(personalUser!==state.username){personalUser=state.username;personalChoices=null;$('#favoriteChoices').replaceChildren();}
     if(personalBusy)return;const v=++personalVersion;
     try{const p=await api('/api/personalization');if(v!==personalVersion)return;renderPersonal(p);}catch(e){$('#personalStatus').textContent='Kişisel alan yüklenemedi.';}
   }
@@ -747,7 +747,7 @@
   $('#quickForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('#lobbyError').textContent = '';
-    try { await emit('room:quick', { mode: $('#quickMode').value }); } catch (err) { $('#lobbyError').textContent = err.message; }
+    try { await emit('room:quick', { mode: $('#quickMode').value, variant:$('#variant').value }); } catch (err) { $('#lobbyError').textContent = err.message; }
   });
 
   $('#joinForm').addEventListener('submit', (e) => {
@@ -1011,7 +1011,7 @@
     });
   }
 
-  $('#qAudioPlay').addEventListener('click',()=>{if(!state.audioCue)return;window.ArenaMedia?.play(state.audioCue);});
+  $('#qAudioPlay').addEventListener('click',()=>{if(!state.audioCue)return;window.ArenaMedia?.play(state.audioCue)?.catch(()=>{$('#feedback').textContent='Ses oynatılamadı.';});});
   function onQuestion(q) {
     window.ArenaMedia?.stop();
     state.questionId=q.questionId;
