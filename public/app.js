@@ -737,6 +737,7 @@
     if(!personalChoices||!$('#favoriteChoices').children.length){personalChoices=new Set(p.favorites);$('#favoriteChoices').replaceChildren(...topics.map(o=>{const l=makeEl('label',undefined,'favorite-choice');const x=document.createElement('input');x.type='checkbox';x.value=o.value;x.checked=personalChoices.has(o.value);x.onchange=()=>{if(x.checked&&personalChoices.size>=5){x.checked=false;return;}if(x.checked)personalChoices.add(o.value);else personalChoices.delete(o.value);};l.append(x,document.createTextNode(o.textContent.split(' · ')[0]));return l;}));}
     window.ArenaWorld.mastery($('#skillTree'),p.skills);
     $('#recentGames').replaceChildren(...p.recent.map(r=>makeEl('span',r.outcome+' · '+r.points+' puan · '+r.variant,'recent-chip')));
+    window.ArenaBattle.pass($('#battlePass'),p.pass);
     $('#seasonMissions').replaceChildren(...p.missions.map(m=>{const a=makeEl('div',undefined,'mission');a.append(makeEl('span',m.name+' · '+Math.min(m.value,m.target)+'/'+m.target));const bar=document.createElement('progress');bar.max=m.target;bar.value=m.value;a.append(bar);return a;}));
     $('#seasonRewards').replaceChildren(...p.rewards.map(r=>{const b=makeEl('button',(r.id===p.equipped?'✓ ':'')+r.name+(r.unlocked?'':' · '+r.points+' puan'),'ghost');b.disabled=!r.unlocked;b.onclick=()=>savePersonal({equipped:r.id});return b;}));
     $('#homeMe').dataset.cosmetic=p.equipped;
@@ -1047,6 +1048,8 @@
     window.ArenaMedia?.stop();
     state.questionId=q.questionId;
     show('game');
+    $('#bossWorld').classList.toggle('hidden',!q.boss);
+    if(q.boss)window.ArenaBattle.boss($('#bossWorld'),q.boss,false);
     $('#empireMap').classList.toggle('hidden',!q.conquest);
     $('#view-game').classList.toggle('empire-mode',!!q.conquest);
     if(q.conquest)renderConquest(q.conquest);
@@ -1103,7 +1106,8 @@
     renderScores($('#scoreboard'), scoresFromRoom(), { showAnswered: true });
   }
 
-  function onReveal({ answer, results, scores, bossHP, eliminated, conquest }) {
+  function onReveal({ answer, results, scores, bossHP, eliminated, conquest, boss }) {
+    if(boss)window.ArenaBattle.boss($('#bossWorld'),boss,true);
     if(conquest)renderConquest(conquest);
     window.ArenaMedia?.stop();
     state.audioCue=null;
