@@ -30,12 +30,30 @@ test('turlar 3 soruluk, kategoriler farklı ve soru tekrarı yok', () => {
   assert.strictEqual(new Set(texts).size, 15);
 });
 
-test('soru bankası geçerli', () => {
-  for (const [cat, qs] of Object.entries(BANK)) {
-    for (const [text, options, answer] of qs) {
-      assert.strictEqual(options.length, 4, `${cat}: ${text}`);
-      assert.ok(answer >= 0 && answer < 4, `${cat}: ${text}`);
-      assert.strictEqual(new Set(options).size, 4, `${cat}: ${text}`);
+test('şıklar karışır ama doğru cevap işaretli kalır', () => {
+  const correctOf = new Map(Object.values(BANK).flat().map(([text, correct]) => [text, correct]));
+  const positions = new Set();
+  for (let i = 0; i < 40; i++) {
+    for (const r of buildRounds(5, 3)) {
+      for (const q of r.questions) {
+        assert.strictEqual(q.options[q.answer], correctOf.get(q.text));
+        positions.add(q.answer);
+      }
     }
   }
+  assert.strictEqual(positions.size, 4, 'doğru cevap her şık sırasında çıkabilmeli');
+});
+
+test('soru bankası geçerli: her kategoride en az 3 soru, 4 farklı şık, tekrar yok', () => {
+  const all = new Set();
+  for (const [cat, qs] of Object.entries(BANK)) {
+    assert.ok(qs.length >= 3, cat);
+    for (const [text, ...options] of qs) {
+      assert.strictEqual(options.length, 4, `${cat}: ${text}`);
+      assert.strictEqual(new Set(options).size, 4, `${cat}: ${text}`);
+      assert.ok(!all.has(text), `tekrar eden soru: ${text}`);
+      all.add(text);
+    }
+  }
+  assert.ok(all.size >= 120);
 });
