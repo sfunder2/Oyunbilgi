@@ -64,6 +64,12 @@ const BANK = {
   ],
 };
 
+BANK['Genel Kültür'].push(['Bir saatte kaç saniye vardır?',['60','600','3600','86400'],2],['Bir yüzyıl kaç yıldır?',['10','50','100','1000'],2]);
+BANK['Tarih'].push(['Berlin Duvarı hangi yıl yıkıldı?',['1979','1989','1999','2009'],1],['Türkiye Cumhuriyeti ilk cumhurbaşkanı kimdir?',['İsmet İnönü','Mustafa Kemal Atatürk','Celal Bayar','Cemal Gürsel'],1]);
+BANK['Coğrafya'].push(['Japonya hangi kıtadadır?',['Asya','Avrupa','Afrika','Okyanusya'],0],['Ekvator Dünya’yı hangi iki yarımküreye ayırır?',['Doğu ve Batı','Kuzey ve Güney','Asya ve Avrupa','Kara ve Deniz'],1]);
+BANK['Bilim'].push(['Suyun kimyasal formülü nedir?',['CO2','H2O','O2','NaCl'],1],['Elektrik akımının SI birimi nedir?',['Volt','Watt','Amper','Ohm'],2]);
+BANK['Spor'].push(['Satranç tahtasında kaç kare vardır?',['32','48','64','81'],2],['Teniste sıfır puana ne denir?',['Ace','Love','Set','Deuce'],1]);
+BANK['Sanat ve Edebiyat'].push(['Don Kişot kimin eseridir?',['Cervantes','Dante','Hugo','Kafka'],0],['Küçük Prens kimin eseridir?',['Jules Verne','Antoine de Saint-Exupéry','Victor Hugo','Albert Camus'],1]);
 const CATEGORIES = Object.keys(BANK);
 
 function shuffle(arr, rand = Math.random) {
