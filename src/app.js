@@ -8,13 +8,16 @@ const { Store } = require('./store');
 const { createAuth, AuthError } = require('./auth');
 const { Room, parseMode, REACTIONS } = require('./game');
 const { eloDelta, leagueOf, normalizeUser } = require('./ranking');
+const { createDaily } = require('./daily');
+const { createTeams } = require('./teams');
+const { mountRoutes } = require('./routes');
 
 /**
  * Uygulamayı kurar. Testler için dataFile: null (yalnızca bellekte) ve kısa süreler verilebilir.
  */
-function createApp({ dataFile = null, gameConfig = {} } = {}) {
+function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   const store = new Store(dataFile);
-  const auth = createAuth(store);
+  const auth = createAuth(store, now);
   const app = express();
   const server = http.createServer(app);
   const io = new Server(server);
@@ -23,6 +26,13 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
   const userRoom = new Map(); // username -> code
 
   app.use(express.json());
+  const daily = createDaily({ store, auth, now });
+  const teams = createTeams({ store, daily, now });
+  mountRoutes(app, { auth, daily, teams, store });
+  // Biten düelloları dakikada bir sonuçlandır (gün sonu geçişi).
+  const finalizer = setInterval(() => teams.finalize(), 60000);
+  finalizer.unref();
+  server.on('close', () => clearInterval(finalizer));
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
   const handle = (fn) => (req, res) => {
@@ -51,7 +61,7 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
     const period = ['weekly', 'elo'].includes(req.query.period) ? req.query.period : 'all';
     const rows = Object.values(store.data.users)
       .map((u) => {
-        const s = normalizeUser(u).stats;
+        const s = normalizeUser(u, new Date(now())).stats;
         const league = leagueOf(s.elo);
         return {
           username: u.username,
@@ -65,7 +75,7 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
           accuracy: s.answered ? Math.round((s.correct / s.answered) * 100) : 0,
         };
       })
-      .filter((r) => r.matches > 0 && (period !== 'weekly' || r.weeklyPoints > 0))
+      .filter((r) => (r.matches > 0 || r.points > 0) && (period !== 'weekly' || r.weeklyPoints > 0))
       .sort((a, b) =>
         period === 'weekly' ? b.weeklyPoints - a.weeklyPoints || b.points - a.points
         : period === 'elo' ? b.elo - a.elo || b.points - a.points
@@ -330,7 +340,7 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
     });
   });
 
-  return { app, server, io, store, auth, rooms };
+  return { app, server, io, store, auth, rooms, daily, teams };
 }
 
 module.exports = { createApp };

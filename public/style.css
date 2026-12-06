@@ -162,3 +162,18 @@ code { background: #0f1430; padding: 2px 8px; border-radius: 6px; color: var(--a
 }
 .floater small:empty { display: none; }
 #chatInput { text-transform: none; }
+
+/* Günlük 3 soru ve takımlar */
+.grid > .daily-card { grid-column: 1 / -1; }
+.daily-card .big { margin-top: 4px; }
+.no-margin { margin: 0 !important; }
+.list.ranked { list-style: decimal inside; }
+.list.ranked li { display: flex; }
+.list.ranked li span:first-child { flex: 1; }
+.list .ok { color: var(--ok); }
+.list .wait { color: var(--muted); }
+.squares { font-size: 2.2rem; letter-spacing: .3rem; margin: 8px 0; }
+.big-number { font-size: 2.4rem; font-weight: 800; color: var(--accent); margin: 4px 0; }
+.duel-actions { display: flex; gap: 6px; }
+#dTimerBar { height: 100%; background: var(--accent); width: 100%; transition: background .3s; }
+#dTimerBar.urgent { background: var(--red); }

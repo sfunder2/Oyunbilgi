@@ -40,6 +40,172 @@
 
   const modeText = (mode) => (mode === 'solo' ? 'Tek Başına' : `${mode}vs${mode}`);
 
+  // ---------- Günün 3 sorusu ----------
+  const fmtLeft = (ms) => {
+    const m = Math.max(0, Math.floor(ms / 60000));
+    return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk`;
+  };
+  const squaresOf = (answers) => answers.map((a) => (a.choice === null ? '⬛' : a.correct ? '🟩' : '🟥')).join('');
+
+  async function refreshDaily() {
+    try {
+      const [st, board] = await Promise.all([api('/api/daily'), api('/api/daily/leaderboard')]);
+      state.today = st.day;
+      state.daily = st;
+      const btn = $('#dailyBtn');
+      $('#dailyStreak').textContent = `🔥 ${st.streak} günlük seri`;
+      $('#dailyStreak').classList.toggle('hidden', st.streak < 1);
+      if (st.state === 'done') {
+        $('#dailyText').textContent = `Bugünkü hakkını kullandın: ${squaresOf(st.result.answers)} ${st.result.points} puan. Yeni sorulara ${fmtLeft(st.resetsInMs)} var.`;
+        btn.textContent = 'Sonucumu gör';
+        btn.classList.add('ghost');
+      } else {
+        $('#dailyText').textContent = st.state === 'inProgress'
+          ? 'Yarım kalan sorun var, süre işliyor!'
+          : `Her gün herkese aynı 3 soru, günde yalnızca 1 hak. Bugün ${st.players} kişi oynadı.`;
+        btn.textContent = st.state === 'inProgress' ? 'Devam et' : 'Başla';
+        btn.classList.remove('ghost');
+      }
+      $('#dailyBoard').innerHTML = board.length
+        ? board.slice(0, 10).map((r) => `<li class="${r.username === state.username ? 'me' : ''}"><span>${esc(r.username)}</span><b>${r.points}</b></li>`).join('')
+        : '<li class="muted">Henüz kimse oynamadı, ilk sen ol!</li>';
+    } catch (_) { /* oturum hatası refreshLobby'de ele alınıyor */ }
+  }
+
+  $('#dailyBtn').addEventListener('click', async () => {
+    sfx.play('click');
+    try {
+      const st = state.daily && state.daily.state === 'done' ? state.daily : await api('/api/daily/start', {});
+      if (st.state === 'done') return showDailyResult(st.result);
+      showDailyQuestion(st.question);
+    } catch (err) {
+      $('#dailyText').textContent = err.message;
+    }
+  });
+
+  let dailyTimeout = null;
+  function showDailyQuestion(q) {
+    clearTimeout(dailyTimeout);
+    show('daily');
+    state.answered = false;
+    $('#dCategory').textContent = q.category;
+    $('#dProgress').textContent = `Günlük soru ${q.number}/${q.total}`;
+    $('#dText').textContent = q.text;
+    $('#dFeedback').textContent = '';
+    $('#dOptions').innerHTML = q.options.map((o, i) => `<button class="option" data-choice="${i}">${String.fromCharCode(65 + i)}) ${esc(o)}</button>`).join('');
+    sfx.play('question');
+    startTimer(q.durationMs, q.remainingMs, '#dTimerBar');
+    // Süre dolarsa istemci "cevapsız" bildirir (sunucu zaten kendi saatine göre karar verir).
+    dailyTimeout = setTimeout(() => submitDaily(null, q.number), q.remainingMs + 300);
+  }
+
+  async function submitDaily(choice, number) {
+    if (state.answered) return;
+    state.answered = true;
+    clearTimeout(dailyTimeout);
+    cancelAnimationFrame(state.timerRaf);
+    document.querySelectorAll('#dOptions .option').forEach((b) => (b.disabled = true));
+    try {
+      const r = await api('/api/daily/answer', { choice, number });
+      document.querySelectorAll('#dOptions .option').forEach((b) => {
+        const i = Number(b.dataset.choice);
+        if (i === r.correctAnswer) b.classList.add('correct');
+        else if (i === choice) b.classList.add('wrong');
+      });
+      if (r.correct) sfx.play('correct'); else sfx.play('wrong');
+      $('#dFeedback').textContent = r.timedOut ? 'Süre doldu!' : r.correct ? `Doğru! +${r.points} puan` : 'Yanlış cevap.';
+      await new Promise((res) => setTimeout(res, 1600));
+      if (r.done) return showDailyResult(r.result);
+      showDailyQuestion(r.next);
+    } catch (err) {
+      $('#dFeedback').textContent = err.message;
+    }
+  }
+
+  $('#dOptions').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-choice]');
+    if (!btn || btn.disabled) return;
+    sfx.play('click');
+    submitDaily(Number(btn.dataset.choice), Number($('#dProgress').textContent.match(/(\d)\//)[1]));
+  });
+
+  function showDailyResult(r) {
+    show('dailyresult');
+    $('#drSquares').textContent = squaresOf(r.answers);
+    $('#drPoints').textContent = `${r.points} puan`;
+    $('#drMeta').textContent = `${r.correct}/3 doğru · Yeni sorular gece yarısı (Türkiye saati) geliyor.`;
+    state.shareText = `Oyunbilgi Günün 3 Sorusu ${state.today || ''}\n${squaresOf(r.answers)} ${r.points} puan`;
+    sfx.play(r.correct >= 2 ? 'win' : 'round');
+    if (r.correct === 3) confetti();
+  }
+
+  $('#drShare').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(state.shareText); $('#drShare').textContent = 'Kopyalandı ✓'; } catch (_) { $('#drShare').textContent = state.shareText; }
+    setTimeout(() => ($('#drShare').textContent = 'Sonucu kopyala'), 2500);
+  });
+  $('#drBack').addEventListener('click', () => { show('lobby'); refreshLobby(); });
+
+  // ---------- Takımlar ve düellolar ----------
+  const teamErr = (err) => ($('#teamError').textContent = err.message);
+  const dayLabel = (day) => (!day ? '' : day === state.today ? 'Bugün' : 'Yarın');
+
+  async function refreshTeam() {
+    try {
+      renderTeam(await api('/api/teams/mine'));
+    } catch (_) { /* sessiz */ }
+  }
+
+  function renderTeam({ team, duels }) {
+    $('#teamNone').classList.toggle('hidden', !!team);
+    $('#teamInfo').classList.toggle('hidden', !team);
+    if (!team) return;
+    state.team = team;
+    $('#teamName').textContent = team.name;
+    $('#teamLeague').textContent = `${team.leagueIcon} ${team.league} · ${team.elo}`;
+    $('#teamMeta').textContent = `${team.size}/${team.maxSize} kişi · ${team.wins} galibiyet, ${team.losses} mağlubiyet, ${team.draws} beraberlik`;
+    $('#teamCode').value = team.id;
+    $('#teamMembers').innerHTML = team.members.map((m) => `<li><span>${esc(m.username)}${m.username === team.owner ? ' 👑' : ''}</span><span class="${m.played ? 'ok' : 'wait'}">${m.played ? `✓ ${m.points} puan` : m.started ? 'oynuyor…' : 'henüz oynamadı'}</span></li>`).join('');
+    $('#duelForm').classList.toggle('hidden', !team.isOwner);
+    $('#duelList').innerHTML = duels.length ? duels.map((d) => duelRow(team, d)).join('') : '<li class="muted">Henüz düello yok. Kaptan başka bir takıma düello isteyebilir (takımlar aynı büyüklükte olmalı).</li>';
+  }
+
+  function duelRow(team, d) {
+    const label = `${d.size}vs${d.size}`;
+    const mineIsA = d.a.teamId === team.id;
+    if (d.status === 'pending') {
+      return mineIsA
+        ? `<li><span>${label} · ${esc(d.b.name)}'ın yanıtı bekleniyor</span>${team.isOwner ? `<button class="small ghost" data-duel="cancel" data-id="${d.id}">İptal</button>` : ''}</li>`
+        : `<li><span>${label} · <b>${esc(d.a.name)}</b> düello istiyor</span>${team.isOwner ? `<span class="duel-actions"><button class="small" data-duel="accept" data-id="${d.id}">Kabul</button><button class="small ghost" data-duel="decline" data-id="${d.id}">Reddet</button></span>` : ''}</li>`;
+    }
+    if (d.status === 'scheduled' || d.status === 'finished') {
+      const played = (s) => s.members.filter((m) => m.played).length;
+      const done = d.status === 'finished';
+      const outcome = !done ? `${dayLabel(d.day)} · ${played(d.a) + played(d.b)}/${d.size * 2} oynadı` : d.result.winner === 'draw' ? 'Berabere' : d.result.winner === team.id ? 'Kazandınız 🏆' : 'Kaybettiniz';
+      return `<li><span>${esc(d.a.name)} <b>${d.a.score}</b> – <b>${d.b.score}</b> ${esc(d.b.name)}</span><span class="muted">${outcome}</span></li>`;
+    }
+    return `<li class="muted"><span>${esc(d.a.name)} – ${esc(d.b.name)}</span><span>${d.status === 'declined' ? 'reddedildi' : 'iptal edildi'}</span></li>`;
+  }
+
+  async function teamAction(path, body) {
+    $('#teamError').textContent = '';
+    try { renderTeam(await api(path, body || {})); refreshDaily(); } catch (err) { teamErr(err); }
+  }
+  $('#teamCreateForm').addEventListener('submit', (e) => { e.preventDefault(); teamAction('/api/teams', { name: new FormData(e.target).get('name') }); e.target.reset(); });
+  $('#teamJoinForm').addEventListener('submit', (e) => { e.preventDefault(); teamAction('/api/teams/join', { code: new FormData(e.target).get('code') }); e.target.reset(); });
+  $('#duelForm').addEventListener('submit', (e) => { e.preventDefault(); teamAction('/api/duels', { opponentCode: new FormData(e.target).get('opponentCode') }); e.target.reset(); });
+  $('#duelList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-duel]');
+    if (b) teamAction(`/api/duels/${b.dataset.id}/${b.dataset.duel}`);
+  });
+  $('#teamLeaveBtn').addEventListener('click', async () => {
+    $('#teamError').textContent = '';
+    try { await api('/api/teams/leave', {}); renderTeam({ team: null }); } catch (err) { teamErr(err); }
+  });
+  $('#copyTeamCode').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#teamCode').value); $('#copyTeamCode').textContent = 'Kopyalandı ✓'; } catch (_) { $('#teamCode').select(); }
+    setTimeout(() => ($('#copyTeamCode').textContent = 'Kodu kopyala'), 2000);
+  });
+
   // ---------- Ses ----------
   const renderMute = () => ($('#muteBtn').textContent = sfx.muted ? '🔇' : '🔊');
   $('#muteBtn').addEventListener('click', () => { sfx.toggle(); renderMute(); sfx.play('click'); });
@@ -89,7 +255,15 @@
     })
   );
 
+  function renderTeamBoard(board) {
+    $('#boardHead').innerHTML = '<tr><th>#</th><th>Takım</th><th>Lig</th><th>ELO</th><th>G-M-B</th></tr>';
+    $('#leaderboard').innerHTML = board.length
+      ? board.map((t, i) => `<tr><td>${i + 1}</td><td>${esc(t.name)} <span class="muted">(${t.size})</span></td><td>${t.leagueIcon} ${esc(t.league)}</td><td>${t.elo}</td><td>${t.wins}-${t.losses}-${t.draws}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="muted">Henüz düello oynanmadı.</td></tr>';
+  }
+
   function renderBoard(board) {
+    if (boardPeriod === 'teams') return renderTeamBoard(board);
     const cols = {
       elo: ['Lig', 'ELO', 'Maç'],
       weekly: ['Haftalık puan', 'Maç', 'Galibiyet'],
@@ -108,7 +282,7 @@
 
   async function refreshLobby() {
     try {
-      const [me, board, history] = await Promise.all([api('/api/me'), api(`/api/leaderboard?period=${boardPeriod}`), api('/api/history')]);
+      const [me, board, history] = await Promise.all([api('/api/me'), api(boardPeriod === 'teams' ? '/api/teams/leaderboard' : `/api/leaderboard?period=${boardPeriod}`), api('/api/history')]);
       const s = me.stats;
       $('#myStats').innerHTML = `
         <div><b>${me.leagueIcon}</b>${esc(me.league)} · ${s.elo}</div>
@@ -117,6 +291,8 @@
         <div><b>${s.wins}</b>Galibiyet</div>
         <div><b>${s.answered ? Math.round((s.correct / s.answered) * 100) : 0}%</b>İsabet</div>`;
       renderBoard(board);
+      refreshDaily();
+      refreshTeam();
       $('#history').innerHTML = history.length
         ? history.map((m) => {
             const mine = m.teams.find((t) => t.members.some((x) => x.username === state.username));
@@ -288,15 +464,16 @@
     return (state.room ? state.room.teams : []).map((t) => ({ ...t, score: 0, members: t.members.map((m) => ({ username: m.username, points: 0 })) }));
   }
 
-  function startTimer(durationMs, remainingMs) {
+  function startTimer(durationMs, remainingMs, barSel = '#timerBar') {
     cancelAnimationFrame(state.timerRaf);
+    const bar = $(barSel);
     const end = performance.now() + remainingMs;
     let lastSecond = Infinity;
     const tick = () => {
       const left = Math.max(0, end - performance.now());
-      $('#timerBar').style.width = `${(left / durationMs) * 100}%`;
+      bar.style.width = `${(left / durationMs) * 100}%`;
       const urgent = left < 5000 && left > 0;
-      $('#timerBar').classList.toggle('urgent', urgent);
+      bar.classList.toggle('urgent', urgent);
       const sec = Math.ceil(left / 1000);
       if (urgent && sec < lastSecond && !state.answered) sfx.play('tick');
       lastSecond = sec;
@@ -499,6 +676,9 @@
       show('auth');
     }
   }
+
+  // Lobi açıkken günlük durum ve düello sonuçları kendiliğinden tazelensin.
+  setInterval(() => { if (state.token && !$('#view-lobby').classList.contains('hidden')) refreshLobby(); }, 30000);
 
   boot();
 })();
