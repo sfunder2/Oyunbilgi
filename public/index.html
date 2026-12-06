@@ -3,8 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Oyunbilgi · Oyun Bilgi Yarışması</title>
-  <link rel="stylesheet" href="style.css?v=ui-7"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <title>Oyunbilgi Arena · Video oyunları bilgi yarışması, günlük 3 soru ve takım düellosu</title>
+  <meta name="description" content="Oyunbilgi Arena: video oyunları hakkında ücretsiz bilgi yarışması. Her gün herkese aynı 3 soru, takım kur, 1v1'den 5v5'e canlı yarış, ligde yüksel ve arkadaşlarınla düello yap.">
+  <meta name="keywords" content="oyun bilgi yarışması, video oyunları quiz, oyun bilgi testi, günlük oyun sorusu, takım düellosu, oyunbilgi, gaming quiz türkçe">
+  <link rel="canonical" href="https://oyun.oyunradari.com/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Oyunbilgi Arena">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:title" content="Oyunbilgi Arena · Oyun bilgi yarışması">
+  <meta property="og:description" content="Her gün 3 yeni oyun sorusu, takım düellosu ve canlı yarışmalar. Bilginle yüksel!">
+  <meta property="og:url" content="https://oyun.oyunradari.com/">
+  <meta property="og:image" content="https://oyun.oyunradari.com/og.jpg">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Oyunbilgi Arena: altın kupa ve Bilginle yüksel yazısı">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Oyunbilgi Arena · Oyun bilgi yarışması">
+  <meta name="twitter:description" content="Her gün 3 yeni oyun sorusu, takım düellosu ve canlı yarışmalar.">
+  <meta name="twitter:image" content="https://oyun.oyunradari.com/og.jpg">
+  <link rel="icon" href="/arena.svg" type="image/svg+xml">
+  <!--GSC-->
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://oyun.oyunradari.com/#site","url":"https://oyun.oyunradari.com/","name":"Oyunbilgi Arena","inLanguage":"tr-TR","description":"Video oyunları hakkında günlük sorular, takım düellosu ve canlı bilgi yarışması."},{"@type":"WebApplication","@id":"https://oyun.oyunradari.com/#app","name":"Oyunbilgi Arena","url":"https://oyun.oyunradari.com/","applicationCategory":"GameApplication","genre":"Bilgi yarışması","operatingSystem":"Web","inLanguage":"tr-TR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Oyunbilgi Arena nedir?","acceptedAnswer":{"@type":"Answer","text":"Video oyunları hakkında ücretsiz, Türkçe bir bilgi yarışmasıdır. Tek başına, arkadaşlarınla ya da takım olarak oynayabilirsin."}},{"@type":"Question","name":"Günlük 3 soru nasıl çalışır?","acceptedAnswer":{"@type":"Answer","text":"Her gün herkese aynı 3 soru gelir ve günde yalnızca bir hakkın vardır. Sorular Türkiye saatiyle gece yarısı yenilenir."}},{"@type":"Question","name":"Takım düellosu nedir?","acceptedAnswer":{"@type":"Answer","text":"En fazla 5 kişilik takımlar aynı günün sorularını cevaplar, takım puanı üyelerin ortalamasıdır. Kazanan takım ELO puanı alır."}}]}]}</script>
+  <noscript><style>.seo-footer{display:block!important}</style></noscript>
+  <link rel="stylesheet" href="style.css?v=ui-8"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -340,8 +361,21 @@
   </aside>
   <div id="floaters" class="floaters" aria-hidden="true"></div>
 
+  <footer class="seo-footer" id="seoFooter">
+    <h2>Oyunbilgi Arena nedir?</h2>
+    <p>Oyunbilgi Arena, <strong>video oyunları hakkında Türkçe bilgi yarışması</strong>dır. Retro klasiklerden e-spora, oyun tarihinden Türk yapımlarına kadar yüzlerce soruyla bilgini sına. Kayıt ücretsiz, tarayıcıdan oynanır.</p>
+    <h3>Neler yapabilirsin?</h3>
+    <ul>
+      <li><strong>Günün 3 sorusu:</strong> Her gün herkese aynı 3 oyun sorusu, günde tek hak. Seri yap, günlük sıralamada yüksel.</li>
+      <li><strong>Takım düellosu:</strong> 1-5 kişilik takım kur, başka takımlarla günün sorularında yarış, takım ELO'sunu yükselt.</li>
+      <li><strong>Canlı yarışma:</strong> Tek başına, 1v1'den 5v5'e kadar canlı odalarda; Klasik, Sprint, Maraton ve Bilgi İmparatorluğu modları.</li>
+      <li><strong>Lig ve profil:</strong> Bronz'dan Şampiyon'a lig sistemi, başarılar, rozetler ve haftalık sıralama.</li>
+    </ul>
+    <p class="muted">Oyunbilgi Arena, <a href="https://oyunradari.com">Oyunradarı</a> topluluğu için hazırlanan bir oyun bilgi yarışmasıdır.</p>
+  </footer>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
-  <script src="app.js?v=ui-7"></script>
+  <script src="app.js?v=ui-8"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@ const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
+const fs = require('fs');
 const progress = require('./progress');
 const { Server } = require('socket.io');
 const platform=require('./platform');
@@ -39,6 +40,19 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   const finalizer = setInterval(() => teams.finalize(), 60000);
   finalizer.unref();
   server.on('close', () => clearInterval(finalizer));
+  // Ana sayfa: Google Search Console doğrulama etiketi ortam değişkeninden eklenir.
+  const publicDir = path.join(__dirname, '..', 'public');
+  const gscMeta = process.env.GOOGLE_SITE_VERIFICATION
+    ? `<meta name="google-site-verification" content="${String(process.env.GOOGLE_SITE_VERIFICATION).replace(/[^\w-]/g, '')}">`
+    : '';
+  const sendIndex = (req, res) => {
+    const html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8').replace('<!--GSC-->', gscMeta);
+    res.set('Cache-Control', 'no-cache').type('html').send(html);
+  };
+  app.get(['/', '/index.html'], sendIndex);
+  // Dosya ile doğrulama: GOOGLE_SITE_VERIFICATION_FILE=google1234abcd.html
+  const gscFile = String(process.env.GOOGLE_SITE_VERIFICATION_FILE || '').replace(/[^\w.-]/g, '');
+  if (/^google[\w]+\.html$/.test(gscFile)) app.get(`/${gscFile}`, (req, res) => res.type('html').send(`google-site-verification: ${gscFile}`));
   app.use(express.static(path.join(__dirname, '..', 'public'),{setHeaders(res,file){if(/\.(html|js|css)$/.test(file))res.set('Cache-Control','no-cache');}}));
 
   const handle = (fn) => (req, res) => {
