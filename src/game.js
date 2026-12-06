@@ -180,7 +180,7 @@ class Room {
 
   conquestState(){
     const map=require('./conquest-map'),cur=this.current;
-    return {...map.snapshot(this.conquestBoard,cur?.target??null,this.conquestLast),attackTeam:cur?.attackTeam??null,legalTargets:cur&&!cur.targetLocked&&!cur.answers.size&&Date.now()<cur.endsAt?cur.legalTargets:[],locked:!cur||cur.targetLocked||cur.answers.size>0,log:this.conquestLog.slice(-8),strength:{A:map.strength(this.conquestBoard,'A'),B:map.strength(this.conquestBoard,'B')}};
+    return {...map.snapshot(this.conquestBoard,cur?.target??null,this.conquestLast),attackTeam:cur?.attackTeam??null,neighbors:Object.fromEntries(this.conquestBoard.map(t=>[t.id,map.neighbors(t.id)])),legalTargets:cur&&!cur.targetLocked&&!cur.answers.size&&Date.now()<cur.endsAt?cur.legalTargets:[],locked:!cur||cur.targetLocked||cur.answers.size>0,log:this.conquestLog.slice(-8),strength:{A:map.strength(this.conquestBoard,'A'),B:map.strength(this.conquestBoard,'B')}};
   }
   chooseTerritory(username,id,questionId){
     const cur=this.current,p=this.players.get(username);
@@ -222,7 +222,9 @@ class Room {
     const elapsed = Date.now() - this.current.startedAt;
     const correct = choice === this.current.q.answer;
     const points = answerPoints(correct, elapsed, this.config.questionMs);
+    const firstAnswer=this.current.answers.size===0;
     this.current.answers.set(username, { choice, correct, points });
+    if(firstAnswer&&this.config.variant==='conquest')this.emit('game:conquest',this.conquestState());
     this.emit('game:answered', { username });
     this.maybeEndQuestionEarly();
     return { correct, points };
