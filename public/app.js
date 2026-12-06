@@ -189,6 +189,7 @@
     for(const c of document.querySelectorAll('#modeCards .mode-card')){c.classList.toggle('selected',c===card);c.setAttribute('aria-pressed',String(c===card));}
     if(scroll)document.querySelector('.size-row').scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});
   }
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-feature-mode]');if(!b)return;sfx.play('click');uxNavigate('modesSection',{scroll:false});uxSelectMode(b.dataset.featureMode,{scroll:true});});
   $('#modeCards').addEventListener('click',e=>{const c=e.target.closest('[data-variant]');if(c){sfx.play('click');uxSelectMode(c.dataset.variant,{scroll:true});}});
   $('#heroPlay').addEventListener('click',()=>{sfx.play('click');uxNavigate('modesSection',{scroll:false});uxSelectMode('classic');document.querySelector('.mode.solo').click();});
   $('#createToggle').addEventListener('click',()=>{uxNavigate('modesSection');document.querySelector('.size-row').scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});});
