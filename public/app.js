@@ -51,6 +51,7 @@
     $('#chatPanel').classList.toggle('hidden', !['room', 'game', 'break'].includes(view));
     $('#bottomNav').classList.toggle('hidden', view !== 'lobby');
     document.body.dataset.view = view;
+    window.ArenaAtmosphere.scene(view,view==='lobby'?'classic':undefined);
     window.scrollTo({ top: 0 });
   }
 
@@ -564,7 +565,8 @@
   });
 
   // ---------- Ses ----------
-  const renderMute = () => ($('#muteBtn').textContent = sfx.muted ? '🔇' : '🔊');
+  const renderMute = () => {$('#muteBtn').textContent=sfx.muted?'🔇':'🔊';window.ArenaAtmosphere.setMuted(sfx.muted);};
+  $('#atmosphereBtn').addEventListener('click',async()=>{const b=$('#atmosphereBtn');b.disabled=true;try{const on=await window.ArenaAtmosphere.toggle();b.setAttribute('aria-pressed',String(on));b.textContent=on?'Atmosfer açık':'Atmosfer kapalı';}finally{b.disabled=false;}});
   $('#muteBtn').addEventListener('click', () => { sfx.toggle(); renderMute(); sfx.play('click'); });
   renderMute();
 
@@ -1051,6 +1053,7 @@
     window.ArenaMedia?.stop();
     state.questionId=q.questionId;
     show('game');
+    window.ArenaAtmosphere.scene('game',q.variant||'classic');
     $('#royaleWorld').classList.toggle('hidden',!q.royaleScores);
     if(q.royaleScores){lastScores=q.royaleScores;window.ArenaShowcase.royale($('#royaleWorld'),q.royaleScores,state.username);}
     $('#bossWorld').classList.toggle('hidden',!q.boss);
@@ -1129,7 +1132,7 @@
       else if (i === state.myChoice) b.classList.add('wrong');
     });
     const mine = results.find((r) => r.username === state.username);
-    if(mine&&!mine.skipped)vibrate(mine.correct?35:[35,45,35]);
+    if(mine&&!mine.skipped){vibrate(mine.correct?35:[35,45,35]);if(boss||conquest||!$('#royaleWorld').classList.contains('hidden'))window.ArenaAtmosphere.effect(document.querySelector('.question-card'),mine.correct?'hit':'miss',mine.correct?'+'+mine.points+' PUAN':'SAVUNMA BAŞARISIZ');}
     state.answered = true;
     renderJokers();
     if (mine && mine.correct) { sfx.play('correct'); bump(); } else if (mine && !mine.skipped) sfx.play('wrong');
@@ -1190,7 +1193,7 @@
     else { const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / 1000); xpEl.textContent = `+${Math.round(xpGain * k)}`; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
     const won = summary.variant==='boss'?summary.bossDefeated:summary.winner !== null && summary.winner !== 'draw' && mine && summary.winner === mine.id;
     sfx.play(won || (summary.winner === null && summary.variant!=='boss') ? 'win' : summary.winner === 'draw' ? 'round' : 'lose');
-    if (won) confetti();
+    if (won) {confetti();window.ArenaAtmosphere.effect($('#winnerBanner'),'victory','ZAFER!');}
     renderScores($('#resultScores'), summary.teams);
     const me = mine && mine.members.find((m) => m.username === state.username);
     if (me && me.elo && summary.winner !== null && summary.mode!=='royale') {
