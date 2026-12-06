@@ -81,3 +81,6 @@ Yeni soru eklemek için `src/questions.js` içindeki ilgili kategoriye `[soru, d
 
 ## Arayüz (paket 1)
 Koyu/açık/otomatik tema (🌗 düğmesi, seçim saklanır), yumuşak geçişler, yükleme iskeletleri, odak halkaları, "hareketi azalt" desteği ve mobilde alt gezinme çubuğu (Günlük, Oyna, Takım, Sıralama).
+
+## Arayüz (paket 2): ana sayfa özeti
+Lobi'nin üstünde günlük soru kartı (canlı geri sayım, seri ateşi), kişisel özet (lig, ELO, isabet), takım/aktif düello kartı ve hızlı eylem düğmeleri (Günlük, Hızlı eşleşme, Rakip bul, Takımım).
