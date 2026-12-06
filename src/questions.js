@@ -162,6 +162,18 @@ const BANK = {
 };
 
 Object.assign(BANK, require('./questions-extra'));
+// Preserve original rows and skip exact duplicate prompts across the expansion.
+const knownPrompts = new Set(Object.values(BANK).flat().map(row => row[0].trim().toLocaleLowerCase('tr')));
+for (const [category, rows] of Object.entries(require('./questions-gaming'))) {
+  BANK[category] ||= [];
+  for (const row of rows) {
+    const key = row[0].trim().toLocaleLowerCase('tr');
+    if (knownPrompts.has(key)) continue;
+    if (row.length !== 5 || new Set(row.slice(1)).size !== 4) throw new Error('Invalid gaming question: ' + row[0]);
+    knownPrompts.add(key);
+    BANK[category].push(row);
+  }
+}
 
 const CATEGORIES = Object.keys(BANK);
 
