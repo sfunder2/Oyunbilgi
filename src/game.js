@@ -1,0 +1,275 @@
+'use strict';
+const { buildRounds } = require('./questions');
+const { answerPoints, teamScore } = require('./scoring');
+
+const DEFAULTS = {
+  rounds: 5,
+  questionsPerRound: 3,
+  questionMs: 15000,
+  revealMs: 3000,
+  roundBreakMs: 4000,
+};
+
+const TEAM_NAMES = { A: 'Kırmızı Takım', B: 'Mavi Takım' };
+
+/** mode: 'solo' ya da takım başına oyuncu sayısı (1-5). */
+function parseMode(mode) {
+  if (mode === 'solo') return { solo: true, teamSize: 1 };
+  const n = Number(mode);
+  if (Number.isInteger(n) && n >= 1 && n <= 5) return { solo: false, teamSize: n };
+  return null;
+}
+
+function modeLabel(mode) {
+  return mode === 'solo' ? 'Tek Başına' : `${mode}vs${mode}`;
+}
+
+class Room {
+  /**
+   * @param {object} o
+   * @param {string} o.code
+   * @param {string|number} o.mode
+   * @param {string} o.host
+   * @param {(event:string, payload:any)=>void} o.emit odaya yayın
+   * @param {(summary:object)=>void} [o.onFinish]
+   * @param {object} [o.config]
+   * @param {()=>number} [o.rand]
+   */
+  constructor({ code, mode, host, emit, onFinish, config, rand }) {
+    const parsed = parseMode(mode);
+    if (!parsed) throw new Error('Geçersiz oyun modu.');
+    this.code = code;
+    this.mode = parsed.solo ? 'solo' : parsed.teamSize;
+    this.solo = parsed.solo;
+    this.teamSize = parsed.teamSize;
+    this.host = host;
+    this.emit = emit;
+    this.onFinish = onFinish || (() => {});
+    this.config = { ...DEFAULTS, ...config };
+    this.rand = rand || Math.random;
+    this.status = 'lobby'; // lobby | playing | finished
+    this.players = new Map(); // username -> { username, team, points, correct, connected }
+    this.timer = null;
+    this.current = null;
+  }
+
+  get teamIds() {
+    return this.solo ? ['A'] : ['A', 'B'];
+  }
+
+  membersOf(team) {
+    return [...this.players.values()].filter((p) => p.team === team);
+  }
+
+  get capacity() {
+    return this.solo ? 1 : this.teamSize * 2;
+  }
+
+  // ---------- Lobi ----------
+
+  join(username, team) {
+    if (this.players.has(username)) {
+      const p = this.players.get(username);
+      p.connected = true;
+      return p;
+    }
+    if (this.status !== 'lobby') throw new Error('Oyun başlamış, katılamazsın.');
+    if (this.players.size >= this.capacity) throw new Error('Oda dolu.');
+    let chosen = team && this.teamIds.includes(team) && this.membersOf(team).length < this.teamSize ? team : null;
+    if (!chosen) {
+      chosen = this.teamIds
+        .filter((t) => this.membersOf(t).length < this.teamSize)
+        .sort((a, b) => this.membersOf(a).length - this.membersOf(b).length)[0];
+    }
+    const p = { username, team: chosen, points: 0, correct: 0, connected: true };
+    this.players.set(username, p);
+    return p;
+  }
+
+  switchTeam(username, team) {
+    const p = this.players.get(username);
+    if (!p || this.status !== 'lobby' || this.solo) return false;
+    if (!this.teamIds.includes(team) || p.team === team) return false;
+    if (this.membersOf(team).length >= this.teamSize) throw new Error('Bu takım dolu.');
+    p.team = team;
+    return true;
+  }
+
+  /** Oyuncu ayrılır. Odada kimse kalmazsa true döner (oda kapatılmalı). */
+  leave(username) {
+    const p = this.players.get(username);
+    if (!p) return this.players.size === 0;
+    if (this.status === 'lobby' || this.status === 'finished') {
+      this.players.delete(username);
+      if (this.host === username && this.players.size) this.host = this.players.keys().next().value;
+    } else {
+      p.connected = false;
+      if (this.current) this.maybeEndQuestionEarly();
+    }
+    const anyoneHere = [...this.players.values()].some((x) => x.connected);
+    if (!anyoneHere) this.stop();
+    return !anyoneHere;
+  }
+
+  canStart() {
+    if (this.status !== 'lobby') return false;
+    return this.teamIds.every((t) => this.membersOf(t).length >= 1);
+  }
+
+  // ---------- Oyun akışı ----------
+
+  start(username) {
+    if (username !== this.host) throw new Error('Oyunu yalnızca oda sahibi başlatabilir.');
+    if (!this.canStart()) {
+      throw new Error(this.solo ? 'Oyun başlatılamıyor.' : 'Her takımda en az bir oyuncu olmalı.');
+    }
+    this.status = 'playing';
+    this.rounds = buildRounds(this.config.rounds, this.config.questionsPerRound, this.rand);
+    this.roundIndex = 0;
+    this.questionIndex = 0;
+    this.emit('game:start', { rounds: this.config.rounds, questionsPerRound: this.config.questionsPerRound });
+    this.askQuestion();
+  }
+
+  askQuestion() {
+    const round = this.rounds[this.roundIndex];
+    const q = round.questions[this.questionIndex];
+    this.current = { q, startedAt: Date.now(), answers: new Map() };
+    this.emit('game:question', this.questionPayload());
+    this.timer = setTimeout(() => this.endQuestion(), this.config.questionMs);
+  }
+
+  questionPayload() {
+    const { q, startedAt } = this.current;
+    return {
+      round: this.roundIndex + 1,
+      roundCount: this.rounds.length,
+      question: this.questionIndex + 1,
+      perRound: this.config.questionsPerRound,
+      category: q.category,
+      text: q.text,
+      options: q.options,
+      durationMs: this.config.questionMs,
+      remainingMs: Math.max(0, this.config.questionMs - (Date.now() - startedAt)),
+      answered: [...this.current.answers.keys()],
+    };
+  }
+
+  answer(username, choice) {
+    const p = this.players.get(username);
+    if (!p || !this.current || this.current.answers.has(username)) return null;
+    if (!Number.isInteger(choice) || choice < 0 || choice >= this.current.q.options.length) return null;
+    const elapsed = Date.now() - this.current.startedAt;
+    const correct = choice === this.current.q.answer;
+    const points = answerPoints(correct, elapsed, this.config.questionMs);
+    this.current.answers.set(username, { choice, correct, points });
+    this.emit('game:answered', { username });
+    this.maybeEndQuestionEarly();
+    return { correct, points };
+  }
+
+  maybeEndQuestionEarly() {
+    const active = [...this.players.values()].filter((p) => p.connected);
+    if (active.length && active.every((p) => this.current.answers.has(p.username))) this.endQuestion();
+  }
+
+  endQuestion() {
+    if (!this.current) return;
+    clearTimeout(this.timer);
+    const { q, answers } = this.current;
+    this.current = null;
+    const results = [];
+    for (const p of this.players.values()) {
+      const a = answers.get(p.username);
+      if (a) {
+        p.points += a.points;
+        if (a.correct) p.correct += 1;
+      }
+      results.push({ username: p.username, team: p.team, choice: a ? a.choice : null, correct: !!(a && a.correct), points: a ? a.points : 0 });
+    }
+    this.emit('game:reveal', { answer: q.answer, results, scores: this.scores() });
+
+    const lastInRound = this.questionIndex + 1 >= this.rounds[this.roundIndex].questions.length;
+    const lastRound = this.roundIndex + 1 >= this.rounds.length;
+    this.timer = setTimeout(() => {
+      if (!lastInRound) {
+        this.questionIndex += 1;
+        this.askQuestion();
+      } else if (lastRound) {
+        this.finish();
+      } else {
+        const next = this.rounds[this.roundIndex + 1];
+        this.emit('game:roundEnd', { round: this.roundIndex + 1, nextCategory: next.category, scores: this.scores(), breakMs: this.config.roundBreakMs });
+        this.timer = setTimeout(() => {
+          this.roundIndex += 1;
+          this.questionIndex = 0;
+          this.askQuestion();
+        }, this.config.roundBreakMs);
+      }
+    }, this.config.revealMs);
+  }
+
+  scores() {
+    return this.teamIds.map((id) => {
+      const members = this.membersOf(id);
+      return {
+        id,
+        name: this.solo ? 'Sen' : TEAM_NAMES[id],
+        score: teamScore(members.map((m) => m.points)),
+        members: members.map((m) => ({ username: m.username, points: m.points, correct: m.correct })),
+      };
+    });
+  }
+
+  finish() {
+    this.status = 'finished';
+    const scores = this.scores();
+    let winner = null;
+    if (!this.solo) {
+      const [a, b] = scores;
+      winner = a.score === b.score ? 'draw' : a.score > b.score ? a.id : b.id;
+    }
+    const totalQuestions = this.rounds.length * this.config.questionsPerRound;
+    const summary = {
+      code: this.code,
+      mode: this.mode,
+      finishedAt: new Date().toISOString(),
+      winner,
+      totalQuestions,
+      teams: scores,
+    };
+    this.emit('game:end', summary);
+    this.onFinish(summary);
+  }
+
+  stop() {
+    clearTimeout(this.timer);
+    this.timer = null;
+    this.current = null;
+  }
+
+  // ---------- Durum ----------
+
+  state() {
+    return {
+      code: this.code,
+      mode: this.mode,
+      modeLabel: modeLabel(this.mode),
+      host: this.host,
+      status: this.status,
+      teamSize: this.teamSize,
+      canStart: this.canStart(),
+      teams: this.teamIds.map((id) => ({
+        id,
+        name: this.solo ? 'Sen' : TEAM_NAMES[id],
+        members: this.membersOf(id).map((m) => ({ username: m.username, connected: m.connected })),
+      })),
+    };
+  }
+
+  summary() {
+    return { code: this.code, mode: this.mode, modeLabel: modeLabel(this.mode), host: this.host, players: this.players.size, capacity: this.capacity };
+  }
+}
+
+module.exports = { Room, parseMode, modeLabel, DEFAULTS, TEAM_NAMES };

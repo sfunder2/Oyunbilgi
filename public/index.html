@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oyunbilgi · Bilgi Yarışması</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Oyun<span>bilgi</span></h1>
+    <div id="userbox" class="hidden">
+      <span id="whoami"></span>
+      <button id="logoutBtn" class="ghost small">Çıkış</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Giriş / kayıt -->
+    <section id="view-auth" class="view card narrow">
+      <div class="tabs">
+        <button class="tab active" data-tab="login">Giriş yap</button>
+        <button class="tab" data-tab="register">Kayıt ol</button>
+      </div>
+      <form id="authForm">
+        <label>Kullanıcı adı <input name="username" autocomplete="username" required minlength="3" maxlength="20"></label>
+        <label>Şifre <input name="password" type="password" autocomplete="current-password" required minlength="6"></label>
+        <button type="submit" id="authSubmit">Giriş yap</button>
+        <p class="error" id="authError"></p>
+      </form>
+    </section>
+
+    <!-- Lobi -->
+    <section id="view-lobby" class="view hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Yeni oyun</h2>
+          <p class="muted">Her maç 5 tur, her turda 3 soru. Doğru cevap 100 puan, hızlı cevaba 50 puana kadar bonus. Takım puanı, üyelerin ortalamasıdır.</p>
+          <div class="modes">
+            <button data-mode="solo" class="mode solo">Tek Başına</button>
+            <button data-mode="1" class="mode">1vs1</button>
+            <button data-mode="2" class="mode">2vs2</button>
+            <button data-mode="3" class="mode">3vs3</button>
+            <button data-mode="4" class="mode">4vs4</button>
+            <button data-mode="5" class="mode">5vs5</button>
+          </div>
+          <form id="joinForm" class="inline">
+            <input name="code" placeholder="Oda kodu" maxlength="6" required>
+            <button type="submit">Katıl</button>
+          </form>
+          <p class="error" id="lobbyError"></p>
+        </div>
+        <div class="card">
+          <h2>Açık odalar</h2>
+          <ul id="roomList" class="list"></ul>
+        </div>
+        <div class="card">
+          <h2>Liderlik tablosu</h2>
+          <table class="table">
+            <thead><tr><th>#</th><th>Oyuncu</th><th>Puan</th><th>Maç</th><th>Galibiyet</th><th>İsabet</th></tr></thead>
+            <tbody id="leaderboard"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>İstatistiklerin</h2>
+          <div id="myStats" class="stats"></div>
+          <h3>Son maçlar</h3>
+          <ul id="history" class="list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bekleme odası -->
+    <section id="view-room" class="view hidden card">
+      <div class="row between">
+        <h2><span id="roomMode"></span> · Oda <code id="roomCode"></code></h2>
+        <button id="leaveBtn" class="ghost">Odadan çık</button>
+      </div>
+      <p class="muted">Arkadaşlarına oda kodunu ver, onlar da "Katıl" ile gelsin. Takımına tıklayarak takım değiştirebilirsin.</p>
+      <div id="teams" class="teams"></div>
+      <button id="startBtn" class="big">Oyunu başlat</button>
+      <p class="muted" id="startHint"></p>
+      <p class="error" id="roomError"></p>
+    </section>
+
+    <!-- Oyun -->
+    <section id="view-game" class="view hidden">
+      <div class="game">
+        <div class="card question-card">
+          <div class="row between">
+            <span class="pill" id="qCategory"></span>
+            <span class="muted" id="qProgress"></span>
+          </div>
+          <div class="timer"><div id="timerBar"></div></div>
+          <h2 id="qText"></h2>
+          <div id="options" class="options"></div>
+          <p id="feedback" class="feedback"></p>
+        </div>
+        <div class="card">
+          <h3>Skor</h3>
+          <div id="scoreboard"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tur arası -->
+    <section id="view-break" class="view hidden card narrow center">
+      <h2 id="breakTitle"></h2>
+      <p id="breakNext" class="muted"></p>
+      <div id="breakScores"></div>
+    </section>
+
+    <!-- Sonuç -->
+    <section id="view-result" class="view hidden card narrow center">
+      <h2 id="resultTitle"></h2>
+      <div id="resultScores"></div>
+      <button id="backBtn" class="big">Lobiye dön</button>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

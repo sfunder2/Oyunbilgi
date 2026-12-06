@@ -1,0 +1,45 @@
+# Oyunbilgi
+
+Kayıtlı kullanıcıların tek başına ya da takım halinde (1vs1'den 5vs5'e kadar) yarıştığı gerçek zamanlı bilgi yarışması.
+
+## Nasıl çalışır?
+
+- **Maç yapısı:** 5 tur, her turda 3 soru. Her tur farklı bir kategoriden gelir (Genel Kültür, Tarih, Coğrafya, Bilim, Spor, Sanat ve Edebiyat).
+- **Süre:** Her soru için 15 saniye. Herkes cevap verirse soru erken kapanır.
+- **Puanlama:** Doğru cevap 100 puan, hızlı cevaba 50 puana kadar bonus (süre azaldıkça bonus azalır). Yanlış ya da cevapsız: 0.
+- **Takım puanı:** Takım üyelerinin puan ortalamasıdır. Böylece bir takım eksik kalsa bile maç adil olur.
+- **Modlar:** Tek Başına (antrenman), 1vs1, 2vs2, 3vs3, 4vs4, 5vs5. Oda sahibi her takımda en az bir oyuncu varken oyunu başlatabilir.
+- **Liderlik tablosu:** Toplam puan, maç sayısı, galibiyet ve isabet oranı. Lobide son maçların da listelenir.
+- Oyun sırasında sayfa yenilenirse oyuncu kaldığı yerden devam eder.
+
+## Çalıştırma
+
+Node.js 18 veya üzeri gerekir.
+
+```bash
+npm install
+npm start          # http://localhost:3000
+npm test
+```
+
+Ortam değişkenleri:
+
+| Değişken | Varsayılan | Açıklama |
+| --- | --- | --- |
+| `PORT` | `3000` | Sunucu portu |
+| `DATA_FILE` | `data/db.json` | Kullanıcı ve maç verisinin tutulduğu dosya |
+
+## Yapı
+
+```
+server.js            Giriş noktası
+src/app.js           HTTP API (kayıt, giriş, liderlik tablosu) ve Socket.IO olayları
+src/game.js          Oda, takım ve maç akışı
+src/scoring.js       Puanlama kuralları
+src/questions.js     Soru bankası ve tur oluşturma
+src/store.js         JSON dosyası tabanlı veri deposu
+public/              Arayüz (HTML, CSS, JS)
+test/                Testler
+```
+
+Yeni soru eklemek için `src/questions.js` içindeki ilgili kategoriye bir satır eklemek yeterli.
