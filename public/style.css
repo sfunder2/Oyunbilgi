@@ -305,3 +305,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .answer-card.good { border-color: var(--ok); background: rgba(6, 214, 160, .12); }
 .answer-card.bad { border-color: var(--red); background: rgba(239, 71, 111, .12); }
 .joker.burst { animation: popIn .4s; box-shadow: 0 0 0 4px rgba(255, 183, 3, .45); }
+
+/* ----- Arayüz 4: sonuç ekranı ----- */
+.center-row { justify-content: center; flex-wrap: wrap; margin: 12px 0; }
+.review-box { text-align: left; margin: 12px 0; }
+.review-box summary { cursor: pointer; color: var(--muted); }
+.review-list { padding-left: 20px; margin: 8px 0; }
+.review-list li { margin: 8px 0; padding: 8px 10px; border-radius: 10px; border-left: 4px solid var(--line); background: var(--surface); }
+.review-list li.good { border-left-color: var(--ok); }
+.review-list li.bad { border-left-color: var(--red); }
+.league-bar { height: 12px; background: var(--input); border-radius: 99px; overflow: hidden; margin: 10px 0; border: 1px solid var(--line); }
+.league-bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #ff7b00); border-radius: 99px; transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
+.league-up { font-size: 1.3rem; font-weight: 800; color: var(--accent); animation: popIn .5s cubic-bezier(.2, 1.6, .4, 1); }
+.elo-num { font-size: 1.3em; }

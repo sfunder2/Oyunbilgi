@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Oyunbilgi · Oyun Bilgi Yarışması</title>
-  <link rel="stylesheet" href="style.css?v=ui-3"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <link rel="stylesheet" href="style.css?v=ui-4"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -192,7 +192,8 @@
       <p id="drSquares" class="squares"></p>
       <p id="drPoints" class="big-number"></p>
       <p id="drMeta" class="muted"></p>
-      <button id="drShare" class="ghost">Sonucu kopyala</button>
+      <details id="drReviewBox" class="review-box"><summary>Soruları gözden geçir</summary><ol id="drReview" class="review-list"></ol></details>
+      <div class="row center-row"><button id="drShare" class="ghost">Sonucu kopyala</button><button id="drImage" class="ghost">🖼️ Görsel paylaş</button></div>
       <button id="drBack" class="big">Lobiye dön</button>
     </section>
 
@@ -252,6 +253,9 @@
       <h2 id="resultTitle"></h2>
       <div id="resultScores"></div>
       <p id="resultElo" class="elo"></p>
+      <div id="leagueBar" class="league-bar hidden" aria-hidden="true"><div class="league-bar-fill"></div></div>
+      <p id="leagueUp" class="league-up hidden" role="status"></p>
+      <div class="row center-row"><button id="rematchBtn" class="ghost">🔁 Rövanş</button><button id="resultImage" class="ghost">🖼️ Görsel paylaş</button></div>
       <button id="backBtn" class="big">Lobiye dön</button>
     </section>
   </main>
@@ -281,6 +285,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
-  <script src="app.js?v=ui-3"></script>
+  <script src="app.js?v=ui-4"></script>
 </body>
 </html>

@@ -115,8 +115,14 @@ function createDaily({ store, auth, now = Date.now }) {
     return { day, sessions: sessionsOf(day) };
   };
 
-  function result(s) {
-    return { points: s.points, correct: s.correct, answers: s.answers.map((a) => ({ choice: a.choice, correct: a.correct, correctAnswer: a.correctAnswer, points: a.points })) };
+  function result(s, day) {
+    return {
+      points: s.points,
+      correct: s.correct,
+      answers: s.answers.map((a) => ({ choice: a.choice, correct: a.correct, correctAnswer: a.correctAnswer, points: a.points })),
+      // Biten oturumda sorular zaten açıktır: yanlışları gözden geçirmek için metin ve şıklar.
+      review: s.answers.map((a, i) => { const q = pub(day, i); return { text: q.text, category: q.category, options: q.options }; }),
+    };
   }
 
   function status(username) {
@@ -130,7 +136,7 @@ function createDaily({ store, auth, now = Date.now }) {
     return {
       day,
       state: !s ? 'new' : s.done ? 'done' : 'inProgress',
-      result: s && s.done ? result(s) : null,
+      result: s && s.done ? result(s, day) : null,
       question: s && !s.done ? { ...pub(day, s.index), remainingMs: Math.max(0, QUESTION_MS - (now() - s.qStartedAt)), durationMs: QUESTION_MS } : null,
       streak: alive ? d.streak : 0,
       bestStreak: d.best,
@@ -170,7 +176,7 @@ function createDaily({ store, auth, now = Date.now }) {
         correctAnswer: missed.correctAnswer,
         points: 0,
         done: s.done,
-        result: s.done ? result(s) : null,
+        result: s.done ? result(s, day) : null,
         next: s.done ? null : { ...pub(day, s.index), remainingMs: Math.max(0, QUESTION_MS - (now() - s.qStartedAt)), durationMs: QUESTION_MS },
       };
     }
@@ -185,7 +191,7 @@ function createDaily({ store, auth, now = Date.now }) {
       correctAnswer: last.correctAnswer,
       points: last.points,
       done: s.done,
-      result: s.done ? result(s) : null,
+      result: s.done ? result(s, day) : null,
       next: s.done ? null : { ...pub(day, s.index), remainingMs: QUESTION_MS, durationMs: QUESTION_MS },
     };
   }
