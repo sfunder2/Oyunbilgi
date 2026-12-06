@@ -308,16 +308,13 @@ body[data-view="game"]:has(#view-game[data-variant="boss"]) #chatPanel {
 .result-standings .score-team:last-child { margin-bottom: 0; }
 .result-standings #resultElo { margin-bottom: 0; }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.room-copy-status {
+  color: var(--muted);
+  margin: 0;
+  font-size: .875rem;
 }
+
+.room-copy-status:empty { display: none; }
 
 @media (max-width: 640px) {
   .match-scene { --match-art: url('/arena-6/match-hall-small.webp'); }

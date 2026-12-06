@@ -305,6 +305,9 @@ async function run() {
     await desktop.locator('.mode[data-mode="2"]').click();
     await desktop.locator('#view-room').waitFor();
     const teamCode = await desktop.locator('#roomCode').textContent();
+    await desktop.locator('#copyInvite').click();
+    await desktop.locator('#roomCopyStatus').waitFor();
+    assert.match(await desktop.locator('#roomCopyStatus').textContent(), /Davet (linki kopyalandı|bağlantısı seçildi)/);
     const switchTeam = desktop.locator('#teams button[data-team=B]');
     await switchTeam.focus();
     await desktop.keyboard.press('Enter');
