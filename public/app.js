@@ -219,11 +219,62 @@
     submitDaily(Number(btn.dataset.choice), Number($('#dProgress').textContent.match(/(\d)\//)[1]));
   });
 
+  // ---------- Sonuç ekranı yardımcıları ----------
+  function countUp(el, to, suffix = '', ms = 900) {
+    if (reduceMotion()) { el.textContent = `${to}${suffix}`; return; }
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / ms);
+      el.textContent = `${Math.round(to * (1 - Math.pow(1 - k, 3)))}${suffix}`;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  const LEAGUE_STEPS = [['Bronz', '🥉', 0], ['Gümüş', '🥈', 1100], ['Altın', '🥇', 1250], ['Platin', '🔷', 1400], ['Elmas', '💎', 1550]];
+  const leagueIdx = (elo) => LEAGUE_STEPS.reduce((n, l, i) => (elo >= l[2] ? i : n), 0);
+  function leagueProgress(elo) {
+    const i = leagueIdx(elo);
+    const next = LEAGUE_STEPS[i + 1];
+    return next ? Math.max(0, Math.min(1, (elo - LEAGUE_STEPS[i][2]) / (next[2] - LEAGUE_STEPS[i][2]))) : 1;
+  }
+  /** Paylaşılabilir sonuç görseli (canvas → PNG). Paylaşım destekleniyorsa paylaşır, değilse indirir. */
+  async function shareImage({ title, big, lines }) {
+    const c = document.createElement('canvas');
+    c.width = 1080; c.height = 1080;
+    const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 1080, 1080);
+    bg.addColorStop(0, '#1c2250'); bg.addColorStop(1, '#0b1020');
+    g.fillStyle = bg; g.fillRect(0, 0, 1080, 1080);
+    g.textAlign = 'center';
+    g.fillStyle = '#ffb703'; g.font = '700 54px system-ui, sans-serif'; g.fillText('OYUNBİLGİ · ARENA', 540, 130);
+    g.fillStyle = '#eef0ff'; g.font = '800 76px system-ui, sans-serif'; g.fillText(title, 540, 330);
+    g.fillStyle = '#ffb703'; g.font = '800 190px system-ui, sans-serif'; g.fillText(big, 540, 600);
+    g.fillStyle = '#b8c4e0'; g.font = '600 52px system-ui, sans-serif';
+    lines.forEach((l, i) => g.fillText(l, 540, 720 + i * 78));
+    g.font = '500 40px system-ui, sans-serif'; g.fillText('oyun.oyunradari.com', 540, 1020);
+    const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+    const file = new File([blob], 'oyunbilgi-sonuc.png', { type: 'image/png' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title: 'Oyunbilgi' });
+    } catch (_) { /* paylaşım iptal edildi */ }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
   function showDailyResult(r) {
     show('dailyresult');
     $('#drSquares').textContent = squaresOf(r.answers);
-    $('#drPoints').textContent = `${r.points} puan`;
+    countUp($('#drPoints'), r.points, ' puan');
     $('#drMeta').textContent = `${r.correct}/3 doğru · Yeni sorular gece yarısı (Türkiye saati) geliyor.`;
+    $('#drReviewBox').classList.toggle('hidden', !r.review);
+    $('#drReviewBox').open = false;
+    $('#drReview').innerHTML = (r.review || []).map((q, i) => {
+      const a = r.answers[i];
+      const mine = a.choice === null ? 'Süre doldu' : q.options[a.choice];
+      return `<li class="${a.correct ? 'good' : 'bad'}"><b>${esc(q.text)}</b><br>${a.correct ? '✅' : '❌'} ${a.correct ? esc(mine) : `Senin cevabın: ${esc(mine)} · Doğru: <b>${esc(q.options[a.correctAnswer])}</b>`}</li>`;
+    }).join('');
+    state.dailyImage = { title: 'Günün 3 Sorusu', big: String(r.points), lines: [`${r.correct}/3 doğru`, squaresOf(r.answers), state.today || ''] };
     state.shareText = `Oyunbilgi Günün 3 Sorusu ${state.today || ''}\n${squaresOf(r.answers)} ${r.points} puan`;
     sfx.play(r.correct >= 2 ? 'win' : 'round');
     if (r.correct === 3) confetti();
@@ -233,6 +284,7 @@
     try { await navigator.clipboard.writeText(state.shareText); $('#drShare').textContent = 'Kopyalandı ✓'; } catch (_) { $('#drShare').textContent = state.shareText; }
     setTimeout(() => ($('#drShare').textContent = 'Sonucu kopyala'), 2500);
   });
+  $('#drImage').addEventListener('click', () => shareImage(state.dailyImage));
   $('#drBack').addEventListener('click', () => { show('lobby'); refreshLobby(); });
 
   // ---------- Takımlar ve düellolar ----------
@@ -674,6 +726,7 @@
   // ---------- Bekleme odası ----------
   function renderRoom(room) {
     state.room = room;
+    state.lastMode = room.mode;
     if (room.status !== 'lobby') return;
     show('room');
     $('#roomMode').textContent = room.modeLabel;
@@ -942,14 +995,37 @@
     const me = mine && mine.members.find((m) => m.username === state.username);
     if (me && me.elo && summary.winner !== null) {
       const d = me.elo.after - me.elo.before;
-      $('#resultElo').innerHTML = `ELO ${me.elo.before} → <b>${me.elo.after}</b> <span class="${d >= 0 ? 'up' : 'down'}">(${d >= 0 ? '+' : ''}${d})</span> · ${esc(me.elo.league)}`;
+      $('#resultElo').innerHTML = `ELO ${me.elo.before} → <b class="elo-num">${me.elo.after}</b> <span class="${d >= 0 ? 'up' : 'down'}">(${d >= 0 ? '+' : ''}${d})</span> · ${esc(me.elo.league)}`;
+      const bar = $('#leagueBar');
+      bar.classList.remove('hidden');
+      const fill = bar.firstElementChild;
+      fill.style.transition = 'none';
+      fill.style.width = `${leagueProgress(me.elo.before) * 100}%`;
+      void fill.offsetWidth;
+      fill.style.transition = '';
+      fill.style.width = `${leagueProgress(me.elo.after) * 100}%`;
+      const up = $('#leagueUp');
+      const [bi, ai] = [leagueIdx(me.elo.before), leagueIdx(me.elo.after)];
+      up.classList.toggle('hidden', ai === bi);
+      if (ai !== bi) {
+        const L = LEAGUE_STEPS[ai];
+        up.textContent = ai > bi ? `🎉 Lig atladın: ${L[1]} ${L[0]}!` : `Lig değişti: ${L[1]} ${L[0]}. Geri dönebilirsin!`;
+        if (ai > bi) { confetti(); sfx.play('win'); }
+      }
     } else {
+      $('#leagueBar').classList.add('hidden');
+      $('#leagueUp').classList.add('hidden');
       $('#resultElo').textContent = summary.winner === null ? 'Antrenman maçı, ELO değişmez.' : '';
     }
+    state.resultImage = { title: title.replace(/ 🏆/, ''), big: String(mine ? mine.score : 0), lines: [me && me.elo && summary.winner !== null ? `ELO ${me.elo.after} · ${me.elo.league}` : 'Antrenman', mine ? mine.name || '' : ''].filter(Boolean) };
     state.room = null;
     lastScores = null;
   }
 
+  $('#resultImage').addEventListener('click', () => shareImage(state.resultImage));
+  $('#rematchBtn').addEventListener('click', async () => {
+    try { await emit('room:create', { mode: state.lastMode || 'solo', variant: $('#variant').value }); } catch (err) { $('#resultElo').textContent = err.message; }
+  });
   $('#backBtn').addEventListener('click', () => {
     show('lobby');
     refreshLobby();

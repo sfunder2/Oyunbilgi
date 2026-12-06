@@ -87,3 +87,6 @@ Lobi'nin üstünde günlük soru kartı (canlı geri sayım, seri ateşi), kişi
 
 ## Arayüz (paket 3): soru ekranı
 Daire geri sayım (yeşilden kırmızıya), doğru cevapta konfeti ve uçan puan, yanlışta sarsıntı, combo rozeti (art arda doğrular), cevap sonrası "doğru cevap" kartı ve joker animasyonu. Günlük sorularda ve canlı odalarda çalışır; "hareketi azalt" ayarına uyar.
+
+## Arayüz (paket 4): sonuç ekranı
+Skor sayma animasyonu, lig ilerleme çubuğu ve lig atlama kutlaması, soruları gözden geçirme (günlük), paylaşılabilir sonuç görseli (PNG) ve canlı oyunlarda Rövanş düğmesi.
