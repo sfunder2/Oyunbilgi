@@ -93,3 +93,6 @@ Skor sayma animasyonu, lig ilerleme çubuğu ve lig atlama kutlaması, soruları
 
 ## Arena tasarımı
 Lobi, verilen tasarıma göre yeniden düzenlendi: sol menü (masaüstü), üstte oda arama / "Oda Koduyla Katıl" / "Oda Oluştur", hero banner, oyun modu kartları (Klasik, Sprint, Maraton, Bilgi İmparatorluğu), takım boyutu seçici, açık odalar tablosu ve sağda profil, liderlik, arkadaşlar ve kategori koçu paneli. Mobilde tek sütun ve alt gezinme. Mor-altın koyu tema; tüm özellikler (günlük sorular, takımlar, düello, sohbet, turnuva) yerinde.
+
+## Arena ekranları: bekleme odası, canlı yarışma, sonuç
+Bekleme odasında iki takım yan yana (VS rozeti, oyuncu kartları, boş yer kutuları, oda kodu); canlı yarışmada harf rozetli 2x2 seçenekler ve takım skor payı çubukları; sonuç ekranında kazanan takım bandı, MVP ve kazanılan XP (10 + 10 × doğru).

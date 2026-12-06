@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Oyunbilgi · Oyun Bilgi Yarışması</title>
-  <link rel="stylesheet" href="style.css?v=ui-5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <link rel="stylesheet" href="style.css?v=ui-6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -236,19 +236,22 @@
     </section>
 
     <!-- Bekleme odası -->
-    <section id="view-room" class="view hidden card">
-      <div class="row between">
-        <h2><span id="roomMode"></span> · Oda <code id="roomCode"></code></h2>
+    <section id="view-room" class="view hidden room-screen">
+      <div class="room-head">
+        <div><span class="pill" id="roomMode"></span><h2>Takım Bekleme Odası</h2></div>
+        <div class="room-code"><small>Oda kodu</small><code id="roomCode"></code></div>
         <button id="leaveBtn" class="ghost">Odadan çık</button>
       </div>
-      <p class="muted">Arkadaşlarına oda kodunu ver, onlar da "Katıl" ile gelsin. Takımına tıklayarak takım değiştirebilirsin.</p>
-      <div class="invite row">
-        <input id="inviteLink" readonly aria-label="Davet linki">
-        <button id="copyInvite" class="ghost">Davet linkini kopyala</button>
+      <div id="teams" class="teams room-teams"></div>
+      <div class="card room-invite">
+        <p class="muted">Arkadaşlarına davet linkini gönder. Takımına tıklayarak takım değiştirebilirsin.</p>
+        <div class="invite row">
+          <input id="inviteLink" readonly aria-label="Davet linki">
+          <button id="copyInvite" class="ghost">Davet linkini kopyala</button>
+        </div>
       </div>
-      <div id="teams" class="teams"></div>
-      <button id="startBtn" class="big">Oyunu başlat</button>
-      <p class="muted" id="startHint"></p>
+      <button id="startBtn" class="big gold">▶ Oyunu başlat</button>
+      <p class="muted center" id="startHint"></p>
       <p class="error" id="roomError"></p>
     </section>
 
@@ -287,12 +290,16 @@
     </section>
 
     <!-- Sonuç -->
-    <section id="view-result" class="view hidden card narrow center">
-      <h2 id="resultTitle"></h2>
-      <div id="resultScores"></div>
+    <section id="view-result" class="view hidden result-screen">
+      <div class="winner-banner" id="winnerBanner"><span class="wb-crown" aria-hidden="true">🏆</span><small id="winnerLabel"></small><h2 id="resultTitle"></h2></div>
+      <div class="result-grid">
+        <div class="card mvp-card" id="mvpCard"></div>
+        <div class="card xp-card" id="xpCard"></div>
+      </div>
+      <div class="card"><div id="resultScores"></div>
       <p id="resultElo" class="elo"></p>
       <div id="leagueBar" class="league-bar hidden" aria-hidden="true"><div class="league-bar-fill"></div></div>
-      <p id="leagueUp" class="league-up hidden" role="status"></p>
+      <p id="leagueUp" class="league-up hidden" role="status"></p></div>
       <div class="row center-row"><button id="rematchBtn" class="ghost">🔁 Rövanş</button><button id="resultImage" class="ghost">🖼️ Görsel paylaş</button></div>
       <button id="backBtn" class="big">Lobiye dön</button>
     </section>
@@ -323,6 +330,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
-  <script src="app.js?v=ui-5"></script>
+  <script src="app.js?v=ui-6"></script>
 </body>
 </html>
