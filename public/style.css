@@ -14,7 +14,7 @@
   --btn2-hover: #313d78;
   --on-accent: #1a1300;
   --glow: #1c2250;
-  --surface: var(--surface);
+  --surface: rgba(130,150,200,.07);
   color-scheme: dark;
 }
 :root[data-theme="light"] {
