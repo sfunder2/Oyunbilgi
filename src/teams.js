@@ -9,6 +9,8 @@ const { istanbulDay, addDays } = require('./daily');
 const MAX_SIZE = 5;
 const JOIN_MODES = ['open', 'request', 'closed']; // herkes katılır | istekle | kapalı
 const MAX_OUTGOING = 3; // bir oyuncunun aynı anda bekleyen en çok istek sayısı
+const CHAT_KEEP = 100; // takım başına saklanan mesaj
+const CHAT_MAX_LEN = 300;
 const MAX_PENDING_PER_TEAM = 10; // bir takımın bekleyen istek+davet sınırı (spam koruması)
 const NAME_RE = /^[\p{L}\p{N}_. -]{3,20}$/u;
 const avg = (xs) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : 0);
@@ -16,6 +18,8 @@ const avg = (xs) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.
 function createTeams({ store, daily, auth, now = Date.now }) {
   store.data.teams ||= {}; // kod -> takım
   store.data.duels ||= [];
+  store.data.teamChat ||= {}; // takım kodu -> [{ id, user, text, at, system }]
+  store.data.chatRead ||= {}; // kullanıcı -> son okunan mesaj numarası
   store.data.teamRequests ||= []; // katılma istekleri (type: request) ve davetler (type: invite)
 
   const lower = (s) => s.toLocaleLowerCase('tr');
@@ -59,6 +63,7 @@ function createTeams({ store, daily, auth, now = Date.now }) {
     if (team.members.length >= MAX_SIZE) throw new DomainError(`Takım dolu (en fazla ${MAX_SIZE} kişi).`);
     team.members.push(username);
     closeRequestsOf(username);
+    pushChat(team.id, username, `${username} takıma katıldı.`, true);
   }
 
   /** Takım kodu bir davet gibidir: katılım modundan bağımsız, kodu bilen girer. */
@@ -78,8 +83,10 @@ function createTeams({ store, daily, auth, now = Date.now }) {
       for (const d of store.data.duels) if (isOpen(d) && (d.a.teamId === team.id || d.b.teamId === team.id)) d.status = 'cancelled';
       for (const r of store.data.teamRequests) if (r.status === 'pending' && r.teamId === team.id) r.status = 'closed';
       delete store.data.teams[team.id];
-    } else if (team.owner === username) {
-      team.owner = team.members[0];
+      delete store.data.teamChat[team.id];
+    } else {
+      if (team.owner === username) team.owner = team.members[0];
+      pushChat(team.id, username, `${username} takımdan ayrıldı.`, true);
     }
     store.save();
     return { ok: true };
@@ -251,6 +258,7 @@ function createTeams({ store, daily, auth, now = Date.now }) {
     if (!team.members.includes(target)) throw new DomainError('Bu oyuncu takımında değil.');
     if (inRosterOfOpenDuel(target)) throw new DomainError('Planlanmış bir düello varken oyuncu çıkarılamaz.');
     team.members = team.members.filter((m) => m !== target);
+    pushChat(team.id, target, `${target} takımdan çıkarıldı.`, true);
     store.save();
     return view(username);
   }
@@ -404,6 +412,7 @@ function createTeams({ store, daily, auth, now = Date.now }) {
         free: MAX_SIZE - team.members.length,
         requests: team.owner === username ? pendingOf(team.id).filter((r) => r.type === 'request').map((r) => ({ id: r.id, message: r.message, createdAt: r.createdAt, ...playerInfo(r.username) })) : [],
         invites: team.owner === username ? pendingOf(team.id).filter((r) => r.type === 'invite').map((r) => ({ id: r.id, username: r.username })) : [],
+        unreadChat: unreadChat(username, team),
         size: team.members.length,
         maxSize: MAX_SIZE,
         elo: team.elo,
@@ -437,6 +446,79 @@ function createTeams({ store, daily, auth, now = Date.now }) {
       bestStreak: members.reduce((m, x) => Math.max(m, x.streak || 0), 0),
       members,
     };
+  }
+
+  // ----- Takım sohbeti -----
+  const chatOf = (teamId) => (store.data.teamChat[teamId] ||= []);
+  function pushChat(teamId, user, text, system = false) {
+    const log = chatOf(teamId);
+    const id = (log.length ? log[log.length - 1].id : 0) + 1;
+    log.push({ id, user, text, at: new Date(now()).toISOString(), system });
+    if (log.length > CHAT_KEEP) log.splice(0, log.length - CHAT_KEEP);
+    return id;
+  }
+  function chatSend(username, text) {
+    const team = mustTeam(username);
+    text = cleanText(text, CHAT_MAX_LEN);
+    if (!text) throw new DomainError('Boş mesaj gönderilemez.');
+    const log = chatOf(team.id);
+    const last = [...log].reverse().find((m) => m.user === username && !m.system);
+    if (last && new Date(now()) - new Date(last.at) < 1000) throw new DomainError('Biraz yavaş: mesajlar arasında en az 1 saniye bırak.');
+    pushChat(team.id, username, text);
+    store.data.chatRead[username] = log[log.length - 1].id;
+    store.save();
+    return chatList(username);
+  }
+  /** Sohbet geçmişi; çağırmak mesajları okundu sayar (markRead=false ile sayılmaz). */
+  function chatList(username, markRead = true) {
+    const team = mustTeam(username);
+    const log = chatOf(team.id);
+    if (markRead && log.length && store.data.chatRead[username] !== log[log.length - 1].id) {
+      store.data.chatRead[username] = log[log.length - 1].id;
+      store.save();
+    }
+    return { messages: log.slice(-50) };
+  }
+  function unreadChat(username, team) {
+    const log = chatOf(team.id);
+    const read = store.data.chatRead[username] || 0;
+    return log.filter((m) => m.id > read && m.user !== username).length;
+  }
+
+  // ----- Bildirimler: bekleyen işler tek listede -----
+  function notifications(username) {
+    finalize();
+    const items = [];
+    const mine = myRequests(username);
+    for (const i of mine.invites) items.push({ kind: 'invite', text: `${i.teamName} seni takımına davet etti.` });
+    const team = teamOf(username);
+    if (team) {
+      const today = daily.istanbulDay();
+      if (team.owner === username) {
+        const reqs = pendingOf(team.id).filter((r) => r.type === 'request').length;
+        if (reqs) items.push({ kind: 'request', text: `${reqs} katılma isteği onayını bekliyor.` });
+        for (const d of store.data.duels) if (d.status === 'pending' && d.b.teamId === team.id) items.push({ kind: 'duel', text: `${d.a.name} takımı düello istiyor.` });
+      }
+      for (const d of store.data.duels) {
+        if (d.status !== 'scheduled' || !(d.a.roster.includes(username) || d.b.roster.includes(username))) continue;
+        if (d.day === today && !daily.pointsOn(d.day, username).played) items.push({ kind: 'play', text: 'Düello için bugünkü 3 soruyu henüz oynamadın!' });
+      }
+      const unread = unreadChat(username, team);
+      if (unread) items.push({ kind: 'chat', text: `Takım sohbetinde ${unread} yeni mesaj var.` });
+    }
+    return { count: items.length, items };
+  }
+
+  /** Aynı büyüklükte, boşta ve ELO'su en yakın takıma otomatik düello isteği gönderir. */
+  function findRival(username) {
+    const mine = mustOwner(username);
+    if (openDuelOf(mine.id)) throw new DomainError('Takımının zaten bekleyen ya da planlanmış bir düellosu var.');
+    const recent = new Set(store.data.duels.filter((d) => d.a.teamId === mine.id || d.b.teamId === mine.id).slice(-3).flatMap((d) => [d.a.teamId, d.b.teamId]));
+    const pool = Object.values(store.data.teams).filter((t) => t.id !== mine.id && t.members.length === mine.members.length && !openDuelOf(t.id));
+    if (!pool.length) throw new DomainError(`${mine.members.length} kişilik, düelloya uygun başka takım şu an yok. Biraz sonra tekrar dene.`);
+    pool.sort((x, y) => (recent.has(x.id) - recent.has(y.id)) || Math.abs(x.elo - mine.elo) - Math.abs(y.elo - mine.elo));
+    const duel = challenge(username, pool[0].id);
+    return { duel, rival: pool[0].name };
   }
 
   function leaderboard() {
@@ -477,7 +559,7 @@ function createTeams({ store, daily, auth, now = Date.now }) {
     return { a: { id: a.id, name: a.name }, b: { id: b.id, name: b.name }, metrics, headToHead };
   }
 
-  return { create, join, leave, directory, requestJoin, invite, myRequests, acceptRequest, declineRequest, cancelRequest, settings, kick, transfer, challenge, accept, decline, cancel, finalize, view, leaderboard, profile, compare };
+  return { create, join, leave, directory, requestJoin, invite, myRequests, acceptRequest, declineRequest, cancelRequest, settings, kick, transfer, challenge, accept, decline, cancel, finalize, view, leaderboard, profile, compare, chatSend, chatList, notifications, findRival };
 }
 
 module.exports = { createTeams, MAX_SIZE };

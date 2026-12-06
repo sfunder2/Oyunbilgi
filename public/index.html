@@ -55,7 +55,10 @@
             <div class="invite row"><input id="teamCode" readonly aria-label="Takım kodu"><button id="copyTeamCode" class="ghost small">Kodu kopyala</button></div>
             <h3>Üyeler (bugün)</h3>
             <ul id="teamMembers" class="list"></ul>
-            <form id="duelForm" class="inline hidden"><input name="opponentCode" placeholder="Rakip takım kodu" maxlength="6" required><button type="submit">Düello iste</button></form>
+            <form id="duelForm" class="inline hidden"><input name="opponentCode" placeholder="Rakip takım kodu" maxlength="6" required><button type="submit">Düello iste</button><button type="button" id="findRivalBtn" class="ghost" title="ELO'su sana en yakın boştaki takıma otomatik istek gönderir">🎯 Rakip bul</button></form>
+            <h3>Takım sohbeti <span id="tChatBadge" class="badge hidden"></span></h3>
+            <ul id="tChatLog" class="t-chat-log" aria-live="polite"></ul>
+            <form id="tChatForm" class="inline"><input name="text" maxlength="300" placeholder="Takımına yaz…" autocomplete="off" required><button type="submit">Gönder</button></form>
             <div id="teamOwnerBox" class="hidden">
               <h3>Katılma istekleri <span id="reqBadge" class="badge hidden"></span></h3>
               <ul id="teamRequests" class="list"></ul>
@@ -125,6 +128,10 @@
         <div class="card">
           <h2>Açık odalar</h2>
           <ul id="roomList" class="list"></ul>
+        </div>
+        <div class="card hidden" id="notifCard">
+          <h2>🔔 Bildirimler</h2>
+          <ul id="notifList" class="list"></ul>
         </div>
         <div class="card">
           <h2>Liderlik tablosu</h2>
