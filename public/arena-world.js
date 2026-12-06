@@ -5,12 +5,12 @@ function svg(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(c
 function el(tag,cls,text,parent){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;if(parent)parent.append(e);return e;}
 function label(p,x,y,t,cls){const e=svg('text',{x,y,class:cls,'text-anchor':'middle'},p);e.textContent=t;return e;}
 const realms=[
- {x:210,y:145,c:'#44bfff',icon:'❄',name:'BUZ KRALLIĞI'},
- {x:600,y:122,c:'#ff6668',icon:'♜',name:'EJDERHA DİYARI'},
- {x:140,y:365,c:'#bc79ff',icon:'☾',name:'GÖLGE ORMANI'},
- {x:420,y:285,c:'#f98e42',icon:'▲',name:'ATEŞ ÜLKESİ'},
- {x:450,y:470,c:'#efc45d',icon:'♛',name:'ALTIN VADİ'},
- {x:785,y:365,c:'#30d9c7',icon:'✦',name:'KRİSTAL ADALARI'}
+ {x:170,y:155,c:'#44bfff',icon:'❄',name:'BUZ KRALLIĞI'},
+ {x:580,y:145,c:'#ff6668',icon:'♜',name:'EJDERHA DİYARI'},
+ {x:150,y:405,c:'#bc79ff',icon:'☾',name:'GÖLGE ORMANI'},
+ {x:385,y:275,c:'#f98e42',icon:'▲',name:'ATEŞ ÜLKESİ'},
+ {x:450,y:465,c:'#efc45d',icon:'♛',name:'ALTIN VADİ'},
+ {x:790,y:390,c:'#30d9c7',icon:'✦',name:'KRİSTAL ADALARI'}
 ];
 // Five interlocking irregular polygons per continent, with shared edges.
 const shapes=[
@@ -39,7 +39,7 @@ function makeMap(root){
  const layer=svg('g',{},canvas);const paths=[], realmCounts=[];
  for(const [a,b] of [[0,1],[0,2],[0,3],[1,3],[1,5],[2,4],[3,4],[3,5],[4,5]])svg('path',{d:'M'+realms[a].x+' '+realms[a].y+' Q500 300 '+realms[b].x+' '+realms[b].y,fill:'none',stroke:'#e5d7aa','stroke-opacity':'.45','stroke-width':2,'stroke-dasharray':'6 9'},layer);
  realms.forEach((realm,c)=>{
- const g=svg('g',{transform:'translate('+realm.x+' '+realm.y+') rotate('+[-12,8,14,-9,11,-15][c]+') scale('+[1.12,1.05,.96,.83,.9,1.13][c]+')'},layer);
+ const g=svg('g',{transform:'translate('+realm.x+' '+realm.y+') rotate('+[-12,8,14,-9,11,-15][c]+') scale('+[.92,1,.95,.78,.83,1.02][c]+')'},layer);
  shapes.forEach((shape,i)=>{
  const id=c*5+i;const tile=svg('g',{class:'empire-tile',tabindex:0,role:'button','data-tile':id},g);
  const poly=svg('polygon',{points:points(shape),fill:realm.c,'fill-opacity':'.28',stroke:realm.c,'stroke-width':3,'stroke-linejoin':'round'},tile);
@@ -83,7 +83,7 @@ function mastery(root,skills){
  function choose(skill,i,node){if(selected)selected.classList.remove('selected');selected=node;node.classList.add('selected');const b=branches[skill.name];const req=i*20;detail.replaceChildren();const intro=el('div','mastery-detail-title',undefined,detail);el('span','mastery-detail-icon',b.icon,intro).style.color=b.c;const words=el('div','',undefined,intro);el('small','empire-kicker',skill.name+' · SEVİYE '+(i+1),words);el('h3','',b.names[i],words);el('span','mastery-lock-state',skill.correct>=req?'✓ Açıldı':'🔒 Kilitli',intro);
  el('p','',req===0?'Bu uzmanlık dalının başlangıç yeteneği.':req+' doğru cevap ile açılan ustalık unvanı.',detail);const progress=el('progress','',undefined,detail);progress.max=Math.max(1,req);progress.value=req===0?1:Math.min(req,skill.correct);el('small','',skill.correct+' doğru · '+(skill.accuracy==null?'Henüz isabet verisi yok':'%'+skill.accuracy+' isabet')+' · '+Math.max(0,req-skill.correct)+' doğru kaldı',detail);}
  const angle=[-153,-90,-27,126,54];
- skills.forEach((skill,bidx)=>{const b=branches[skill.name];if(!b)return;const theta=angle[bidx]*Math.PI/180;const cx=450+Math.cos(theta)*228,cy=310+Math.sin(theta)*228;
+ skills.forEach((skill,bidx)=>{const b=branches[skill.name];if(!b)return;const theta=angle[bidx]*Math.PI/180;const cx=450+Math.cos(theta)*270,cy=310+Math.sin(theta)*270;
  const route=[];for(let i=0;i<10;i++){const row=Math.floor(i/2),side=i%2===0?-1:1;const dist=92+row*35;const spread=side*(17+row*5);const x=450+Math.cos(theta)*dist-Math.sin(theta)*spread,y=310+Math.sin(theta)*dist+Math.cos(theta)*spread;route.push([x,y]);}
  route.forEach(([x,y],i)=>{const prev=i<2?[450,310]:route[i-2];svg('path',{d:'M'+prev.join(' ')+'L'+x+' '+y,stroke:b.c,'stroke-width':i<skill.level?4:2,opacity:i<skill.level?.8:.24,fill:'none'},g);});
  label(g,cx,cy-21,skill.name.toUpperCase(),'mastery-branch-label').setAttribute('fill',b.c);label(g,cx,cy-5,'SEVİYE '+skill.level+' / 10','mastery-branch-level');
