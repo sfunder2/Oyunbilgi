@@ -660,6 +660,7 @@
     refreshArena();
     refreshSeason();
     refreshRadarTopics();
+    refreshPersonal();
     try {
       const [me, board, history] = await Promise.all([api('/api/me'), api(boardPeriod === 'teams' ? '/api/teams/leaderboard' : `/api/leaderboard?period=${boardPeriod}`), api('/api/history')]);
       home.me = me; renderHome();
@@ -692,6 +693,33 @@
   async function refreshRadarTopics(){if(radarLoaded)return;try{const topics=await api('/api/radar/topics');const select=$('#radarTopic');for(const t of topics){const o=document.createElement('option');o.value=t.id;o.textContent=t.title+' · '+t.questions+' soru';select.append(o);}if(topics.some(t=>t.id===radarRequested))select.value=radarRequested;$('#radarPlay').disabled=!select.value;radarLoaded=true;}catch{ $('#radarStatus').textContent='Oyun konuları alınamadı.'; }}
   $('#radarTopic').addEventListener('change',()=>{$('#radarPlay').disabled=!$('#radarTopic').value;});
   $('#radarPlay').addEventListener('click',async()=>{try{await emit('room:create',{mode:'solo',variant:'classic',topic:$('#radarTopic').value});}catch(e){$('#radarStatus').textContent=e.message;}});
+  const makeEl=(tag,txt,cls)=>{const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;if(cls)el.className=cls;return el;};
+  let personalChoices=null,personalBusy=false,personalVersion=0;
+  async function refreshPersonal(){
+    if(personalBusy)return;const v=++personalVersion;
+    try{const p=await api('/api/personalization');if(v!==personalVersion)return;renderPersonal(p);}catch(e){$('#personalStatus').textContent='Kişisel alan yüklenemedi.';}
+  }
+  function renderPersonal(p){
+    const topics=[...$('#radarTopic').options].filter(o=>o.value);
+    const strongest=p.skills.filter(s=>s.total>0).sort((a,b)=>b.correct-a.correct)[0];
+    $('#personalTitle').textContent='Hoş geldin, '+state.username;
+    $('#personalSummary').textContent=p.rank+' sezon ligi · '+(strongest?'En güçlü alanın: '+strongest.name:'İlk maçınla uzmanlığını keşfet');
+    $('#favoriteGames').replaceChildren(...p.favorites.map(id=>{const b=makeEl('button',topics.find(o=>o.value===id)?.textContent.split(' · ')[0]||id,'ghost');b.onclick=async()=>{try{await emit('room:create',{mode:'solo',variant:'classic',topic:id});}catch(e){$('#personalStatus').textContent=e.message;}};return b;}));
+    if(!personalChoices||!$('#favoriteChoices').children.length){personalChoices=new Set(p.favorites);$('#favoriteChoices').replaceChildren(...topics.map(o=>{const l=makeEl('label',undefined,'favorite-choice');const x=document.createElement('input');x.type='checkbox';x.value=o.value;x.checked=personalChoices.has(o.value);x.onchange=()=>{if(x.checked&&personalChoices.size>=5){x.checked=false;return;}if(x.checked)personalChoices.add(o.value);else personalChoices.delete(o.value);};l.append(x,document.createTextNode(o.textContent.split(' · ')[0]));return l;}));}
+    $('#skillTree').replaceChildren(...p.skills.map(s=>{const a=makeEl('div',undefined,'skill-node');a.append(makeEl('strong',s.name+' · Lv '+s.level));const bar=document.createElement('progress');bar.max=100;bar.value=s.progress;a.append(bar,makeEl('small',s.correct+' doğru · '+(s.accuracy===null?'Henüz veri yok':'%'+s.accuracy+' isabet')));return a;}));
+    $('#recentGames').replaceChildren(...p.recent.map(r=>makeEl('span',r.outcome+' · '+r.points+' puan · '+r.variant,'recent-chip')));
+    $('#seasonMissions').replaceChildren(...p.missions.map(m=>{const a=makeEl('div',undefined,'mission');a.append(makeEl('span',m.name+' · '+Math.min(m.value,m.target)+'/'+m.target));const bar=document.createElement('progress');bar.max=m.target;bar.value=m.value;a.append(bar);return a;}));
+    $('#seasonRewards').replaceChildren(...p.rewards.map(r=>{const b=makeEl('button',(r.id===p.equipped?'✓ ':'')+r.name+(r.unlocked?'':' · '+r.points+' puan'),'ghost');b.disabled=!r.unlocked;b.onclick=()=>savePersonal({equipped:r.id});return b;}));
+    $('#homeMe').dataset.cosmetic=p.equipped;
+  }
+  async function savePersonal(data){if(personalBusy)return;personalBusy=true;++personalVersion;try{const p=await api('/api/personalization',data);personalChoices=null;renderPersonal(p);$('#personalStatus').textContent='Kaydedildi.';}catch(e){$('#personalStatus').textContent=e.message;}finally{personalBusy=false;}}
+  $('#favoriteSave').addEventListener('click',()=>savePersonal({favorites:[...(personalChoices||[])]}));
+  $('#fullGame').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else $('#feedback').textContent='Bu tarayıcı tam ekranı desteklemiyor.';}catch{$('#feedback').textContent='Tam ekran açılamadı.';}});
+  let haptic=localStorage.getItem('oyunbilgi.haptic')==='1';
+  function paintHaptic(){const b=$('#hapticToggle');b.textContent=haptic?'Titreşim açık':'Titreşim kapalı';b.setAttribute('aria-pressed',String(haptic));}
+  function vibrate(pattern){if(haptic&&navigator.vibrate)navigator.vibrate(pattern);}
+  $('#hapticToggle').addEventListener('click',()=>{haptic=!haptic;localStorage.setItem('oyunbilgi.haptic',haptic?'1':'0');paintHaptic();vibrate(25);});paintHaptic();
+  function showIntro(data){show('intro');const root=$('#introPlayers');root.replaceChildren();data.teams.forEach((t,i)=>{if(i===1&&data.teams.length===2)root.append(makeEl('strong','VS','intro-vs'));const group=makeEl('div',undefined,'intro-team');group.append(makeEl('h3',t.name));for(const m of t.members){const card=makeEl('div',undefined,'intro-player');card.dataset.cosmetic=m.card?.cosmetic||'bronze';card.append(makeEl('span',m.username.slice(0,1).toLocaleUpperCase('tr'),'avatar'),makeEl('b',m.username),makeEl('small',(m.card?.league||'Yeni oyuncu')+' · '+(m.card?.elo??'—')+' Elo'),makeEl('small',m.card?.winRate==null?'Galibiyet verisi yok':'%'+m.card.winRate+' galibiyet'));group.append(card);}root.append(group);});}
   let lastRooms = [];
   function renderRooms(rooms) {
     if (rooms) lastRooms = rooms;
@@ -1025,6 +1053,7 @@
     const btn = e.target.closest('[data-choice]');
     if (!btn || btn.disabled) return;
     const choice = Number(btn.dataset.choice);
+    vibrate(18);
     sfx.play('click');
     document.querySelectorAll('.option').forEach((b) => (b.disabled = true));
     btn.classList.add('picked');
@@ -1055,6 +1084,7 @@
       else if (i === state.myChoice) b.classList.add('wrong');
     });
     const mine = results.find((r) => r.username === state.username);
+    if(mine&&!mine.skipped)vibrate(mine.correct?35:[35,45,35]);
     state.answered = true;
     renderJokers();
     if (mine && mine.correct) { sfx.play('correct'); bump(); } else if (mine && !mine.skipped) sfx.play('wrong');
@@ -1172,6 +1202,7 @@
       startTimer(durationMs, remainingMs);
       if (by !== state.username) $('#feedback').textContent = `${by} süre jokerini kullandı: +5 saniye.`;
     });
+    socket.on('game:intro', showIntro);
     socket.on('game:question', onQuestion);
     socket.on('game:answered', onAnswered);
     socket.on('game:reveal', onReveal);
