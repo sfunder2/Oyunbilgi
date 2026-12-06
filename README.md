@@ -78,3 +78,6 @@ Yeni soru eklemek için `src/questions.js` içindeki ilgili kategoriye `[soru, d
 - Takım sohbeti (kalıcı, son 100 mesaj; katılma/ayrılma sistem mesajları), okunmamış sayacı.
 - 🔔 Bildirimler: davetler, bekleyen istekler, düello istekleri, oynanmamış düello günü, yeni sohbet mesajları.
 - 🎯 Rakip bul: kaptan tek tıkla ELO'su en yakın, aynı büyüklükte, boştaki takıma düello isteği gönderir.
+
+## Arayüz (paket 1)
+Koyu/açık/otomatik tema (🌗 düğmesi, seçim saklanır), yumuşak geçişler, yükleme iskeletleri, odak halkaları, "hareketi azalt" desteği ve mobilde alt gezinme çubuğu (Günlük, Oyna, Takım, Sıralama).
