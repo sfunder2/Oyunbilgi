@@ -84,3 +84,6 @@ Koyu/açık/otomatik tema (🌗 düğmesi, seçim saklanır), yumuşak geçişle
 
 ## Arayüz (paket 2): ana sayfa özeti
 Lobi'nin üstünde günlük soru kartı (canlı geri sayım, seri ateşi), kişisel özet (lig, ELO, isabet), takım/aktif düello kartı ve hızlı eylem düğmeleri (Günlük, Hızlı eşleşme, Rakip bul, Takımım).
+
+## Arayüz (paket 3): soru ekranı
+Daire geri sayım (yeşilden kırmızıya), doğru cevapta konfeti ve uçan puan, yanlışta sarsıntı, combo rozeti (art arda doğrular), cevap sonrası "doğru cevap" kartı ve joker animasyonu. Günlük sorularda ve canlı odalarda çalışır; "hareketi azalt" ayarına uyar.

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Oyunbilgi · Oyun Bilgi Yarışması</title>
-  <link rel="stylesheet" href="style.css?v=ui-2"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <link rel="stylesheet" href="style.css?v=ui-3"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -176,12 +176,14 @@
       <div class="card question-card daily-q">
         <div class="row between">
           <span class="pill" id="dCategory"></span>
+          <div class="ring" id="dRing" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="16"/><circle class="ring-fg" cx="18" cy="18" r="16"/></svg><b></b></div><span class="pill combo hidden" id="dCombo" role="status"></span>
           <span class="muted" id="dProgress"></span>
         </div>
         <div class="timer"><div id="dTimerBar"></div></div>
         <h2 id="dText"></h2>
         <div id="dOptions" class="options"></div>
         <p id="dFeedback" class="feedback"></p>
+        <div id="dAnswerCard" class="answer-card hidden" role="status"></div>
       </div>
     </section>
 
@@ -217,6 +219,7 @@
         <div class="card question-card">
           <div class="row between">
             <span class="pill" id="qCategory"></span>
+            <div class="ring" id="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="16"/><circle class="ring-fg" cx="18" cy="18" r="16"/></svg><b></b></div><span class="pill combo hidden" id="combo" role="status"></span>
             <span class="muted" id="qProgress"></span>
           </div>
           <div class="timer"><div id="timerBar"></div></div>
@@ -228,6 +231,7 @@
             <button class="joker" data-joker="skip" title="Cevap vermeden 50 puan al">Pas (+50)</button>
           </div>
           <p id="feedback" class="feedback"></p>
+          <div id="answerCard" class="answer-card hidden" role="status"></div>
         </div>
         <div class="card">
           <h3>Skor</h3>
@@ -277,6 +281,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
-  <script src="app.js?v=ui-2"></script>
+  <script src="app.js?v=ui-3"></script>
 </body>
 </html>
