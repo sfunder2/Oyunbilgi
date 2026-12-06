@@ -182,7 +182,7 @@
   // ---------- Oyun ----------
   function renderScores(el, teams, { showAnswered = false } = {}) {
     el.innerHTML = teams.map((t) => `<div class="score-team ${t.id}">
-      <div class="head"><span>${esc(t.name)}</span><span>${t.score}</span></div>
+      <div class="head"><span>${esc(t.name)}</span><span>${t.territories===undefined?t.score: t.territories+' bölge · '+t.score+' puan'}</span></div>
       <ul>${t.members.map((m) => `<li><span>${esc(m.username)}${showAnswered && state.answeredBy.has(m.username) ? ' <span class="done">✓</span>' : ''}</span><span>${m.points}</span></li>`).join('')}</ul>
     </div>`).join('');
   }
