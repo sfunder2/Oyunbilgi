@@ -206,18 +206,23 @@ function activeCategories() {
 const poolOf = (cat) => (BANK[cat] || (dynamicCategories[cat] && dynamicCategories[cat]()) || []);
 
 function buildRounds(roundCount, perRound, rand = Math.random, variant) {
-  const all = activeCategories();
-  const preferred=variant==='media'?all.filter(c=>/Görsel|Ekran Görüntüsü|Kapak|Sesli|Logo|Harita Şeması|Müzik/i.test(c)):variant==='boss'?all.filter(c=>/Boss|Uzman|Mekanik/i.test(c)):all;
-  const cats=(preferred.length>=roundCount?preferred:[...preferred,...all.filter(c=>!preferred.includes(c))]).filter(c=>poolOf(c).length>=perRound);
+  if (variant==='media') {
+    const local=require('./media-questions').dynamic();
+    const media={...local,...Object.fromEntries(Object.entries(dynamicCategories).filter(([cat])=>/Ekran Görüntüsü|Kapak/.test(cat)))};
+    return shuffle(Object.entries(media),rand).filter(([,load])=>load().length>=perRound).slice(0,roundCount).map(([category,load])=>({category,questions:shuffle(load(),rand).slice(0,perRound).map(row=>makeQuestion(category,row,rand))}));
+  }
+  const all=activeCategories();
+  const preferred=variant==='boss'?all.filter(c=>/Boss|Uzman|Mekanik/i.test(c)):all;
+  const cats=(preferred.length?preferred:all).filter(c=>poolOf(c).length>=perRound);
   if(!cats.length)return [];
-  const pools = Object.fromEntries(cats.map((c) => [c, shuffle(poolOf(c), rand)]));
-  const order = shuffle(cats, rand);
+  const pools=Object.fromEntries(cats.map(c=>[c,shuffle(poolOf(c),rand)]));
+  const order=shuffle(cats,rand);
   const eligible=order.filter(c=>pools[c].length>=perRound);
   const rounds = [];
   for (let r = 0; r < roundCount; r++) {
     const available=eligible.filter(c=>pools[c].length>=perRound);
     if(!available.length)break;
-    const category = available[r % available.length];
+    const category = available.find(c=>!rounds.some(round=>round.category===c)) || available[0];
     const questions = pools[category].splice(0, perRound).map((row) => makeQuestion(category, row, rand));
     rounds.push({ category, questions });
   }
