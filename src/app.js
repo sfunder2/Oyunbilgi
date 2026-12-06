@@ -125,6 +125,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.post('/api/arena/friends',arenaRoute((u,req)=>{const other=auth.getUser(String(req.body.username||''));if(!other)throw Error('Oyuncu bulunamadı.');if(platform.profile(u).friends.includes(other.username))throw Error('Zaten arkadaşsınız.');platform.friendRequest(store,u.username,other.username);return {ok:true};}));
   app.post('/api/arena/accept',arenaRoute((u,req)=>{platform.acceptFriend(store,u,req.body.id,auth.getUser);return {ok:true};}));
   app.get('/api/season',arenaRoute(u=>require('./season').snapshot(store,u.username,now())));
+  app.get('/api/radar/topics',(req,res)=>{const t=require('./radar-topics'),bank=require('./questions').BANK;res.json(Object.entries(t.TOPICS).map(([id,title])=>({id,title,questions:t.matching(bank,id).length})).filter(x=>x.questions>=3));});
   app.get('/api/tournaments',arenaRoute(()=>tournaments.list(store).slice(-100)));
   app.post('/api/tournaments',arenaRoute((u,req)=>tournaments.create(store,u.username,req.body.name,Number(req.body.size))));
   app.post('/api/tournaments/join',arenaRoute((u,req)=>tournaments.join(store,req.body.id,u.username)));
@@ -260,18 +261,19 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
         }
       });
 
-    on('room:create', ({ mode, variant='classic' }) => {
+    on('room:create', ({ mode, variant='classic', topic=null }) => {
       if (!parseMode(mode)) throw new Error('Geçersiz oyun modu.');
       if(mode==='royale')variant='royale';
       else if(variant==='royale')throw Error('Battle Royale için bireysel arena oluştur.');
       if(variant==='boss' && mode!=='solo')throw Error('Boss Rush tek oyunculu başlar.');
+      if(topic!==null && (mode!=='solo'||variant!=='classic'||require('./radar-topics').matching(require('./questions').BANK,topic).length<3))throw Error('Geçersiz oyun konusu.');
       leaveCurrent();
       const code = newCode();
       const room = new Room({
         code,
         mode,
         host: username,
-        config: {...platform.modeConfig(variant),...gameConfig,variant:Object.hasOwn(platform.MODES,variant)?variant:'classic'},
+        config: {...platform.modeConfig(variant),...gameConfig,variant:Object.hasOwn(platform.MODES,variant)?variant:'classic',topic},
         emit: (event, data) => io.to(code).emit(event, data),
         onFinish: (summary) => {
           recordMatch(summary);
@@ -297,7 +299,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
     on('room:quick', ({ mode }) => {
       const parsed = parseMode(mode);
       if (!parsed) throw new Error('Geçersiz oyun modu.');
-      if (parsed.solo) throw new Error('Tek başına mod için hızlı eşleşme gerekmez.');
+      if (parsed.solo || parsed.royale) throw new Error('Bu mod için özel oda oluştur.');
       leaveCurrent();
       // Aynı moddaki bekleyen hızlı eşleşme odaları arasında en dolu olanı seç; takımlar zaten dengeli dolar.
       const candidates = [...rooms.values()]
