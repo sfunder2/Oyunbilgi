@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { io: ioc } = require('socket.io-client');
 const { createApp } = require('../src/app');
 
-const FAST = { questionMs: 400, revealMs: 30, roundBreakMs: 30 };
+const FAST = { questionMs: 400, revealMs: 30, roundBreakMs: 30, quickStartMs: 40 };
 
 async function startServer() {
   const ctx = createApp({ gameConfig: FAST });
@@ -116,6 +116,47 @@ test('tek başına mod hemen başlar, cevap verilmezse süre dolunca ilerler', a
     assert.strictEqual(summary.teams.length, 1);
   } finally {
     s.close();
+    srv.io.close();
+  }
+});
+
+test('hızlı eşleşme: 2vs2 oyuncuları aynı odaya, dengeli takımlara yerleştirir ve dolunca başlatır', async () => {
+  const srv = await startServer();
+  const sockets = [];
+  try {
+    for (const n of ['oyuncu1', 'oyuncu2', 'oyuncu3', 'oyuncu4', 'oyuncu5']) sockets.push(await client(srv.url, await register(srv.url, n)));
+    const [a1, a2, a3, a4, b1] = sockets;
+
+    // Farklı modlar karışmaz.
+    const r1 = await a1.call('room:quick', { mode: 2 });
+    const rOther = await b1.call('room:quick', { mode: 1 });
+    assert.ok(r1.ok && rOther.ok);
+    assert.notStrictEqual(r1.code, rOther.code);
+    assert.strictEqual(r1.created, true);
+
+    const started = new Promise((r) => a1.once('game:start', r));
+    const r2 = await a2.call('room:quick', { mode: 2 });
+    const r3 = await a3.call('room:quick', { mode: 2 });
+    assert.strictEqual(r2.code, r1.code);
+    assert.strictEqual(r3.code, r1.code);
+    assert.strictEqual(r2.created, false);
+
+    const room = srv.rooms.get(r1.code);
+    assert.strictEqual(room.status, 'lobby'); // henüz dolmadı
+    await a4.call('room:quick', { mode: 2 });
+    assert.deepStrictEqual([room.membersOf('A').length, room.membersOf('B').length], [2, 2]);
+    await started; // dolunca kendiliğinden başlar
+    assert.strictEqual(room.status, 'playing');
+
+    // Oda doluyken yeni arayan yeni oda açar; solo için hızlı eşleşme yok.
+    const late = await b1.call('room:quick', { mode: 2 });
+    assert.strictEqual(late.created, true);
+    assert.notStrictEqual(late.code, r1.code);
+    assert.strictEqual((await a1.call('room:quick', { mode: 'solo' })).ok, false);
+    assert.strictEqual((await a1.call('room:quick', { mode: 9 })).ok, false);
+  } finally {
+    sockets.forEach((s) => s.close());
+    srv.rooms.forEach((r) => r.stop());
     srv.io.close();
   }
 });

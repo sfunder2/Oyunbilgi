@@ -116,6 +116,12 @@
     })
   );
 
+  $('#quickForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('#lobbyError').textContent = '';
+    try { await emit('room:quick', { mode: $('#quickMode').value }); } catch (err) { $('#lobbyError').textContent = err.message; }
+  });
+
   $('#joinForm').addEventListener('submit', (e) => {
     e.preventDefault();
     joinRoom(new FormData(e.target).get('code'));
@@ -144,6 +150,12 @@
     const isHost = room.host === state.username;
     $('#startBtn').classList.toggle('hidden', !isHost);
     $('#startBtn').disabled = !room.canStart;
+    if (room.quick) {
+      $('#startHint').textContent = room.players < room.capacity
+        ? `Rakipler bekleniyor (${room.players}/${room.capacity}). Oda dolunca oyun kendiliğinden başlar.`
+        : 'Oda doldu, oyun başlıyor…';
+      return;
+    }
     $('#startHint').textContent = isHost
       ? room.canStart ? 'Hazır olduğunuzda başlatabilirsin. Takımlar eksik olsa da puan ortalaması sayesinde maç adil kalır.' : 'Başlatmak için her takımda en az bir oyuncu olmalı.'
       : 'Oda sahibinin oyunu başlatması bekleniyor…';
@@ -271,6 +283,7 @@
     });
     socket.on('rooms', renderRooms);
     socket.on('room:state', renderRoom);
+    socket.on('room:countdown', ({ ms }) => { $('#startHint').textContent = `Oda doldu, oyun ${Math.round(ms / 1000)} saniye içinde başlıyor…`; });
     socket.on('game:start', () => { lastScores = null; });
     socket.on('game:question', onQuestion);
     socket.on('game:answered', onAnswered);

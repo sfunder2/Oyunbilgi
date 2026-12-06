@@ -100,6 +100,7 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
   }
 
   function closeRoom(room) {
+    clearTimeout(room.autoStartTimer);
     room.stop();
     rooms.delete(room.code);
     for (const [u, c] of userRoom) if (c === room.code) userRoom.delete(u);
@@ -121,6 +122,21 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
     const existing = rooms.get(userRoom.get(username));
     if (existing) enterRoom(existing);
 
+    // Hızlı eşleşme odası dolduysa kısa bir geri sayımdan sonra oyunu başlat.
+    function maybeAutoStart(room) {
+      if (!room.quick || !room.full || room.status !== 'lobby' || room.autoStartTimer) return;
+      const ms = room.config.quickStartMs;
+      io.to(room.code).emit('room:countdown', { ms });
+      room.autoStartTimer = setTimeout(() => {
+        room.autoStartTimer = null;
+        if (rooms.get(room.code) === room && room.status === 'lobby' && room.full) {
+          room.start(room.host);
+          broadcastState(room);
+          broadcastRooms();
+        }
+      }, ms);
+    }
+
     function enterRoom(room, team) {
       room.join(username, team);
       userRoom.set(username, room.code);
@@ -129,6 +145,7 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
       broadcastState(room);
       if (room.status === 'playing' && room.current) socket.emit('game:question', room.questionPayload());
       broadcastRooms();
+      maybeAutoStart(room);
     }
 
     function leaveCurrent() {
@@ -174,6 +191,37 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
       enterRoom(room);
       if (room.solo) room.start(username);
       return { code };
+    });
+
+    on('room:quick', ({ mode }) => {
+      const parsed = parseMode(mode);
+      if (!parsed) throw new Error('Geçersiz oyun modu.');
+      if (parsed.solo) throw new Error('Tek başına mod için hızlı eşleşme gerekmez.');
+      leaveCurrent();
+      // Aynı moddaki bekleyen hızlı eşleşme odaları arasında en dolu olanı seç; takımlar zaten dengeli dolar.
+      const candidates = [...rooms.values()]
+        .filter((r) => r.quick && r.status === 'lobby' && r.mode === parsed.teamSize && !r.full)
+        .sort((a, b) => b.players.size - a.players.size);
+      let room = candidates[0];
+      if (!room) {
+        const code = newCode();
+        room = new Room({
+          code,
+          mode: parsed.teamSize,
+          host: username,
+          quick: true,
+          config: gameConfig,
+          emit: (event, data) => io.to(code).emit(event, data),
+          onFinish: (summary) => {
+            recordMatch(summary);
+            for (const [u, c] of userRoom) if (c === code) userRoom.delete(u);
+            rooms.delete(code);
+          },
+        });
+        rooms.set(code, room);
+      }
+      enterRoom(room);
+      return { code: room.code, created: room.players.size === 1 };
     });
 
     on('room:join', ({ code, team }) => {
