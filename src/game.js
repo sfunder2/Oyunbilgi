@@ -244,8 +244,8 @@ class Room {
       totalQuestions,
       teams: scores,
     };
+    this.onFinish(summary); // istatistikleri işler ve özete ELO bilgisini ekler
     this.emit('game:end', summary);
-    this.onFinish(summary);
   }
 
   stop() {

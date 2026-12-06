@@ -72,18 +72,43 @@
   });
 
   // ---------- Lobi ----------
+  let boardPeriod = 'elo';
+  document.querySelectorAll('#boardTabs .tab').forEach((t) =>
+    t.addEventListener('click', () => {
+      boardPeriod = t.dataset.period;
+      document.querySelectorAll('#boardTabs .tab').forEach((x) => x.classList.toggle('active', x === t));
+      refreshLobby();
+    })
+  );
+
+  function renderBoard(board) {
+    const cols = {
+      elo: ['Lig', 'ELO', 'Maç'],
+      weekly: ['Haftalık puan', 'Maç', 'Galibiyet'],
+      all: ['Puan', 'Maç', 'Galibiyet'],
+    }[boardPeriod];
+    $('#boardHead').innerHTML = `<tr><th>#</th><th>Oyuncu</th>${cols.map((c) => `<th>${c}</th>`).join('')}</tr>`;
+    const cells = (r) => ({
+      elo: [`${r.leagueIcon} ${esc(r.league)}`, r.elo, r.matches],
+      weekly: [r.weeklyPoints, r.matches, r.wins],
+      all: [r.points, r.matches, r.wins],
+    }[boardPeriod]);
+    $('#leaderboard').innerHTML = board.length
+      ? board.map((r, i) => `<tr class="${r.username === state.username ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.username)}</td>${cells(r).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')
+      : '<tr><td colspan="5" class="muted">Henüz kayıt yok.</td></tr>';
+  }
+
   async function refreshLobby() {
     try {
-      const [me, board, history] = await Promise.all([api('/api/me'), api('/api/leaderboard'), api('/api/history')]);
+      const [me, board, history] = await Promise.all([api('/api/me'), api(`/api/leaderboard?period=${boardPeriod}`), api('/api/history')]);
       const s = me.stats;
       $('#myStats').innerHTML = `
+        <div><b>${me.leagueIcon}</b>${esc(me.league)} · ${s.elo}</div>
         <div><b>${s.points}</b>Puan</div>
         <div><b>${s.matches}</b>Maç</div>
         <div><b>${s.wins}</b>Galibiyet</div>
         <div><b>${s.answered ? Math.round((s.correct / s.answered) * 100) : 0}%</b>İsabet</div>`;
-      $('#leaderboard').innerHTML = board.length
-        ? board.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.username)}</td><td>${r.points}</td><td>${r.matches}</td><td>${r.wins}</td><td>${r.accuracy}%</td></tr>`).join('')
-        : '<tr><td colspan="6" class="muted">Henüz maç oynanmadı.</td></tr>';
+      renderBoard(board);
       $('#history').innerHTML = history.length
         ? history.map((m) => {
             const mine = m.teams.find((t) => t.members.some((x) => x.username === state.username));
@@ -264,6 +289,13 @@
     else title = mine && summary.winner === mine.id ? 'Kazandınız! 🏆' : 'Kaybettiniz, bir dahakine!';
     $('#resultTitle').textContent = title;
     renderScores($('#resultScores'), summary.teams);
+    const me = mine && mine.members.find((m) => m.username === state.username);
+    if (me && me.elo && summary.winner !== null) {
+      const d = me.elo.after - me.elo.before;
+      $('#resultElo').innerHTML = `ELO ${me.elo.before} → <b>${me.elo.after}</b> <span class="${d >= 0 ? 'up' : 'down'}">(${d >= 0 ? '+' : ''}${d})</span> · ${esc(me.elo.league)}`;
+    } else {
+      $('#resultElo').textContent = summary.winner === null ? 'Antrenman maçı, ELO değişmez.' : '';
+    }
     state.room = null;
     lastScores = null;
   }

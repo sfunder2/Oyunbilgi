@@ -69,8 +69,13 @@
         </div>
         <div class="card">
           <h2>Liderlik tablosu</h2>
+          <div class="tabs small" id="boardTabs">
+            <button class="tab active" data-period="elo">Lig</button>
+            <button class="tab" data-period="weekly">Bu hafta</button>
+            <button class="tab" data-period="all">Tüm zamanlar</button>
+          </div>
           <table class="table">
-            <thead><tr><th>#</th><th>Oyuncu</th><th>Puan</th><th>Maç</th><th>Galibiyet</th><th>İsabet</th></tr></thead>
+            <thead id="boardHead"></thead>
             <tbody id="leaderboard"></tbody>
           </table>
         </div>
@@ -127,6 +132,7 @@
     <section id="view-result" class="view hidden card narrow center">
       <h2 id="resultTitle"></h2>
       <div id="resultScores"></div>
+      <p id="resultElo" class="elo"></p>
       <button id="backBtn" class="big">Lobiye dön</button>
     </section>
   </main>

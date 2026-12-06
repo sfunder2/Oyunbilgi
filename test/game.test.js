@@ -92,6 +92,15 @@ test('2vs2 maçı baştan sona oynanır, puanlar ve liderlik tablosu güncelleni
     assert.ok(['ali', 'veli'].includes(board[0].username));
     assert.strictEqual(board[0].wins, 1);
     assert.strictEqual(board[0].accuracy, 100);
+    // ELO: eşit dereceli iki takımda kazananlar +16, kaybedenler -16.
+    assert.ok(a.members.every((m) => m.elo.before === 1000 && m.elo.after === 1016));
+    assert.ok(b.members.every((m) => m.elo.after === 984));
+    const elo = await (await fetch(srv.url + '/api/leaderboard?period=elo')).json();
+    assert.deepStrictEqual([elo[0].elo, elo[3].elo], [1016, 984]);
+    assert.strictEqual(elo[0].league, 'Bronz');
+    const weekly = await (await fetch(srv.url + '/api/leaderboard?period=weekly')).json();
+    assert.strictEqual(weekly.length, 2); // yalnızca puan alanlar
+    assert.ok(weekly[0].weeklyPoints >= 1500);
     assert.strictEqual(srv.rooms.size, 0);
   } finally {
     sockets.forEach((s) => s.close());
