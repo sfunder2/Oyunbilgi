@@ -71,8 +71,23 @@
     show('auth');
   });
 
+  // ---------- Arena ----------
+  async function refreshArena(){
+    try{
+      const a=await api('/api/arena'),p=a.profile;
+      $('#arenaProfile').innerHTML='<div class="arena-rank">'+esc(p.rank)+' · '+p.rating+' Elo</div><p>Seviye '+p.level+' · '+p.xp+' XP</p><progress max="500" value="'+(p.xp%500)+'"></progress><p>'+p.badges.map(esc).join(' · ')+'</p>';
+      $('#arenaCoach').innerHTML=a.coaching.length?a.coaching.map(c=>'<p>'+esc(c.category)+' · %'+c.accuracy+'</p>').join(''):'İlk maçından sonra öneriler burada.';
+      $('#arenaFriends').textContent=p.friends.join(', ')||'Henüz arkadaşın yok.';
+      $('#arenaRequests').replaceChildren(...a.requests.map(r=>{const b=document.createElement('button');b.textContent=r.from+' · Kabul et';b.onclick=async()=>{try{await api('/api/arena/accept',{id:r.id});await refreshArena();}catch(e){$('#arenaStatus').textContent=e.message;}};return b;}));
+      $('#arenaLadder').innerHTML=a.ladder.map((r,i)=>'<p>'+(i+1)+'. '+esc(r.username)+' · '+esc(r.rank)+' · '+r.rating+'</p>').join('')||'Henüz dereceli maç yok.';
+    }catch(e){$('#arenaStatus').textContent=e.message;}
+  }
+  $('#friendForm').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/arena/friends',{username:new FormData(e.target).get('username')});$('#arenaStatus').textContent='İstek gönderildi.';e.target.reset();}catch(err){$('#arenaStatus').textContent=err.message;}});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
   // ---------- Lobi ----------
   async function refreshLobby() {
+    refreshArena();
     try {
       const [me, board, history] = await Promise.all([api('/api/me'), api('/api/leaderboard'), api('/api/history')]);
       const s = me.stats;
@@ -112,7 +127,7 @@
   document.querySelectorAll('.mode').forEach((b) =>
     b.addEventListener('click', async () => {
       $('#lobbyError').textContent = '';
-      try { await emit('room:create', { mode: b.dataset.mode }); } catch (err) { $('#lobbyError').textContent = err.message; }
+      try { await emit('room:create', { mode: b.dataset.mode, variant: $('#variant').value }); } catch (err) { $('#lobbyError').textContent = err.message; }
     })
   );
 
