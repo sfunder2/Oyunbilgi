@@ -1,6 +1,7 @@
 'use strict';
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const { weekKey, normalizeUser } = require('./ranking');
 
 const USERNAME_RE = /^[\p{L}\p{N}_.-]{3,20}$/u;
 
@@ -28,7 +29,7 @@ function createAuth(store) {
       username,
       passwordHash: bcrypt.hashSync(password, 10),
       createdAt: new Date().toISOString(),
-      stats: { matches: 0, wins: 0, points: 0, correct: 0, answered: 0 },
+      stats: { matches: 0, wins: 0, points: 0, correct: 0, answered: 0, elo: 1000, weeklyPoints: 0, weekKey: weekKey() },
     };
     return { username, token: issueToken(username) };
   }
@@ -43,7 +44,8 @@ function createAuth(store) {
 
   function userFromToken(token) {
     const name = token && store.data.tokens[token];
-    return name ? store.data.users[key(name)] || null : null;
+    const user = name ? store.data.users[key(name)] : null;
+    return user ? normalizeUser(user) : null;
   }
 
   function logout(token) {
@@ -54,7 +56,8 @@ function createAuth(store) {
   }
 
   function getUser(username) {
-    return store.data.users[key(username)] || null;
+    const user = store.data.users[key(username)];
+    return user ? normalizeUser(user) : null;
   }
 
   return { register, login, logout, userFromToken, getUser };

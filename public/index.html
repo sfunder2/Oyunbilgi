@@ -10,6 +10,7 @@
   <header class="topbar">
     <h1>Oyun<span>bilgi</span></h1>
     <div id="userbox" class="hidden">
+      <button id="muteBtn" class="ghost small" aria-label="Sesi aç/kapat">🔊</button>
       <span id="whoami"></span>
       <button id="logoutBtn" class="ghost small">Çıkış</button>
     </div>
@@ -69,10 +70,17 @@
         </div>
         <div class="card">
           <h2>Liderlik tablosu</h2>
-          <table class="table">
-            <thead><tr><th>#</th><th>Oyuncu</th><th>Puan</th><th>Maç</th><th>Galibiyet</th><th>İsabet</th></tr></thead>
-            <tbody id="leaderboard"></tbody>
-          </table>
+          <div class="tabs small" id="boardTabs">
+            <button class="tab active" data-period="elo">Lig</button>
+            <button class="tab" data-period="weekly">Bu hafta</button>
+            <button class="tab" data-period="all">Tüm zamanlar</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead id="boardHead"></thead>
+              <tbody id="leaderboard"></tbody>
+            </table>
+          </div>
         </div>
         <div class="card">
           <h2>İstatistiklerin</h2>
@@ -90,6 +98,10 @@
         <button id="leaveBtn" class="ghost">Odadan çık</button>
       </div>
       <p class="muted">Arkadaşlarına oda kodunu ver, onlar da "Katıl" ile gelsin. Takımına tıklayarak takım değiştirebilirsin.</p>
+      <div class="invite row">
+        <input id="inviteLink" readonly aria-label="Davet linki">
+        <button id="copyInvite" class="ghost">Davet linkini kopyala</button>
+      </div>
       <div id="teams" class="teams"></div>
       <button id="startBtn" class="big">Oyunu başlat</button>
       <p class="muted" id="startHint"></p>
@@ -107,6 +119,11 @@
           <div class="timer"><div id="timerBar"></div></div>
           <h2 id="qText"></h2>
           <div id="options" class="options"></div>
+          <div class="jokers" id="jokers">
+            <button class="joker" data-joker="fifty" title="İki yanlış şıkkı eler">50:50</button>
+            <button class="joker" data-joker="time" title="Soruya 5 saniye ekler (herkes için)">+5 sn</button>
+            <button class="joker" data-joker="skip" title="Cevap vermeden 50 puan al">Pas (+50)</button>
+          </div>
           <p id="feedback" class="feedback"></p>
         </div>
         <div class="card">
@@ -127,11 +144,30 @@
     <section id="view-result" class="view hidden card narrow center">
       <h2 id="resultTitle"></h2>
       <div id="resultScores"></div>
+      <p id="resultElo" class="elo"></p>
       <button id="backBtn" class="big">Lobiye dön</button>
     </section>
   </main>
 
+  <!-- Oda sohbeti: bekleme odasında ve oyun sırasında görünür -->
+  <aside id="chatPanel" class="chat hidden">
+    <button id="chatToggle" class="chat-head" aria-expanded="true">💬 Sohbet <span id="chatBadge" class="badge hidden"></span></button>
+    <div id="chatBody">
+      <div id="chatLog" class="chat-log"></div>
+      <div class="reactions" id="reactions">
+        <button data-emoji="👏">👏</button><button data-emoji="😂">😂</button><button data-emoji="🔥">🔥</button>
+        <button data-emoji="😮">😮</button><button data-emoji="💪">💪</button><button data-emoji="😢">😢</button>
+      </div>
+      <form id="chatForm" class="inline">
+        <input id="chatInput" maxlength="200" placeholder="Mesaj yaz…" autocomplete="off">
+        <button type="submit">Gönder</button>
+      </form>
+    </div>
+  </aside>
+  <div id="floaters" class="floaters" aria-hidden="true"></div>
+
   <script src="/socket.io/socket.io.js"></script>
+  <script src="sfx.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

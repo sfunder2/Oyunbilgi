@@ -1,6 +1,7 @@
 'use strict';
 const { buildRounds } = require('./questions');
 const { answerPoints, teamScore } = require('./scoring');
+const { shuffle } = require('./questions');
 
 const DEFAULTS = {
   quickStartMs: 3000, // hızlı eşleşmede oda dolduktan sonra başlama gecikmesi
@@ -10,6 +11,10 @@ const DEFAULTS = {
   revealMs: 3000,
   roundBreakMs: 4000,
 };
+
+const JOKER_TYPES = ['fifty', 'time', 'skip'];
+const EXTRA_TIME_MS = 5000; // süre jokeri: soruya eklenen süre (herkes için)
+const SKIP_POINTS = 50; // pas jokeri: soruyu cevaplamadan garanti puan
 
 const TEAM_NAMES = { A: 'Kırmızı Takım', B: 'Mavi Takım' };
 
@@ -23,6 +28,10 @@ function parseMode(mode) {
 
 function modeLabel(mode) {
   return mode === 'solo' ? 'Tek Başına' : `${mode}vs${mode}`;
+}
+
+function freshJokers() {
+  return { fifty: true, time: true, skip: true };
 }
 
 class Room {
@@ -51,6 +60,7 @@ class Room {
     this.rand = rand || Math.random;
     this.status = 'lobby'; // lobby | playing | finished
     this.players = new Map(); // username -> { username, team, points, correct, connected }
+    this.chat = []; // son mesajlar, odaya sonradan girene gösterilir
     this.timer = null;
     this.current = null;
   }
@@ -83,7 +93,7 @@ class Room {
         .filter((t) => this.membersOf(t).length < this.teamSize)
         .sort((a, b) => this.membersOf(a).length - this.membersOf(b).length)[0];
     }
-    const p = { username, team: chosen, points: 0, correct: 0, connected: true };
+    const p = { username, team: chosen, points: 0, correct: 0, connected: true, jokers: freshJokers() };
     this.players.set(username, p);
     return p;
   }
@@ -130,6 +140,7 @@ class Room {
       throw new Error(this.solo ? 'Oyun başlatılamıyor.' : 'Her takımda en az bir oyuncu olmalı.');
     }
     this.status = 'playing';
+    for (const p of this.players.values()) p.jokers = freshJokers();
     this.rounds = buildRounds(this.config.rounds, this.config.questionsPerRound, this.rand);
     this.roundIndex = 0;
     this.questionIndex = 0;
@@ -140,7 +151,8 @@ class Room {
   askQuestion() {
     const round = this.rounds[this.roundIndex];
     const q = round.questions[this.questionIndex];
-    this.current = { q, startedAt: Date.now(), answers: new Map() };
+    const startedAt = Date.now();
+    this.current = { q, startedAt, endsAt: startedAt + this.config.questionMs, answers: new Map(), hidden: new Map() };
     this.emit('game:question', this.questionPayload());
     this.timer = setTimeout(() => this.endQuestion(), this.config.questionMs);
   }
@@ -155,8 +167,8 @@ class Room {
       category: q.category,
       text: q.text,
       options: q.options,
-      durationMs: this.config.questionMs,
-      remainingMs: Math.max(0, this.config.questionMs - (Date.now() - startedAt)),
+      durationMs: this.current.endsAt - startedAt,
+      remainingMs: Math.max(0, this.current.endsAt - Date.now()),
       answered: [...this.current.answers.keys()],
     };
   }
@@ -172,6 +184,35 @@ class Room {
     this.emit('game:answered', { username });
     this.maybeEndQuestionEarly();
     return { correct, points };
+  }
+
+  /** Joker kullanımı. Her oyuncu her jokeri maç başına bir kez kullanabilir. */
+  useJoker(username, type) {
+    const p = this.players.get(username);
+    if (!JOKER_TYPES.includes(type)) throw new Error('Geçersiz joker.');
+    if (!p || !this.current || this.current.answers.has(username)) throw new Error('Şu an joker kullanamazsın.');
+    if (!p.jokers[type]) throw new Error('Bu jokeri zaten kullandın.');
+    const cur = this.current;
+    let result = {};
+    if (type === 'fifty') {
+      const wrong = cur.q.options.map((_, i) => i).filter((i) => i !== cur.q.answer);
+      const hidden = shuffle(wrong, this.rand).slice(0, 2).sort();
+      cur.hidden.set(username, hidden);
+      result = { hidden };
+    } else if (type === 'time') {
+      cur.endsAt += EXTRA_TIME_MS;
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.endQuestion(), Math.max(0, cur.endsAt - Date.now()));
+      this.emit('game:extended', { by: username, remainingMs: cur.endsAt - Date.now(), durationMs: cur.endsAt - cur.startedAt });
+    } else {
+      cur.answers.set(username, { choice: null, correct: false, points: SKIP_POINTS, skipped: true });
+      this.emit('game:answered', { username });
+      result = { points: SKIP_POINTS };
+    }
+    p.jokers[type] = false;
+    this.emit('game:joker', { username, type });
+    if (type === 'skip') this.maybeEndQuestionEarly();
+    return result;
   }
 
   maybeEndQuestionEarly() {
@@ -191,7 +232,7 @@ class Room {
         p.points += a.points;
         if (a.correct) p.correct += 1;
       }
-      results.push({ username: p.username, team: p.team, choice: a ? a.choice : null, correct: !!(a && a.correct), points: a ? a.points : 0 });
+      results.push({ username: p.username, team: p.team, choice: a ? a.choice : null, correct: !!(a && a.correct), skipped: !!(a && a.skipped), points: a ? a.points : 0 });
     }
     this.emit('game:reveal', { answer: q.answer, results, scores: this.scores() });
 
@@ -244,8 +285,8 @@ class Room {
       totalQuestions,
       teams: scores,
     };
+    this.onFinish(summary); // istatistikleri işler ve özete ELO bilgisini ekler
     this.emit('game:end', summary);
-    this.onFinish(summary);
   }
 
   stop() {
@@ -281,4 +322,6 @@ class Room {
   }
 }
 
-module.exports = { Room, parseMode, modeLabel, DEFAULTS, TEAM_NAMES };
+const REACTIONS = ['👏', '😂', '🔥', '😮', '💪', '😢'];
+
+module.exports = { Room, REACTIONS, JOKER_TYPES, EXTRA_TIME_MS, SKIP_POINTS, parseMode, modeLabel, DEFAULTS, TEAM_NAMES };

@@ -6,7 +6,8 @@ const express = require('express');
 const { Server } = require('socket.io');
 const { Store } = require('./store');
 const { createAuth, AuthError } = require('./auth');
-const { Room, parseMode } = require('./game');
+const { Room, parseMode, REACTIONS } = require('./game');
+const { eloDelta, leagueOf, normalizeUser } = require('./ranking');
 
 /**
  * Uygulamayı kurar. Testler için dataFile: null (yalnızca bellekte) ve kısa süreler verilebilir.
@@ -42,19 +43,33 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
   app.get('/api/me', (req, res) => {
     const user = auth.userFromToken(bearer(req));
     if (!user) return res.status(401).json({ error: 'Oturum bulunamadı.' });
-    res.json({ username: user.username, stats: user.stats });
+    const league = leagueOf(user.stats.elo);
+    res.json({ username: user.username, stats: user.stats, league: league.name, leagueIcon: league.icon });
   });
+  // period: all (varsayılan, toplam puan) | weekly (bu haftanın puanı) | elo (lig sıralaması)
   app.get('/api/leaderboard', (req, res) => {
+    const period = ['weekly', 'elo'].includes(req.query.period) ? req.query.period : 'all';
     const rows = Object.values(store.data.users)
-      .map((u) => ({
-        username: u.username,
-        points: u.stats.points,
-        matches: u.stats.matches,
-        wins: u.stats.wins,
-        accuracy: u.stats.answered ? Math.round((u.stats.correct / u.stats.answered) * 100) : 0,
-      }))
-      .filter((r) => r.matches > 0)
-      .sort((a, b) => b.points - a.points || b.wins - a.wins)
+      .map((u) => {
+        const s = normalizeUser(u).stats;
+        const league = leagueOf(s.elo);
+        return {
+          username: u.username,
+          points: s.points,
+          weeklyPoints: s.weeklyPoints,
+          elo: s.elo,
+          league: league.name,
+          leagueIcon: league.icon,
+          matches: s.matches,
+          wins: s.wins,
+          accuracy: s.answered ? Math.round((s.correct / s.answered) * 100) : 0,
+        };
+      })
+      .filter((r) => r.matches > 0 && (period !== 'weekly' || r.weeklyPoints > 0))
+      .sort((a, b) =>
+        period === 'weekly' ? b.weeklyPoints - a.weeklyPoints || b.points - a.points
+        : period === 'elo' ? b.elo - a.elo || b.points - a.points
+        : b.points - a.points || b.wins - a.wins)
       .slice(0, 50);
     res.json(rows);
   });
@@ -70,16 +85,28 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
 
   // ---------- Maç sonu istatistikleri ----------
   function recordMatch(summary) {
-    for (const team of summary.teams) {
+    // ELO yalnızca iki takımlı maçlarda değişir (tek başına mod antrenmandır).
+    let delta = null;
+    if (summary.teams.length === 2) {
+      const [ta, tb] = summary.teams;
+      const rating = (t) => t.members.map((m) => (auth.getUser(m.username) || { stats: { elo: 1000 } }).stats.elo);
+      const scoreA = summary.winner === 'draw' ? 0.5 : summary.winner === ta.id ? 1 : 0;
+      delta = eloDelta(rating(ta), rating(tb), scoreA);
+    }
+    for (const [i, team] of summary.teams.entries()) {
       const won = summary.winner === team.id;
       for (const m of team.members) {
         const u = auth.getUser(m.username);
         if (!u) continue;
+        const before = u.stats.elo;
         u.stats.matches += 1;
         u.stats.points += m.points;
+        u.stats.weeklyPoints += m.points;
         u.stats.correct += m.correct;
         u.stats.answered += summary.totalQuestions;
         if (won) u.stats.wins += 1;
+        if (delta) u.stats.elo = Math.max(0, before + (i === 0 ? delta.a : delta.b));
+        m.elo = { before, after: u.stats.elo, league: leagueOf(u.stats.elo).name };
       }
     }
     store.data.matches.push(summary);
@@ -142,8 +169,13 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
       userRoom.set(username, room.code);
       socket.leave('lobby');
       socket.join(room.code);
+      socket.emit('chat:history', room.chat);
       broadcastState(room);
-      if (room.status === 'playing' && room.current) socket.emit('game:question', room.questionPayload());
+      if (room.status === 'playing' && room.current) {
+        socket.emit('game:question', room.questionPayload());
+        const me = room.players.get(username);
+        socket.emit('game:jokers', { jokers: me.jokers, hidden: room.current.hidden.get(username) || [] });
+      }
       broadcastRooms();
       maybeAutoStart(room);
     }
@@ -247,6 +279,37 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
     });
 
     on('room:leave', () => leaveCurrent());
+
+    // Sohbet ve emoji tepkileri: kısa, hız sınırlı, yalnızca aynı odadakilere gider.
+    let lastChatAt = 0;
+    let lastReactAt = 0;
+    on('chat:send', ({ text }) => {
+      const room = rooms.get(userRoom.get(username));
+      if (!room) throw new Error('Bir odada değilsin.');
+      const clean = String(text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200);
+      if (!clean) throw new Error('Boş mesaj gönderilemez.');
+      if (Date.now() - lastChatAt < 700) throw new Error('Çok hızlı yazıyorsun.');
+      lastChatAt = Date.now();
+      const msg = { username, text: clean, at: Date.now() };
+      room.chat.push(msg);
+      if (room.chat.length > 50) room.chat.shift();
+      io.to(room.code).emit('chat:message', msg);
+    });
+
+    on('emoji:send', ({ emoji }) => {
+      const room = rooms.get(userRoom.get(username));
+      if (!room) throw new Error('Bir odada değilsin.');
+      if (!REACTIONS.includes(emoji)) throw new Error('Geçersiz emoji.');
+      if (Date.now() - lastReactAt < 400) throw new Error('Çok hızlı gönderiyorsun.');
+      lastReactAt = Date.now();
+      io.to(room.code).emit('emoji:reaction', { username, emoji });
+    });
+
+    on('game:joker', ({ type }) => {
+      const room = rooms.get(userRoom.get(username));
+      if (!room) throw new Error('Bir odada değilsin.');
+      return room.useJoker(username, type);
+    });
 
     on('game:answer', ({ choice }) => {
       const room = rooms.get(userRoom.get(username));

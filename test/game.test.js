@@ -92,6 +92,15 @@ test('2vs2 maçı baştan sona oynanır, puanlar ve liderlik tablosu güncelleni
     assert.ok(['ali', 'veli'].includes(board[0].username));
     assert.strictEqual(board[0].wins, 1);
     assert.strictEqual(board[0].accuracy, 100);
+    // ELO: eşit dereceli iki takımda kazananlar +16, kaybedenler -16.
+    assert.ok(a.members.every((m) => m.elo.before === 1000 && m.elo.after === 1016));
+    assert.ok(b.members.every((m) => m.elo.after === 984));
+    const elo = await (await fetch(srv.url + '/api/leaderboard?period=elo')).json();
+    assert.deepStrictEqual([elo[0].elo, elo[3].elo], [1016, 984]);
+    assert.strictEqual(elo[0].league, 'Bronz');
+    const weekly = await (await fetch(srv.url + '/api/leaderboard?period=weekly')).json();
+    assert.strictEqual(weekly.length, 2); // yalnızca puan alanlar
+    assert.ok(weekly[0].weeklyPoints >= 1500);
     assert.strictEqual(srv.rooms.size, 0);
   } finally {
     sockets.forEach((s) => s.close());
@@ -154,6 +163,51 @@ test('hızlı eşleşme: 2vs2 oyuncuları aynı odaya, dengeli takımlara yerle�
     assert.notStrictEqual(late.code, r1.code);
     assert.strictEqual((await a1.call('room:quick', { mode: 'solo' })).ok, false);
     assert.strictEqual((await a1.call('room:quick', { mode: 9 })).ok, false);
+  } finally {
+    sockets.forEach((s) => s.close());
+    srv.rooms.forEach((r) => r.stop());
+    srv.io.close();
+  }
+});
+
+test('sohbet ve emoji: yalnızca aynı odadakilere gider, temizlenir, hız sınırı ve geçmiş çalışır', async () => {
+  const srv = await startServer();
+  const sockets = [];
+  try {
+    for (const n of ['sohbet1', 'sohbet2', 'disarda']) sockets.push(await client(srv.url, await register(srv.url, n)));
+    const [a, b, outsider] = sockets;
+    const { code } = await a.call('room:create', { mode: 2 });
+    await b.call('room:join', { code });
+    await outsider.call('room:create', { mode: 1 });
+
+    const got = new Promise((r) => b.once('chat:message', r));
+    const leaked = [];
+    outsider.on('chat:message', (m) => leaked.push(m));
+    outsider.on('emoji:reaction', (m) => leaked.push(m));
+    assert.strictEqual((await a.call('chat:send', { text: '  merhaba\u0000 takım  ' })).ok, true);
+    const msg = await got;
+    assert.strictEqual(msg.username, 'sohbet1');
+    assert.strictEqual(msg.text, 'merhaba  takım');
+
+    assert.strictEqual((await a.call('chat:send', { text: 'çok hızlı' })).ok, false); // hız sınırı
+    assert.strictEqual((await b.call('chat:send', { text: '   ' })).ok, false);
+    assert.strictEqual((await outsider.call('chat:send', { text: 'x'.repeat(500) })).ok, true);
+    assert.strictEqual(srv.rooms.get(code).chat.length, 1);
+
+    const react = new Promise((r) => a.once('emoji:reaction', r));
+    assert.strictEqual((await b.call('emoji:send', { emoji: '🔥' })).ok, true);
+    assert.deepStrictEqual(await react, { username: 'sohbet2', emoji: '🔥' });
+    assert.strictEqual((await a.call('emoji:send', { emoji: '💣' })).ok, false); // listede yok
+    // Dışarıdaki oyuncu yalnızca kendi odasındaki (kendi) mesajını görür, öbür odanınkini değil.
+    assert.deepStrictEqual(leaked.map((m) => m.username), ['disarda']);
+    assert.strictEqual(leaked[0].text.length, 200);
+
+    // Sonradan odaya giren geçmişi görür.
+    const late = await client(srv.url, await register(srv.url, 'gec_gelen'));
+    sockets.push(late);
+    const hist = new Promise((r) => late.once('chat:history', r));
+    await late.call('room:join', { code });
+    assert.deepStrictEqual((await hist).map((m) => m.text), ['merhaba  takım']);
   } finally {
     sockets.forEach((s) => s.close());
     srv.rooms.forEach((r) => r.stop());
