@@ -5,6 +5,8 @@ const crypto = require('crypto');
 const express = require('express');
 const fs = require('fs');
 const progress = require('./progress');
+const visual = require('./visual');
+require('./questions').registerDynamic(visual.dynamic());
 const { Server } = require('socket.io');
 const platform=require('./platform');
 const tournaments=require('./tournaments');

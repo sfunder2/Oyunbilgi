@@ -978,6 +978,14 @@
     $('#qCategory').textContent = q.category;
     $('#qProgress').textContent = `Tur ${q.round}/${q.roundCount} · Soru ${q.question}/${q.perRound}`;
     $('#qText').textContent = q.text;
+    const img = $('#qImage');
+    $('#qImageFail').classList.add('hidden');
+    $('#qImageBox').classList.toggle('hidden', !q.image);
+    if (q.image) {
+      img.classList.remove('hidden');
+      img.onerror = () => { img.classList.add('hidden'); $('#qImageFail').classList.remove('hidden'); };
+      img.src = q.image;
+    } else img.removeAttribute('src');
     $('#feedback').textContent = '';
     $('#answerCard').className = 'answer-card hidden';
     const alreadyAnswered = state.answeredBy.has(state.username);
