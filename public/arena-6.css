@@ -134,18 +134,66 @@ html:is([data-graphics=high], [data-graphics=ultra]) .cinematic-mist {
   stroke-width: 5;
 }
 
+.boss-stage {
+  isolation: isolate;
+  --boss-backdrop: url('/arena-6/boss-cavern.webp');
+}
+
+.boss-stage::before,
+.boss-stage::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+}
+
+.boss-stage::before {
+  inset: -2%;
+  z-index: -1;
+  background: linear-gradient(180deg, #1a14238c, transparent 58%, #1d101b70),
+    var(--boss-backdrop) center 63% / cover no-repeat, #20101c;
+}
+
+.boss-stage::after {
+  inset: auto 0 0;
+  height: 62%;
+  z-index: 1;
+  opacity: .45;
+  background: radial-gradient(ellipse at 50% 100%, #f47a383f, transparent 72%);
+}
+
 .boss-stage .boss-creature {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 8/5;
   max-height: 440px;
-  object-fit: cover;
-  object-position: center 42%;
+  object-fit: contain;
+  object-position: center bottom;
+  padding: 10px 4% 0;
 }
 
+.boss-stage .boss-damage { z-index: 2; }
+.boss-world[data-phase="2"] .boss-stage::after { opacity: .7; }
+.boss-world[data-phase="3"] .boss-stage::after { opacity: .95; }
 .boss-world[data-phase="3"] .boss-creature { filter: saturate(1.24); }
 html[data-graphics=low] .boss-world[data-phase="3"] .boss-creature { filter: none; }
+
+html[data-graphics=ultra] .boss-stage::before {
+  animation: boss-cavern-drift 16s ease-in-out infinite alternate;
+}
+
+@keyframes boss-cavern-drift {
+  from { transform: scale(1); }
+  to { transform: scale(1.07) translateX(-1%); }
+}
+
+@media (max-width: 700px) {
+  .boss-stage { --boss-backdrop: url('/arena-6/boss-cavern-small.webp'); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-graphics=ultra] .boss-stage::before { animation: none; }
+}
 
 .royale-world .royale-ring {
   background: linear-gradient(#15112255, #151122a8),

@@ -5,7 +5,8 @@
 | Varlık | Kullanım ve boyut |
 | --- | --- |
 | `hero*.webp` | Giriş ve lobi, 1800×1125 masaüstü ve 740×810 mobil |
-| `boss*.webp` | Alev Muhafızı, 1440×900 ve 600×375 |
+| `boss.webp`, `boss-small.webp` | Alev Muhafızı şeffaf ön planı, 1440×900 ve 600×375 |
+| `boss-cavern*.webp` | Boss Rush mağarası, 1200×730 ve 640×389 |
 | `conquest.webp`, `royale.webp`, `hall.webp` | Harita, eleme arenası ve oyuncu vitrini, 1000×600 |
 | `mastery.webp` | Ustalık grafiğinin yıldız haritası, 1200×740 |
 | `mode-*.webp` | Yedi mod kapağı ve soru sahneleri, 640×360 |
@@ -25,3 +26,5 @@ npm run test:browser
 `ARENA_CHROMIUM` ile mevcut bir Chromium çalıştırılabilir dosyasını seçebilirsin. `ARENA_SCREENSHOT_DIR` ayarlandığında senaryo PNG dosyalarını o dizine yazar. GitHub Actions bu ekran görüntülerini çalışma çıktısı olarak saklar.
 
 Tarayıcı senaryosu geçici veri dosyası ve rastgele yerel port kullanır. Kare hızı 60 karelik lobi örneğidir. Aktarılan görsel baytları ve JavaScript öbek kullanımı aynı Chromium oturumundan ölçülür. Bu metrikler tarayıcı koşusunu betimler ve gerçek telefon ya da çok oyunculu yük ölçümü yerine geçmez.
+
+Dağıtım denetimi için `/api/version` adresi `arena-6.0` değerini ve varsa Render commit kimliğini döndürür.

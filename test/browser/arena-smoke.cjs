@@ -105,6 +105,8 @@ async function run() {
     const origin = 'http://127.0.0.1:' + server.address().port;
     if (screenshots) await fs.mkdir(screenshots, { recursive: true });
     browser = await chromium.launch({ executablePath: process.env.ARENA_CHROMIUM });
+    const release = await fetch(origin + '/api/version').then(response => response.json());
+    assert.equal(release.release, 'arena-6.0');
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: 'dark' });
     const mobile = await browser.newPage({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
@@ -182,8 +184,11 @@ async function run() {
     await boss.evaluate(element => element.decode());
     assert.match(await boss.evaluate(element => element.currentSrc), /boss-small/);
     assert.match(await mobile.locator('.boss-hp').textContent(), /900/);
+    assert.match(await mobile.locator('.boss-stage').evaluate(element => getComputedStyle(element, '::before').backgroundImage), /boss-cavern-small/);
+    assert.equal(await mobile.locator('.boss-stage').evaluate(element => getComputedStyle(element, '::before').animationName), 'none');
     await capture(mobile, 'boss-mobil', '#bossWorld');
     await mobile.locator('#options button').first().tap();
+    await mobile.waitForFunction(() => document.querySelector('.boss-damage').textContent.length > 0);
 
     await desktop.locator('#sideNav [data-goto=lobbyTop]').click();
     await playMode(desktop, 'conquest');
