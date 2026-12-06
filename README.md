@@ -68,3 +68,8 @@ Yeni soru eklemek için `src/questions.js` içindeki ilgili kategoriye `[soru, d
 - Katılım modları: **açık** (anında katıl), **istekle** (kaptan onaylar), **kapalı**.
 - Oyuncu en fazla 3 bekleyen istek gönderebilir; kaptan kullanıcı adıyla davet gönderebilir.
 - Kaptan istekleri kabul/red eder, üyeyi çıkarır, kaptanlığı devreder; açık düellodaki kadro kilitlidir.
+
+## Takım liderliği ve karşılaştırma
+- Liderlik tablosu → **Takımlar**: tüm takımlar ELO, bugünkü ve haftalık üye ortalaması, G-M-B ile listelenir.
+- Bir takıma tıkla: profil (üyeler, form). İkinci takıma tıkla: yan yana karşılaştırma ve aralarındaki düello geçmişi.
+- API: `GET /api/teams/:id/profile`, `GET /api/teams/compare?a=&b=`.

@@ -188,3 +188,8 @@ form.inline.stack select, form.inline.stack input { flex: 1 1 100%; }
 .list li > div:first-child { flex: 1; min-width: 0; }
 .list li .btns { display: flex; gap: 6px; flex-shrink: 0; }
 .list li .btns button { padding: 6px 10px; font-size: .85rem; }
+
+.team-row { cursor: pointer; }
+.team-compare { margin-top: 12px; }
+.team-compare:empty { display: none; }
+.compare td.win { color: #2ecc71; font-weight: 700; }
