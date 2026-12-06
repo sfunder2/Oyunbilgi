@@ -3,16 +3,20 @@
 // Düello: iki takım aynı günün 3 sorusunu her üye kendi zamanında cevaplar; takım puanı üyelerin ortalamasıdır.
 const crypto = require('crypto');
 const { DomainError } = require('./errors');
-const { eloDelta, leagueOf, START_ELO } = require('./ranking');
+const { eloDelta, leagueOf, START_ELO, normalizeUser } = require('./ranking');
 const { istanbulDay, addDays } = require('./daily');
 
 const MAX_SIZE = 5;
+const JOIN_MODES = ['open', 'request', 'closed']; // herkes katılır | istekle | kapalı
+const MAX_OUTGOING = 3; // bir oyuncunun aynı anda bekleyen en çok istek sayısı
+const MAX_PENDING_PER_TEAM = 10; // bir takımın bekleyen istek+davet sınırı (spam koruması)
 const NAME_RE = /^[\p{L}\p{N}_. -]{3,20}$/u;
 const avg = (xs) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : 0);
 
-function createTeams({ store, daily, now = Date.now }) {
+function createTeams({ store, daily, auth, now = Date.now }) {
   store.data.teams ||= {}; // kod -> takım
   store.data.duels ||= [];
+  store.data.teamRequests ||= []; // katılma istekleri (type: request) ve davetler (type: invite)
 
   const lower = (s) => s.toLocaleLowerCase('tr');
   const teamOf = (username) => Object.values(store.data.teams).find((t) => t.members.includes(username)) || null;
@@ -39,17 +43,29 @@ function createTeams({ store, daily, now = Date.now }) {
     let id;
     do id = crypto.randomBytes(3).toString('hex').toUpperCase();
     while (store.data.teams[id]);
-    store.data.teams[id] = { id, name, owner: username, members: [username], elo: START_ELO, wins: 0, losses: 0, draws: 0, createdAt: new Date(now()).toISOString() };
+    store.data.teams[id] = { id, name, owner: username, members: [username], joinMode: 'request', description: '', elo: START_ELO, wins: 0, losses: 0, draws: 0, createdAt: new Date(now()).toISOString() };
+    closeRequestsOf(username);
     store.save();
     return view(username);
   }
 
-  function join(username, code) {
-    const team = store.data.teams[String(code || '').trim().toUpperCase()];
-    if (!team) throw new DomainError('Takım bulunamadı.');
+  /** Bir oyuncu takıma girince ona ait tüm bekleyen istek ve davetler kapanır. */
+  function closeRequestsOf(username) {
+    for (const r of store.data.teamRequests) if (r.status === 'pending' && r.username === username) r.status = 'closed';
+  }
+
+  function addMember(team, username) {
     if (teamOf(username)) throw new DomainError('Zaten bir takımdasın. Önce ayrılman gerekir.');
     if (team.members.length >= MAX_SIZE) throw new DomainError(`Takım dolu (en fazla ${MAX_SIZE} kişi).`);
     team.members.push(username);
+    closeRequestsOf(username);
+  }
+
+  /** Takım kodu bir davet gibidir: katılım modundan bağımsız, kodu bilen girer. */
+  function join(username, code) {
+    const team = store.data.teams[String(code || '').trim().toUpperCase()];
+    if (!team) throw new DomainError('Takım bulunamadı.');
+    addMember(team, username);
     store.save();
     return view(username);
   }
@@ -60,12 +76,191 @@ function createTeams({ store, daily, now = Date.now }) {
     team.members = team.members.filter((m) => m !== username);
     if (!team.members.length) {
       for (const d of store.data.duels) if (isOpen(d) && (d.a.teamId === team.id || d.b.teamId === team.id)) d.status = 'cancelled';
+      for (const r of store.data.teamRequests) if (r.status === 'pending' && r.teamId === team.id) r.status = 'closed';
       delete store.data.teams[team.id];
     } else if (team.owner === username) {
       team.owner = team.members[0];
     }
     store.save();
     return { ok: true };
+  }
+
+  // ---------- Takım bulma: dizin, katılma isteği, davet, ayarlar ----------
+  const joinModeOf = (t) => (JOIN_MODES.includes(t.joinMode) ? t.joinMode : 'request');
+  const pendingOf = (teamId) => store.data.teamRequests.filter((r) => r.status === 'pending' && r.teamId === teamId);
+  const cleanText = (s, max) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  const newId = () => crypto.randomBytes(4).toString('hex');
+
+  function playerInfo(username) {
+    const u = auth && auth.getUser(username);
+    if (!u) return { username };
+    const s = normalizeUser(u, new Date(now())).stats;
+    const league = leagueOf(s.elo);
+    return { username, elo: s.elo, league: league.name, leagueIcon: league.icon, matches: s.matches, wins: s.wins, streak: (u.daily && u.daily.streak) || 0 };
+  }
+
+  /** Boş yeri olan, kapalı olmayan takımlar. query: ad araması. */
+  function directory(username, query = '') {
+    const q = lower(String(query || '').trim());
+    const mine = store.data.teamRequests.filter((r) => r.status === 'pending' && r.type === 'request' && r.username === username);
+    return Object.values(store.data.teams)
+      .filter((t) => t.members.length < MAX_SIZE && joinModeOf(t) !== 'closed' && !t.members.includes(username))
+      .filter((t) => !q || lower(t.name).includes(q))
+      .sort((a, b) => b.elo - a.elo || b.members.length - a.members.length)
+      .slice(0, 50)
+      .map((t) => ({
+        id: t.id,
+        name: t.name,
+        description: t.description || '',
+        joinMode: joinModeOf(t),
+        size: t.members.length,
+        free: MAX_SIZE - t.members.length,
+        elo: t.elo,
+        league: leagueOf(t.elo).name,
+        leagueIcon: leagueOf(t.elo).icon,
+        wins: t.wins,
+        losses: t.losses,
+        draws: t.draws,
+        owner: t.owner,
+        requested: mine.some((r) => r.teamId === t.id),
+      }));
+  }
+
+  /** Dizinden katılma: açık takıma doğrudan girilir, istekli takıma istek gönderilir. */
+  function requestJoin(username, teamId, message) {
+    const team = store.data.teams[String(teamId || '').toUpperCase()];
+    if (!team) throw new DomainError('Takım bulunamadı.');
+    if (teamOf(username)) throw new DomainError('Zaten bir takımdasın. Önce ayrılman gerekir.');
+    if (team.members.length >= MAX_SIZE) throw new DomainError('Takımda boş yer kalmamış.');
+    const mode = joinModeOf(team);
+    if (mode === 'closed') throw new DomainError('Bu takım yeni üye almıyor.');
+    if (mode === 'open') {
+      addMember(team, username);
+      store.save();
+      return { joined: true };
+    }
+    const pending = store.data.teamRequests.filter((r) => r.status === 'pending');
+    if (pending.some((r) => r.teamId === team.id && r.username === username)) throw new DomainError('Bu takıma zaten istek gönderdin ya da davet aldın.');
+    if (pending.filter((r) => r.type === 'request' && r.username === username).length >= MAX_OUTGOING) {
+      throw new DomainError(`Aynı anda en fazla ${MAX_OUTGOING} istek bekletebilirsin. Birini iptal et.`);
+    }
+    if (pendingOf(team.id).length >= MAX_PENDING_PER_TEAM) throw new DomainError('Bu takımın bekleyen istek kutusu dolu, biraz sonra dene.');
+    const req = { id: newId(), type: 'request', teamId: team.id, username, message: cleanText(message, 100), status: 'pending', createdAt: new Date(now()).toISOString() };
+    store.data.teamRequests.push(req);
+    store.save();
+    return { joined: false, requestId: req.id };
+  }
+
+  /** Kaptan, kullanıcı adıyla oyuncu davet eder. */
+  function invite(username, target) {
+    const team = mustOwner(username);
+    target = cleanText(target, 20);
+    const user = auth && auth.getUser(target);
+    if (!user) throw new DomainError('Bu kullanıcı adıyla oyuncu bulunamadı.');
+    if (teamOf(user.username)) throw new DomainError('Bu oyuncu zaten bir takımda.');
+    if (team.members.length >= MAX_SIZE) throw new DomainError('Takımın dolu.');
+    const pending = pendingOf(team.id);
+    if (pending.some((r) => r.username === user.username)) throw new DomainError('Bu oyuncuyla zaten bekleyen bir isteğiniz/davetiniz var.');
+    if (pending.length >= MAX_PENDING_PER_TEAM) throw new DomainError('Bekleyen istek ve davet kutusu dolu.');
+    store.data.teamRequests.push({ id: newId(), type: 'invite', teamId: team.id, username: user.username, message: '', status: 'pending', createdAt: new Date(now()).toISOString() });
+    store.save();
+    return view(username);
+  }
+
+  /** Oyuncunun giden istekleri ve gelen davetleri. */
+  function myRequests(username) {
+    const mine = store.data.teamRequests.filter((r) => r.status === 'pending' && r.username === username);
+    const info = (r) => {
+      const t = store.data.teams[r.teamId];
+      return t ? { id: r.id, teamId: t.id, teamName: t.name, size: t.members.length, free: MAX_SIZE - t.members.length, league: leagueOf(t.elo).name, leagueIcon: leagueOf(t.elo).icon, elo: t.elo, owner: t.owner, message: r.message, createdAt: r.createdAt } : null;
+    };
+    return {
+      requests: mine.filter((r) => r.type === 'request').map(info).filter(Boolean),
+      invites: mine.filter((r) => r.type === 'invite').map(info).filter(Boolean),
+    };
+  }
+
+  const requestById = (id) => {
+    const r = store.data.teamRequests.find((x) => x.id === id && x.status === 'pending');
+    if (!r) throw new DomainError('İstek bulunamadı ya da artık geçerli değil.');
+    return r;
+  };
+
+  /** İsteği kaptan, daveti davet edilen kabul eder. */
+  function acceptRequest(username, id) {
+    const r = requestById(id);
+    const team = store.data.teams[r.teamId];
+    if (!team) throw new DomainError('Takım artık yok.');
+    if (r.type === 'request') {
+      if (team.owner !== username) throw new DomainError('Bu isteği yalnızca takım kaptanı kabul edebilir.');
+    } else if (r.username !== username) {
+      throw new DomainError('Bu davet sana ait değil.');
+    }
+    if (team.members.length >= MAX_SIZE) {
+      r.status = 'closed';
+      store.save();
+      throw new DomainError('Takımda boş yer kalmamış.');
+    }
+    if (teamOf(r.username)) {
+      r.status = 'closed';
+      store.save();
+      throw new DomainError('Oyuncu bu arada başka bir takıma girmiş.');
+    }
+    addMember(team, r.username);
+    r.status = 'accepted';
+    store.save();
+    return { ok: true };
+  }
+
+  /** İsteği kaptan, daveti davet edilen reddeder. */
+  function declineRequest(username, id) {
+    const r = requestById(id);
+    const team = store.data.teams[r.teamId];
+    const allowed = r.type === 'request' ? team && team.owner === username : r.username === username;
+    if (!allowed) throw new DomainError('Bunu yapamazsın.');
+    r.status = 'declined';
+    store.save();
+    return { ok: true };
+  }
+
+  /** İsteği gönderen oyuncu ya da daveti gönderen kaptan geri çeker. */
+  function cancelRequest(username, id) {
+    const r = requestById(id);
+    const team = store.data.teams[r.teamId];
+    const allowed = r.type === 'request' ? r.username === username : team && team.owner === username;
+    if (!allowed) throw new DomainError('Bunu yapamazsın.');
+    r.status = 'cancelled';
+    store.save();
+    return { ok: true };
+  }
+
+  function settings(username, { joinMode, description }) {
+    const team = mustOwner(username);
+    if (joinMode !== undefined) {
+      if (!JOIN_MODES.includes(joinMode)) throw new DomainError('Geçersiz katılım modu.');
+      team.joinMode = joinMode;
+    }
+    if (description !== undefined) team.description = cleanText(description, 80);
+    store.save();
+    return view(username);
+  }
+
+  function kick(username, target) {
+    const team = mustOwner(username);
+    if (target === username) throw new DomainError('Kendini çıkaramazsın, takımdan ayrılabilirsin.');
+    if (!team.members.includes(target)) throw new DomainError('Bu oyuncu takımında değil.');
+    if (inRosterOfOpenDuel(target)) throw new DomainError('Planlanmış bir düello varken oyuncu çıkarılamaz.');
+    team.members = team.members.filter((m) => m !== target);
+    store.save();
+    return view(username);
+  }
+
+  function transfer(username, target) {
+    const team = mustOwner(username);
+    if (target === username || !team.members.includes(target)) throw new DomainError('Kaptanlık yalnızca takımdaki başka bir oyuncuya devredilebilir.');
+    team.owner = target;
+    store.save();
+    return view(username);
   }
 
   function challenge(username, opponentCode) {
@@ -204,6 +399,11 @@ function createTeams({ store, daily, now = Date.now }) {
         name: team.name,
         owner: team.owner,
         isOwner: team.owner === username,
+        joinMode: joinModeOf(team),
+        description: team.description || '',
+        free: MAX_SIZE - team.members.length,
+        requests: team.owner === username ? pendingOf(team.id).filter((r) => r.type === 'request').map((r) => ({ id: r.id, message: r.message, createdAt: r.createdAt, ...playerInfo(r.username) })) : [],
+        invites: team.owner === username ? pendingOf(team.id).filter((r) => r.type === 'invite').map((r) => ({ id: r.id, username: r.username })) : [],
         size: team.members.length,
         maxSize: MAX_SIZE,
         elo: team.elo,
@@ -226,7 +426,7 @@ function createTeams({ store, daily, now = Date.now }) {
       .slice(0, 50);
   }
 
-  return { create, join, leave, challenge, accept, decline, cancel, finalize, view, leaderboard };
+  return { create, join, leave, directory, requestJoin, invite, myRequests, acceptRequest, declineRequest, cancelRequest, settings, kick, transfer, challenge, accept, decline, cancel, finalize, view, leaderboard };
 }
 
 module.exports = { createTeams, MAX_SIZE };

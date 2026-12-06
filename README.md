@@ -62,3 +62,9 @@ test/                Testler
 ```
 
 Yeni soru eklemek için `src/questions.js` içindeki ilgili kategoriye `[soru, doğru cevap, yanlış, yanlış, yanlış]` biçiminde bir satır eklemek yeterli (doğru cevabı hep ilk yazın, sıra maçta karışır).
+
+## Takım bulma
+- Genel **takım dizini**: boş yeri olan takımlar listelenir, aranabilir.
+- Katılım modları: **açık** (anında katıl), **istekle** (kaptan onaylar), **kapalı**.
+- Oyuncu en fazla 3 bekleyen istek gönderebilir; kaptan kullanıcı adıyla davet gönderebilir.
+- Kaptan istekleri kabul/red eder, üyeyi çıkarır, kaptanlığı devreder; açık düellodaki kadro kilitlidir.

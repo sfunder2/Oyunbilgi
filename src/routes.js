@@ -33,6 +33,17 @@ function mountRoutes(app, { auth, daily, teams, store }) {
   app.post('/api/teams', route((req, me) => teams.create(me, req.body.name)));
   app.post('/api/teams/join', route((req, me) => teams.join(me, req.body.code)));
   app.post('/api/teams/leave', route((req, me) => teams.leave(me)));
+  // Takım bulma: dizin, katılma isteği, davet, kaptan ayarları
+  app.get('/api/teams/directory', route((req, me) => teams.directory(me, req.query.q)));
+  app.post('/api/teams/:id/request', route((req, me) => teams.requestJoin(me, req.params.id, req.body.message)));
+  app.post('/api/teams/invite', route((req, me) => teams.invite(me, req.body.username)));
+  app.post('/api/teams/settings', route((req, me) => teams.settings(me, { joinMode: req.body.joinMode, description: req.body.description })));
+  app.post('/api/teams/kick', route((req, me) => teams.kick(me, req.body.username)));
+  app.post('/api/teams/transfer', route((req, me) => teams.transfer(me, req.body.username)));
+  app.get('/api/requests/mine', route((req, me) => teams.myRequests(me)));
+  app.post('/api/requests/:id/accept', route((req, me) => (teams.acceptRequest(me, req.params.id), { ...teams.view(me), ...teams.myRequests(me) })));
+  app.post('/api/requests/:id/decline', route((req, me) => (teams.declineRequest(me, req.params.id), { ...teams.view(me), ...teams.myRequests(me) })));
+  app.post('/api/requests/:id/cancel', route((req, me) => (teams.cancelRequest(me, req.params.id), { ...teams.view(me), ...teams.myRequests(me) })));
   app.post('/api/duels', route((req, me) => (teams.challenge(me, req.body.opponentCode), teams.view(me))));
   app.post('/api/duels/:id/accept', route((req, me) => (teams.accept(me, req.params.id), teams.view(me))));
   app.post('/api/duels/:id/decline', route((req, me) => (teams.decline(me, req.params.id), teams.view(me))));
