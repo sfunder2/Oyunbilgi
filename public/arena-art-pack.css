@@ -1,0 +1,15 @@
+/* Arena 5 art direction: ornamental frames, readable HUD and shared fantasy palette. */
+:root{--arena-metal:#d7ad68;--arena-metal-dark:#59442d;--arena-panel:#12182b}
+.royale-avatar,.showcase-avatar{overflow:hidden;background:#172038}.royale-avatar svg,.showcase-avatar svg{width:100%;height:100%;display:block}
+#view-lobby .cinematic-hero,.empire-world,.boss-world,.royale-world,.showcase-world,.pass-world,#skillTree.mastery-world{border:2px solid var(--arena-metal);border-radius:12px;box-shadow:0 0 0 3px #151522,0 0 0 4px #715734,0 18px 35px #0006}
+.empire-header,.boss-heading,.royale-head,.mastery-heading,.pass-heading,.showcase-banner{border-bottom:2px solid #997443;position:relative}
+.empire-header:before,.boss-heading:before,.royale-head:before,.mastery-heading:before,.pass-heading:before,.showcase-banner:before{content:"";position:absolute;top:0;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,#ffe4a3,transparent);pointer-events:none}
+.empire-header h2,.boss-heading h2,.royale-head h2,.mastery-heading h2,.pass-heading h2{font-family:Georgia,serif;letter-spacing:.02em;text-shadow:0 2px 4px #000,0 0 18px #d8ad6533;color:#ffe6b4}
+#view-lobby .cinematic-hero .gold,.empire-attack{border:2px solid #ffe1a1;background:linear-gradient(175deg,#ffdf91,#b57526 55%,#81501d);color:#25170b;box-shadow:0 0 15px #e0ae5955,inset 0 1px #fff6cb;font-weight:900;text-shadow:0 1px #f4d18c}
+.cinematic-feature,.mode-card{position:relative;isolation:isolate}.cinematic-feature:before,.mode-card:before{content:"";position:absolute;inset:4px;border:1px solid #c6a16a44;border-radius:9px;pointer-events:none;z-index:1}
+.cinematic-feature:hover,.mode-card.selected{border-color:#e6bc77;box-shadow:0 0 18px #d8a75c44}.royale-player.is-winner{box-shadow:0 0 25px #ffd16699,inset 0 0 15px #ffd16622}
+.royale-ring{background:radial-gradient(ellipse at center,#9260d033 0%,#241d47 37%,#11192d 69%);}.royale-ring:before{border:3px solid #c385ff77;box-shadow:0 0 24px #ad68ff55,inset 0 0 24px #ad68ff33}
+.mastery-node.unlocked circle{filter:drop-shadow(0 0 8px #bca6ffbb)}.mastery-node.selected circle{stroke:#ffe8b0;filter:drop-shadow(0 0 10px #ffd166)}
+.pass-tier.unlocked,.showcase-award.owned{box-shadow:inset 0 0 18px #c78a3922;border-color:#dfb36c}.showcase-avatar{box-shadow:0 0 0 3px #1e192b,0 0 0 5px #b18c51,0 0 24px #ae83f855}
+@media(max-width:600px){#view-lobby .cinematic-hero,.empire-world,.boss-world,.royale-world,.showcase-world,.pass-world,#skillTree.mastery-world{box-shadow:0 0 0 2px #151522,0 0 0 3px #715734,0 8px 18px #0004}.royale-player{min-width:0}.showcase-avatar{margin:4px}}
+@media(prefers-reduced-motion:reduce){.cinematic-feature,.mode-card{transition:none!important}}
