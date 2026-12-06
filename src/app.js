@@ -170,7 +170,11 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
       socket.leave('lobby');
       socket.join(room.code);
       broadcastState(room);
-      if (room.status === 'playing' && room.current) socket.emit('game:question', room.questionPayload());
+      if (room.status === 'playing' && room.current) {
+        socket.emit('game:question', room.questionPayload());
+        const me = room.players.get(username);
+        socket.emit('game:jokers', { jokers: me.jokers, hidden: room.current.hidden.get(username) || [] });
+      }
       broadcastRooms();
       maybeAutoStart(room);
     }
@@ -274,6 +278,12 @@ function createApp({ dataFile = null, gameConfig = {} } = {}) {
     });
 
     on('room:leave', () => leaveCurrent());
+
+    on('game:joker', ({ type }) => {
+      const room = rooms.get(userRoom.get(username));
+      if (!room) throw new Error('Bir odada değilsin.');
+      return room.useJoker(username, type);
+    });
 
     on('game:answer', ({ choice }) => {
       const room = rooms.get(userRoom.get(username));

@@ -94,6 +94,10 @@ code { background: #0f1430; padding: 2px 8px; border-radius: 6px; color: var(--a
 .option.picked { outline: 3px solid var(--accent); }
 .option.correct { background: var(--ok); color: #002a1e; }
 .option.wrong { background: var(--red); }
+.jokers { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.joker { background: transparent; color: var(--text); border: 1px solid var(--line); padding: 8px 14px; font-size: .95rem; }
+.joker:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.option.eliminated { visibility: hidden; }
 .feedback { min-height: 1.4em; font-weight: 600; }
 .score-team { margin-bottom: 14px; }
 .score-team .head { display: flex; justify-content: space-between; font-weight: 700; padding: 6px 10px; border-radius: 8px; }

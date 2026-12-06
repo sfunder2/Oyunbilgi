@@ -10,6 +10,8 @@
     room: null,
     answeredBy: new Set(),
     myChoice: null,
+    jokers: { fifty: true, time: true, skip: true },
+    answered: false,
     timerRaf: null,
   };
 
@@ -227,10 +229,44 @@
     tick();
   }
 
+  function renderJokers() {
+    document.querySelectorAll('.joker').forEach((b) => {
+      b.disabled = !state.jokers[b.dataset.joker] || state.answered;
+    });
+  }
+
+  document.querySelector('#jokers').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-joker]');
+    if (!btn || btn.disabled) return;
+    const type = btn.dataset.joker;
+    try {
+      const res = await emit('game:joker', { type });
+      state.jokers[type] = false;
+      if (type === 'fifty') hideOptions(res.hidden);
+      if (type === 'skip') {
+        state.answered = true;
+        document.querySelectorAll('.option').forEach((b) => (b.disabled = true));
+        $('#feedback').textContent = `Pas geçtin, +${res.points} puan garanti. Diğerleri bekleniyor…`;
+      }
+      if (type === 'time') $('#feedback').textContent = 'Soruya 5 saniye eklendi.';
+    } catch (err) {
+      $('#feedback').textContent = err.message;
+    }
+    renderJokers();
+  });
+
+  function hideOptions(hidden) {
+    (hidden || []).forEach((i) => {
+      const b = document.querySelector(`.option[data-choice="${i}"]`);
+      if (b) b.classList.add('eliminated');
+    });
+  }
+
   function onQuestion(q) {
     show('game');
     state.answeredBy = new Set(q.answered || []);
     state.myChoice = null;
+    state.answered = state.answeredBy.has(state.username);
     $('#qCategory').textContent = q.category;
     $('#qProgress').textContent = `Tur ${q.round}/${q.roundCount} · Soru ${q.question}/${q.perRound}`;
     $('#qText').textContent = q.text;
@@ -239,6 +275,7 @@
     $('#options').innerHTML = q.options.map((o, i) => `<button class="option" data-choice="${i}" ${alreadyAnswered ? 'disabled' : ''}>${String.fromCharCode(65 + i)}) ${esc(o)}</button>`).join('');
     if (alreadyAnswered) $('#feedback').textContent = 'Cevabın alındı, diğerleri bekleniyor…';
     startTimer(q.durationMs, q.remainingMs);
+    renderJokers();
     renderScores($('#scoreboard'), scoresFromRoom(), { showAnswered: true });
   }
 
@@ -249,6 +286,8 @@
     document.querySelectorAll('.option').forEach((b) => (b.disabled = true));
     btn.classList.add('picked');
     state.myChoice = choice;
+    state.answered = true;
+    renderJokers();
     $('#feedback').textContent = 'Cevabın alındı, diğerleri bekleniyor…';
     try { await emit('game:answer', { choice }); } catch (err) { $('#feedback').textContent = err.message; }
   });
@@ -268,7 +307,9 @@
       else if (i === state.myChoice) b.classList.add('wrong');
     });
     const mine = results.find((r) => r.username === state.username);
-    $('#feedback').textContent = !mine || mine.choice === null ? 'Süre doldu!' : mine.correct ? `Doğru! +${mine.points} puan` : 'Yanlış cevap.';
+    state.answered = true;
+    renderJokers();
+    $('#feedback').textContent = mine && mine.skipped ? `Pas geçtin, +${mine.points} puan.` : !mine || mine.choice === null ? 'Süre doldu!' : mine.correct ? `Doğru! +${mine.points} puan` : 'Yanlış cevap.';
     renderScores($('#scoreboard'), scores);
   }
 
@@ -316,7 +357,12 @@
     socket.on('rooms', renderRooms);
     socket.on('room:state', renderRoom);
     socket.on('room:countdown', ({ ms }) => { $('#startHint').textContent = `Oda doldu, oyun ${Math.round(ms / 1000)} saniye içinde başlıyor…`; });
-    socket.on('game:start', () => { lastScores = null; });
+    socket.on('game:start', () => { lastScores = null; state.jokers = { fifty: true, time: true, skip: true }; });
+    socket.on('game:jokers', ({ jokers, hidden }) => { state.jokers = jokers; hideOptions(hidden); renderJokers(); });
+    socket.on('game:extended', ({ by, remainingMs, durationMs }) => {
+      startTimer(durationMs, remainingMs);
+      if (by !== state.username) $('#feedback').textContent = `${by} süre jokerini kullandı: +5 saniye.`;
+    });
     socket.on('game:question', onQuestion);
     socket.on('game:answered', onAnswered);
     socket.on('game:reveal', onReveal);
