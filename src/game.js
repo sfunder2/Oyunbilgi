@@ -142,6 +142,7 @@ class Room {
   questionPayload() {
     const { q, startedAt } = this.current;
     return {
+      questionId: `${this.roundIndex}:${this.questionIndex}`,
       round: this.roundIndex + 1,
       roundCount: this.rounds.length,
       question: this.questionIndex + 1,
@@ -155,7 +156,8 @@ class Room {
     };
   }
 
-  answer(username, choice) {
+  answer(username, choice, questionId) {
+    if(questionId!==undefined && questionId!==`${this.roundIndex}:${this.questionIndex}`)return null;
     const p = this.players.get(username);
     if (!p || !this.current || this.current.answers.has(username)) return null;
     if (Date.now() - this.current.startedAt >= this.config.questionMs) return null;
