@@ -875,7 +875,7 @@
   async function refreshPersonal(){
     if(personalUser!==state.username){personalUser=state.username;personalChoices=null;$('#favoriteChoices').replaceChildren();}
     if(personalBusy)return;const v=++personalVersion;
-    try{const p=await api('/api/personalization');if(v!==personalVersion)return;renderPersonal(p);}catch(e){$('#personalStatus').textContent='Kişisel alan yüklenemedi.';}
+    try{const p=await api('/api/personalization');if(v!==personalVersion)return;renderPersonal(p);window.ArenaHero?.load(api,{avatar:p.profile?.avatar,username:state.username});}catch(e){$('#personalStatus').textContent='Kişisel alan yüklenemedi.';}
   }
   function renderPersonal(p){
     const topics=[...$('#radarTopic').options].filter(o=>o.value);
@@ -1289,6 +1289,32 @@
     document.querySelectorAll('.joker').forEach((b) => {
       b.disabled = !state.jokers[b.dataset.joker] || state.answered;
     });
+    renderSkills();
+  }
+
+  // Kahraman yetenekleri (yalnızca Boss Rush). Sunucu kullanımı doğrular; burada düğme durumları tutulur.
+  state.skills = { list: [], available: {}, armed: new Set() };
+  function renderSkills() {
+    const bar = $('#skillBar');
+    if (!state.skills.list.length || $('#view-game').dataset.variant !== 'boss') { bar.classList.add('hidden'); return; }
+    window.ArenaHero?.matchBar(bar, state.skills.list, { ...state.skills, answered: state.answered }, useSkill);
+  }
+  async function useSkill(type, btn) {
+    try {
+      await emit('game:skill', { type });
+      state.skills.available[type] = false;
+      if (type !== 'time') state.skills.armed.add(type);
+      sfx.play('joker');
+      vibrate(24);
+      window.ArenaAtmosphere?.effect($('#bossWorld'), 'hit', (window.ArenaHero?.names[type] || type).toLocaleUpperCase('tr') + '!');
+      renderSkills();
+      $('#skillBar [data-skill="' + type + '"]')?.classList.add('cast');
+    } catch (err) { $('#feedback').textContent = err.message; }
+  }
+  function resetSkills() {
+    const me = state.room?.teams.flatMap((t) => t.members).find((m) => m.username === state.username);
+    const list = me?.card?.hero?.skills || [];
+    state.skills = { list, available: Object.fromEntries(list.map((id) => [id, true])), armed: new Set() };
   }
 
   document.querySelector('#jokers').addEventListener('click', async (e) => {
@@ -1410,6 +1436,10 @@
   function myTeamId(){return state.room?.teams.find(t=>t.members.some(m=>m.username===state.username))?.id;}
   function onReveal({ answer, results, scores, eliminated, conquest, boss, duel }) {
     if (duel) window.ArenaDuel?.render($('#duelWorld'), duel, { me: myTeamId(), animate: true });
+    if (boss && state.skills.armed.size) {
+      const mine = results?.find((r) => r.username === state.username);
+      for (const id of mine?.correct ? ['crit', 'pierce'] : ['guard']) state.skills.armed.delete(id);
+    }
     if (boss) {
       const arena = $('#bossWorld');
       window.ArenaBattle.boss(arena, boss, true);
@@ -1589,8 +1619,8 @@
     socket.on('chat:message', (m) => { addChat(m); if (m.username !== state.username) sfx.play('chat'); });
     socket.on('emoji:reaction', floatEmoji);
     socket.on('room:countdown', ({ ms }) => { $('#startHint').textContent = `Oda doldu, oyun ${Math.round(ms / 1000)} saniye içinde başlıyor…`; });
-    socket.on('game:start', () => { lastScores = null; state.jokers = { fifty: true, time: true, skip: true }; });
-    socket.on('game:jokers', ({ jokers, hidden }) => { state.jokers = jokers; hideOptions(hidden); renderJokers(); });
+    socket.on('game:start', () => { lastScores = null; state.jokers = { fifty: true, time: true, skip: true }; resetSkills(); });
+    socket.on('game:jokers', ({ jokers, hidden, skills, armed }) => { state.jokers = jokers; if (skills) { resetSkills(); state.skills.available = skills; state.skills.armed = new Set(armed || []); } hideOptions(hidden); renderJokers(); });
     socket.on('game:extended', ({ by, remainingMs, durationMs }) => {
       startTimer(durationMs, remainingMs);
       if (by !== state.username) $('#feedback').textContent = `${by} süre jokerini kullandı: +5 saniye.`;
