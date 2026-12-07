@@ -35,4 +35,4 @@ npm run test:browser
 
 Tarayıcı senaryosu geçici veri dosyası ve rastgele yerel port kullanır. Kare hızı 60 karelik lobi örneğidir. Aktarılan görsel baytları ve JavaScript öbek kullanımı aynı Chromium oturumundan ölçülür. Bu metrikler tarayıcı koşusunu betimler ve gerçek telefon ya da çok oyunculu yük ölçümü yerine geçmez.
 
-Dağıtım denetimi için `/api/version` adresi `arena-6.0` değerini ve varsa Render commit kimliğini döndürür.
+Dağıtım denetimi için `/api/version` adresi `arena-6.4` değerini ve varsa Render commit kimliğini döndürür.

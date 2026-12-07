@@ -64,6 +64,8 @@ class Room {
     this.config = { ...DEFAULTS, ...config };
     if(this.royale)this.config.variant='royale';
     this.boss = this.config.variant === 'boss' ? bossState(900, 0, 0, this.config.bossId) : null;
+    // Macera savaşı: tek düşman, doğru cevaplar hasar verir. Sunucu canı tutar.
+    this.enemy = this.config.variant === 'campaign' && this.config.enemy ? { ...this.config.enemy, damage: 0, impact: null } : null;
     this.rand = rand || Math.random;
     this.status = 'lobby'; // lobby | playing | finished
     this.players = new Map(); // username -> { username, team, points, correct, connected }
@@ -160,7 +162,7 @@ class Room {
       p.armed = {};
     }
     for (const p of this.players.values()) p.jokers = this.royale || this.config.variant==='boss' ? {fifty:false,time:false,skip:false} : freshJokers();
-    this.rounds = this.config.topic ? require('./radar-topics').rounds(require('./questions').BANK,this.config.topic,shuffle,require('./questions').makeQuestion,this.rand) : buildRounds(this.config.rounds, this.config.questionsPerRound, this.rand, this.config.variant);
+    this.rounds = this.config.topic ? require('./radar-topics').rounds(require('./questions').BANK,this.config.topic,shuffle,require('./questions').makeQuestion,this.rand) : buildRounds(this.config.rounds, this.config.questionsPerRound, this.rand, this.config.variant, this.config.theme);
     if (!this.rounds.length) { this.status='lobby'; throw Error('Yeterli soru bulunamadı.'); }
     const duel = require('./duel');
     this.duelMax = duel.applies({ solo: this.solo, royale: this.royale, variant: this.config.variant, teams: this.teamIds.length })
@@ -220,6 +222,7 @@ class Room {
       ...(this.config.variant==='conquest'?{conquest:this.conquestState()}:{}),
       bossHP: this.bossHP,
       ...(this.boss ? { boss: { ...this.boss, damage: 0, impact: null } } : {}),
+      ...(this.enemy ? { enemy: { ...this.enemy, damage: 0, impact: null } } : {}),
       eliminated: [...this.players.values()].filter(p=>p.eliminated).map(p=>p.username),
       ...(this.royale?{royaleScores:this.scores()}:{}),
       ...(this.duelMax ? { duel: this.duelState(true) } : {}),
@@ -296,6 +299,14 @@ class Room {
     return { type, armed: Object.keys(p.armed) };
   }
 
+  /** Macera düşmanı: doğru cevap hasar (sınıf bonusu dahil), yanlış cevap karşı saldırı. Puanı değiştirmez. */
+  enemyHit(p, a, q) {
+    if (!a?.correct) { this.enemy = { ...this.enemy, damage: 0, impact: 'counter' }; return; }
+    const mult = classMatches(p.card?.hero?.class, q.category) ? CLASS_BONUS : 1;
+    const damage = Math.min(this.enemy.hp, Math.round(a.points * mult));
+    this.enemy = { ...this.enemy, hp: this.enemy.hp - damage, damage, impact: mult > 1 ? 'empowered' : 'strike' };
+  }
+
   /** Boss hasarı: sınıf bonusu ve hazır yetenekler yalnızca hasarı değiştirir, oyuncunun puanını değil. */
   bossHit(p, a, q) {
     const armed = p.armed || {};
@@ -338,6 +349,7 @@ class Room {
       const a = answers.get(p.username);
       if(this.royale && !a?.correct){p.lives--;p.eliminated=p.lives<=0;}
       if (this.boss) this.bossHit(p, a, q);
+      if (this.enemy) this.enemyHit(p, a, q);
       const c=p.categories[q.category] ||= {correct:0,total:0};c.total++;if(a?.correct)c.correct++;
       if (a) {
         p.points += a.points;
@@ -354,8 +366,8 @@ class Room {
       this.conquestLast={id,owner:captured?attackTeam:null,previous,attackTeam,defended:!captured&&previous!==null};
       if(id!=null)this.conquestLog.push({...this.conquestLast,name:this.conquestBoard[id].name});
     }
-    this.emit('game:reveal', { answer: q.answer, results, scores: this.scores(), ...(this.config.variant==='conquest'?{conquest:this.conquestState()}:{}), bossHP: this.bossHP, ...(this.boss ? { boss: this.boss } : {}), ...(this.duelMax ? { duel: this.duelState(false, before) } : {}), eliminated:[...this.players.values()].filter(p=>p.eliminated).map(p=>p.username) });
-    if((this.royale && [...this.players.values()].filter(p=>!p.eliminated).length<=1)||(this.config.variant==='boss' && this.bossHP===0)){this.timer=setTimeout(()=>this.finish(),this.config.revealMs);return;}
+    this.emit('game:reveal', { answer: q.answer, results, scores: this.scores(), ...(this.config.variant==='conquest'?{conquest:this.conquestState()}:{}), bossHP: this.bossHP, ...(this.boss ? { boss: this.boss } : {}), ...(this.enemy ? { enemy: this.enemy } : {}), ...(this.duelMax ? { duel: this.duelState(false, before) } : {}), eliminated:[...this.players.values()].filter(p=>p.eliminated).map(p=>p.username) });
+    if((this.royale && [...this.players.values()].filter(p=>!p.eliminated).length<=1)||(this.config.variant==='boss' && this.bossHP===0)||(this.enemy && this.enemy.hp===0)){this.timer=setTimeout(()=>this.finish(),this.config.revealMs);return;}
 
     const lastInRound = this.questionIndex + 1 >= this.rounds[this.roundIndex].questions.length;
     const lastRound = this.roundIndex + 1 >= this.rounds.length;
@@ -418,6 +430,8 @@ class Room {
       finishedAt: new Date().toISOString(),
       winner,
       ...(this.config.variant==='boss'?{bossDefeated:this.bossHP===0,bossHP:this.bossHP,bossId:this.config.bossId||'flame'}:{}),
+      ...(this.enemy ? { enemyDefeated: this.enemy.hp === 0, enemy: { name: this.enemy.name, hp: this.enemy.hp, maxHP: this.enemy.maxHP } } : {}),
+      ...(this.config.campaign ? { campaign: { ...this.config.campaign } } : {}),
       totalQuestions,
       ...(this.config.variant==='conquest'?{conquest:this.conquestState()}:{}),
       ...(this.duelMax ? { duel: require('./duel').state(scores, this.duelMax, require('./duel').snapshotScores(scores)) } : {}),

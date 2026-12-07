@@ -22,6 +22,7 @@
     daily:['Günün soruları','Her gün aynı 10 soru, tek hak ve günlük sıralama.'],
     compete:['Rekabet','Lig, sezon görevleri, ödüller ve turnuvalar.'],
     social:['Sosyal','Takım kur, arkadaş ekle ve düelloya katıl.'],
+    adventure:['Macera','Altı diyar, yirmi dört soru savaşı ve altı boss. Tek başına ilerle, yıldız topla.'],
     personal:['Kahramanım','Kahramanın, istatistiklerin, hazinen ve koleksiyonun.'],
     discover:['Oyun keşfi','Oyunradarı ve oyun serisine özel antrenmanlar.']
   };
@@ -39,7 +40,7 @@
       const active=(key==='lobbyTop'?'home':dest?.closest('[data-ux-area]')?.dataset.uxArea.split(' ')[0])===area;
       b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
     }
-    if(scroll){if(id==='lobbyTop'||['modesSection','dailyCard','seasonCard','teamCard','personalHub','heroTabs','radarCard'].includes(id))window.scrollTo({top:0,behavior:'auto'});else target.scrollIntoView({behavior:'auto',block:'start'});}
+    if(scroll){if(id==='lobbyTop'||['modesSection','dailyCard','seasonCard','teamCard','personalHub','heroTabs','campaignHub','radarCard'].includes(id))window.scrollTo({top:0,behavior:'auto'});else target.scrollIntoView({behavior:'auto',block:'start'});}
     if(focus)$('#uxPageHead').focus({preventScroll:true});
   }
   document.addEventListener('click',e=>{const b=e.target.closest('[data-ux-go]');if(b){uxNavigate(b.dataset.uxGo,{focus:true});sfx.play('click');}});
@@ -178,6 +179,9 @@
     e.preventDefault();
     heroTab(tabs[next].dataset.heroTab, { focus: true });
   });
+  function loadCampaign() {
+    window.ArenaCampaign?.load(api, async (realm, stage) => { await emit('room:create', { mode: 'solo', campaign: { realm, stage } }); });
+  }
   function loadShop() { window.ArenaShop?.load(api, () => window.ArenaHero?.load(api, { avatar: state.avatar, username: state.username })); }
   async function openProfile() {
     try {
@@ -859,6 +863,7 @@
     refreshArena();
     refreshSeason();
     refreshRadarTopics().then(refreshPersonal);
+    loadCampaign();
     try {
       const [me, board, history] = await Promise.all([api('/api/me'), api(boardPeriod === 'teams' ? '/api/teams/leaderboard' : `/api/leaderboard?period=${boardPeriod}`), api('/api/history')]);
       home.me = me; renderHome();
@@ -1396,6 +1401,8 @@
       const member = state.room?.teams.flatMap(team => team.members).find(player => player.username === state.username);
       window.ArenaBattle.boss($('#bossWorld'), q.boss, false, member?.card?.expedition);
     }
+    $('#enemyWorld').classList.toggle('hidden',!q.enemy);
+    if(q.enemy)window.ArenaCampaign?.enemy($('#enemyWorld'),q.enemy,false);
     $('#duelWorld').classList.toggle('hidden',!q.duel);
     if(q.duel)window.ArenaDuel?.render($('#duelWorld'),q.duel,{me:myTeamId()});
     $('#empireMap').classList.toggle('hidden',!q.conquest);
@@ -1455,7 +1462,8 @@
   }
 
   function myTeamId(){return state.room?.teams.find(t=>t.members.some(m=>m.username===state.username))?.id;}
-  function onReveal({ answer, results, scores, eliminated, conquest, boss, duel }) {
+  function onReveal({ answer, results, scores, eliminated, conquest, boss, duel, enemy }) {
+    if (enemy) window.ArenaCampaign?.enemy($('#enemyWorld'), enemy, true);
     if (duel) window.ArenaDuel?.render($('#duelWorld'), duel, { me: myTeamId(), animate: true });
     if (boss && state.skills.armed.size) {
       const mine = results?.find((r) => r.username === state.username);
@@ -1536,12 +1544,13 @@
     const solo = summary.winner === null;
     const draw = summary.winner === 'draw';
     const winningTeam = summary.teams.find(team => team.id === summary.winner);
-    const won = boss ? summary.bossDefeated : Boolean(winningTeam && winningTeam === mine);
-    const outcome = won ? 'win' : draw ? 'draw' : solo && !boss ? 'solo' : 'loss';
+    const adventure = Boolean(summary.enemy);
+    const won = boss ? summary.bossDefeated : adventure ? summary.enemyDefeated : Boolean(winningTeam && winningTeam === mine);
+    const outcome = won ? 'win' : draw ? 'draw' : solo && !boss && !adventure ? 'solo' : 'loss';
     const titles = { win: 'Zafer!', draw: 'Berabere', solo: 'Antrenman tamamlandı', loss: 'Mağlubiyet' };
-    const title = boss ? won ? 'Boss yenildi!' : 'Boss direndi' : titles[outcome];
+    const title = boss ? won ? 'Boss yenildi!' : 'Boss direndi' : adventure ? (won ? summary.enemy.name + ' yenildi!' : summary.enemy.name + ' direndi') : titles[outcome];
     $('#resultTitle').textContent = title;
-    $('#winnerLabel').textContent = modeNames.get(summary.variant) || 'Maç sonucu';
+    $('#winnerLabel').textContent = adventure ? 'Macera' : modeNames.get(summary.variant) || 'Maç sonucu';
     $('#resultSubtitle').textContent = winningTeam
       ? (summary.mode === 'royale' ? 'Arena şampiyonu · ' : 'Kazanan takım · ') + winningTeam.name
       : summary.totalQuestions + ' soru oynandı';
@@ -1550,7 +1559,8 @@
     $('#duelVerdict').textContent = duelLine;
     $('#duelVerdict').classList.toggle('hidden', !duelLine);
     state.resultTournament = summary.tournamentId;
-    $('#rematchBtn').textContent = summary.tournamentId ? 'Turnuvaya dön' : solo ? 'Tekrar oyna' : 'Rövanş odası aç';
+    state.resultCampaign = summary.campaign || null;
+    $('#rematchBtn').textContent = summary.campaign ? 'Macera haritasına dön' : summary.tournamentId ? 'Turnuvaya dön' : solo ? 'Tekrar oyna' : 'Rövanş odası aç';
 
     const everyone = summary.teams.flatMap((team) => team.members.map((member) => ({ ...member, team: team.name })));
     const mvp = everyone.slice().sort((a, b) => b.points - a.points || b.correct - a.correct)[0];
@@ -1582,6 +1592,7 @@
     renderScores($('#resultScores'), summary.teams);
     const me = mine && mine.members.find((m) => m.username === state.username);
     window.ArenaShop?.rewardLine($('#resultReward'), me?.reward);
+    window.ArenaCampaign?.verdict($('#campaignVerdict'), summary.campaign ? me?.campaign : null);
     if (me && me.elo && summary.winner !== null && summary.mode!=='royale') {
       const d = me.elo.after - me.elo.before;
       $('#resultElo').innerHTML = `ELO ${me.elo.before} → <b class="elo-num">${me.elo.after}</b> <span class="${d >= 0 ? 'up' : 'down'}">(${d >= 0 ? '+' : ''}${d})</span> · ${esc(me.elo.league)}`;
@@ -1614,6 +1625,12 @@
 
   $('#resultImage').addEventListener('click', () => shareImage(state.resultImage));
   $('#rematchBtn').addEventListener('click', async () => {
+    if (state.resultCampaign) {
+      show('lobby');
+      uxNavigate('campaignHub', { focus: true });
+      loadCampaign();
+      return;
+    }
     if (state.resultTournament) {
       show('lobby');
       uxNavigate('cupCard', { focus: true });

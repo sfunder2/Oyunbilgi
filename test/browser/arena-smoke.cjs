@@ -122,7 +122,7 @@ async function run() {
     if (screenshots) await fs.mkdir(screenshots, { recursive: true });
     browser = await chromium.launch({ executablePath: process.env.ARENA_CHROMIUM });
     const release = await fetch(origin + '/api/version').then(response => response.json());
-    assert.equal(release.release, 'arena-6.0');
+    assert.equal(release.release, 'arena-6.4');
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: 'dark' });
     const mobile = await browser.newPage({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
@@ -502,6 +502,36 @@ async function run() {
     await capture(desktop, 'istatistikler', '#statsHub');
     await desktop.locator('#sideNav [data-goto=lobbyTop]').click();
 
+    // Macera: harita, kilitler, ilk savaş ve sonraki bölümün açılması.
+    await desktop.locator('#sideNav [data-goto=campaignHub]').click();
+    const hub = desktop.locator('#campaignHub');
+    await hub.locator('.realm-node[data-realm="0"].selected').waitFor();
+    assert.equal(await hub.locator('.realm-node[data-realm="1"]').getAttribute('class'), 'realm-node locked');
+    assert.equal(await hub.locator('[data-stage="1"]').isDisabled(), true);
+    await capture(desktop, 'macera-haritasi', '#campaignHub');
+    await hub.locator('#campaignStart').click();
+    await desktop.locator('#enemyWorld:not(.hidden) .enemy-creature').waitFor();
+    const advRoom = [...rooms.values()].filter(active => active.config.variant === 'campaign' && active.players.has('desktop')).pop();
+    assert.equal(advRoom.enemy.name, 'Kırağı Yavrusu');
+    for (let i = 0; i < 5 && advRoom.status === 'playing'; i++) {
+      const asked = advRoom.asked;
+      await answerQuestion(desktop, advRoom, true);
+      if (i === 0) {
+        await desktop.locator('#enemyWorld[data-exchange]').waitFor();
+        await desktop.locator('#enemyWorld').evaluate(world => { for (const a of world.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 300; } });
+        await capture(desktop, 'macera-savas', '#enemyWorld', 'allow');
+      }
+      const deadline = Date.now() + 10000;
+      while (advRoom.status === 'playing' && advRoom.asked === asked && Date.now() < deadline) await new Promise(r => setTimeout(r, 50));
+    }
+    await desktop.locator('#view-result:not(.hidden)').waitFor();
+    assert.match(await desktop.locator('#campaignVerdict').textContent(), /★/);
+    assert.equal(await desktop.locator('#rematchBtn').textContent(), 'Macera haritasına dön');
+    await desktop.locator('#rematchBtn').click();
+    await hub.locator('[data-stage="1"]:not([disabled])').waitFor();
+    assert.ok(auth.getUser('desktop').campaign.stars['0:0'] >= 1);
+    await desktop.locator('#sideNav [data-goto=lobbyTop]').click();
+
     await desktop.locator('.arena-settings summary').click();
     await desktop.locator('#graphicsQuality').selectOption('high');
     await desktop.locator('.arena-settings summary').click();
@@ -603,7 +633,7 @@ async function run() {
     await questPage.locator('#bossWorld .boss-player-marker .expedition-banner').getByText('Kor Muhafızı').waitFor();
     await capture(questPage, 'kesif-sancagi-karsilasma', '#bossWorld');
     assert.deepEqual(errors, []);
-    console.log('Chromium: seven game modes, duel health and attacks, hero class and skills, treasure shop and chests, hero tabs, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, season inventory, practice, expedition unlocks and profile persistence, and keyboard and touch mode selection passed.');
+    console.log('Chromium: seven game modes, adventure map and battle, duel health and attacks, hero class and skills, treasure shop and chests, hero tabs, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, season inventory, practice, expedition unlocks and profile persistence, and keyboard and touch mode selection passed.');
   } finally {
     if (browser) await browser.close();
     for (const room of rooms.values()) room.stop();
