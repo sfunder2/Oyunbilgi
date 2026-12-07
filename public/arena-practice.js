@@ -89,6 +89,7 @@
     if (!tick()) return;
     answers.filter(button => button !== correctAnswer).slice(0, 2).forEach(button => { button.hidden = true; });
     fifty.disabled = true;
+    answers.find(button => !button.hidden).focus({ preventScroll: true });
     status.textContent = 'İki yanlış seçenek elendi.';
   });
   time.addEventListener('click', () => {
@@ -96,6 +97,7 @@
     endsAt += 5000;
     clock.max += 5;
     time.disabled = true;
+    answers.find(button => !button.hidden).focus({ preventScroll: true });
     tick();
     status.textContent = 'Süreye 5 saniye eklendi.';
   });
