@@ -7,7 +7,8 @@ const MODES = Object.freeze({
  conquest: { rounds: 5, questionsPerRound: 3, questionMs: 15000 },
  royale: { rounds: 5, questionsPerRound: 3, questionMs: 12000 },
  boss: { rounds: 5, questionsPerRound: 3, questionMs: 15000 },
- media: { rounds: 6, questionsPerRound: 3, questionMs: 20000 }
+ media: { rounds: 6, questionsPerRound: 3, questionMs: 20000 },
+ campaign: { rounds: 1, questionsPerRound: 5, questionMs: 15000 }
 });
 function modeConfig(name) { return Object.hasOwn(MODES,name) ? MODES[name] : MODES.classic; }
 // Lig adı tek kaynaktan gelir: src/ranking.js. Önceden burada farklı eşikler vardı.

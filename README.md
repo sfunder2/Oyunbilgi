@@ -126,3 +126,10 @@ Not: sorular el ile, yaygın bilgilerle yazılmıştır; hata görürsen söyle,
 - **Altın:** her maç sonunda 5 + doğru başına 2, galibiyete +10, boss zaferine +25. Günde en fazla 300 altın (Türkiye saatiyle). Sonuç ekranında “+N altın” görünür.
 - **Sandık:** her 3 maçta bir (en fazla 5 bekleyen). Açınca %40 sahip olmadığın bir eşya (destansı hariç), yoksa 40–120 altın.
 - **Mağaza:** 12 kozmetik eşya, üç yuva: vuruş efekti (düelloda kılıç izi ve kıvılcım rengi), unvan (kahraman kartı ve düello), portre halkası. Eşyalar yalnızca görünüştür; gerçek parayla satış yoktur. Sunucu fiyatı, sahipliği ve kuşanmayı doğrular (`src/shop.js`, `/api/shop`, `/api/shop/buy`, `/api/shop/equip`, `/api/shop/chest`).
+
+## Macera (Arena 6.4)
+- Menüde **Macera**: fetih haritasının altı diyarı tek kişilik kampanya oldu (`src/campaign.js`, `GET /api/campaign`). Her diyarda dört soru savaşı ve bir boss var; bölümler sırayla, diyarlar bir öncekinin boss'u yenilince açılır.
+- Soru savaşı 5 sorudur, sorular diyarın temasından gelir (ör. Buz Krallığı: retro ve konsollar, Ateş Ülkesi: FPS). Doğru ve hızlı cevaplar düşmanın canını düşürür, sınıf bonusu burada da geçerli. Can biterse savaş kazanılır.
+- Yıldız: kazanınca 1, en fazla bir yanlışla 2, hatasız 3. En iyi sonuç saklanır. Her bölümün ilk zaferi altın verir (savaş 20, boss 60).
+- Boss bölümleri mevcut Boss Rush'ı diyarın boss'u ve temasıyla açar; kahraman yetenekleri burada da kullanılır.
+- `/api/version` artık `arena-6.4` döndürür.

@@ -205,14 +205,16 @@ function activeCategories() {
 }
 const poolOf = (cat) => (BANK[cat] || (dynamicCategories[cat] && dynamicCategories[cat]()) || []);
 
-function buildRounds(roundCount, perRound, rand = Math.random, variant) {
+function buildRounds(roundCount, perRound, rand = Math.random, variant, theme) {
   if (variant==='media') {
     const local=require('./media-questions').dynamic();
     const media={...local,...Object.fromEntries(Object.entries(dynamicCategories).filter(([cat])=>/Ekran Görüntüsü|Kapak/.test(cat)))};
     return shuffle(Object.entries(media),rand).filter(([,load])=>load().length>=perRound).slice(0,roundCount).map(([category,load])=>({category,questions:shuffle(load(),rand).slice(0,perRound).map(row=>makeQuestion(category,row,rand))}));
   }
   const all=activeCategories();
-  const preferred=variant==='boss'?all.filter(c=>/Boss|Uzman|Mekanik/i.test(c)):all;
+  // Macera diyarları kendi temasındaki kategorilerden soru seçer; yetmezse tüm kategoriler kullanılır.
+  const themed=theme instanceof RegExp?all.filter(c=>theme.test(c)&&poolOf(c).length>=perRound):[];
+  const preferred=themed.length?themed:variant==='boss'?all.filter(c=>/Boss|Uzman|Mekanik/i.test(c)):all;
   const cats=(preferred.length?preferred:all).filter(c=>poolOf(c).length>=perRound);
   if(!cats.length)return [];
   const pools=Object.fromEntries(cats.map(c=>[c,shuffle(poolOf(c),rand)]));

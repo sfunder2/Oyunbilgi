@@ -40,11 +40,11 @@ function hero(xp) {
 
 // Sınıflar ustalık dallarıyla eşleşir. Sınıf bonusu yalnızca Boss Rush hasarını etkiler, puanı ve ELO'yu değil.
 const CLASSES = Object.freeze({
-  nisanci: { id: 'nisanci', name: 'Nişancı', group: 'FPS', color: '#5aa9ff', perk: 'FPS sorularında boss\'a %20 fazla hasar.' },
-  buyucu: { id: 'buyucu', name: 'Büyücü', group: 'RPG', color: '#ff5d5d', perk: 'RPG sorularında boss\'a %20 fazla hasar.' },
-  stratejist: { id: 'stratejist', name: 'Stratejist', group: 'Strateji', color: '#4cd07d', perk: 'Strateji sorularında boss\'a %20 fazla hasar.' },
-  pilot: { id: 'pilot', name: 'Pilot', group: 'Yarış', color: '#ffc94a', perk: 'Yarış sorularında boss\'a %20 fazla hasar.' },
-  avci: { id: 'avci', name: 'Gölge Avcısı', group: 'Korku', color: '#b07cff', perk: 'Korku sorularında boss\'a %20 fazla hasar.' },
+  nisanci: { id: 'nisanci', name: 'Nişancı', group: 'FPS', color: '#5aa9ff', perk: 'FPS sorularında boss\'lara ve macera düşmanlarına %20 fazla hasar.' },
+  buyucu: { id: 'buyucu', name: 'Büyücü', group: 'RPG', color: '#ff5d5d', perk: 'RPG sorularında boss\'lara ve macera düşmanlarına %20 fazla hasar.' },
+  stratejist: { id: 'stratejist', name: 'Stratejist', group: 'Strateji', color: '#4cd07d', perk: 'Strateji sorularında boss\'lara ve macera düşmanlarına %20 fazla hasar.' },
+  pilot: { id: 'pilot', name: 'Pilot', group: 'Yarış', color: '#ffc94a', perk: 'Yarış sorularında boss\'lara ve macera düşmanlarına %20 fazla hasar.' },
+  avci: { id: 'avci', name: 'Gölge Avcısı', group: 'Korku', color: '#b07cff', perk: 'Korku sorularında boss\'lara ve macera düşmanlarına %20 fazla hasar.' },
 });
 const CLASS_BONUS = 1.2;
 
