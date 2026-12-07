@@ -6,6 +6,8 @@
 | --- | --- |
 | `hero*.webp` | Giriş ve lobi, 1800×1125 masaüstü ve 740×810 mobil |
 | `boss.webp`, `boss-small.webp` | Alev Muhafızı şeffaf ön planı, 1440×900 ve 600×375 |
+| `boss-frost*.webp`, `boss-shadow*.webp` | Kristal Ejderha ve Gölge Lordu şeffaf sprite’ları, 1440×900 ve 600×375 |
+| `arena-frost*.webp`, `arena-shadow*.webp` | Buz ve gölge arenaları, 1200×730 ve 640×389 |
 | `boss-cavern*.webp` | Boss Rush mağarası, 1200×730 ve 640×389 |
 | `conquest.webp`, `royale.webp`, `hall.webp` | Harita, eleme arenası ve oyuncu vitrini, 1000×600 |
 | `match-hall*.webp`, `match-results*.webp` | Bekleme odası, maç girişi ve sonuç sahneleri, 1440×810 ve 720×540 |

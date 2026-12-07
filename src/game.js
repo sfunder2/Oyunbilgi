@@ -207,7 +207,7 @@ class Room {
       variant: this.config.variant || 'classic',
       ...(this.config.variant==='conquest'?{conquest:this.conquestState()}:{}),
       bossHP: this.config.variant==='boss' ? this.bossHP : null,
-      ...(this.config.variant==='boss'?{boss:require('./arena-progression').bossState(this.bossHP,this.bossStreak,0)}:{}),
+      ...(this.config.variant==='boss'?{boss:require('./arena-progression').bossState(this.bossHP,this.bossStreak,0,this.config.bossId)}:{}),
       eliminated: [...this.players.values()].filter(p=>p.eliminated).map(p=>p.username),
       ...(this.royale?{royaleScores:this.scores()}:{}),
       durationMs: this.current.endsAt - startedAt,
@@ -295,7 +295,7 @@ class Room {
       this.conquestLast={id,owner:captured?attackTeam:null,previous,attackTeam,defended:!captured&&previous!==null};
       if(id!=null)this.conquestLog.push({...this.conquestLast,name:this.conquestBoard[id].name});
     }
-    this.emit('game:reveal', { answer: q.answer, results, scores: this.scores(), ...(this.config.variant==='conquest'?{conquest:this.conquestState()}:{}), bossHP: this.config.variant==='boss'?this.bossHP:null, ...(this.config.variant==='boss'?{boss:require('./arena-progression').bossState(this.bossHP,this.bossStreak,this.bossDamage)}:{}), eliminated:[...this.players.values()].filter(p=>p.eliminated).map(p=>p.username) });
+    this.emit('game:reveal', { answer: q.answer, results, scores: this.scores(), ...(this.config.variant==='conquest'?{conquest:this.conquestState()}:{}), bossHP: this.config.variant==='boss'?this.bossHP:null, ...(this.config.variant==='boss'?{boss:require('./arena-progression').bossState(this.bossHP,this.bossStreak,this.bossDamage,this.config.bossId)}:{}), eliminated:[...this.players.values()].filter(p=>p.eliminated).map(p=>p.username) });
     if((this.royale && [...this.players.values()].filter(p=>!p.eliminated).length<=1)||(this.config.variant==='boss' && this.bossHP===0)){this.timer=setTimeout(()=>this.finish(),this.config.revealMs);return;}
 
     const lastInRound = this.questionIndex + 1 >= this.rounds[this.roundIndex].questions.length;
@@ -347,9 +347,10 @@ class Room {
       mode: this.mode,
       variant:this.config.variant||'classic',
       ...(this.config.topic?{topic:this.config.topic}:{}),
+      ...(this.tournament?{tournamentId:this.tournament.id}:{}),
       finishedAt: new Date().toISOString(),
       winner,
-      ...(this.config.variant==='boss'?{bossDefeated:this.bossHP===0,bossHP:this.bossHP}:{}),
+      ...(this.config.variant==='boss'?{bossDefeated:this.bossHP===0,bossHP:this.bossHP,bossId:this.config.bossId||'flame'}:{}),
       totalQuestions,
       ...(this.config.variant==='conquest'?{conquest:this.conquestState()}:{}),
       teams: scores,

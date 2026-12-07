@@ -5,7 +5,7 @@ test('cinematic launcher retains every mode and references existing art',()=>{co
 
 test('Arena 6 scenes and responsive mode art ship as local WebP files', () => {
   const html = read('index.html');
-  const sources = [html, ...['arena-6.css', 'arena-match.css', 'arena-combat.css', 'arena-battle.js', 'arena-world.js'].map(read)];
+  const sources = [html, ...['arena-6.css', 'arena-match.css', 'arena-combat.css', 'arena-mobile.css', 'arena-battle.js', 'arena-world.js'].map(read)];
   const assets = new Set(sources.flatMap(source =>
     Array.from(source.matchAll(/\/arena-6\/([\w-]+\.webp)/g), match => match[1])
   ));
@@ -14,6 +14,10 @@ test('Arena 6 scenes and responsive mode art ship as local WebP files', () => {
   }
   for (let id = 0; id < 30; id++) assets.add('portrait-' + id + '.webp');
   for (const effect of ['strike', 'counter']) assets.add('boss-fx-' + effect + '.webp');
+  for (const boss of ['frost', 'shadow']) {
+    assets.add('boss-' + boss + '.webp');
+    assets.add('boss-' + boss + '-small.webp');
+  }
   for (const asset of assets) {
     const file = fs.readFileSync(path.join(__dirname, '../public/arena-6', asset));
     assert.equal(file.toString('ascii', 8, 12), 'WEBP', asset);

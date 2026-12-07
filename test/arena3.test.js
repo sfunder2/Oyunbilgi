@@ -17,3 +17,16 @@ test('media has four local categories and carries actual clues without exposing 
 test('season month boundary, no solo farming, unlocked cosmetics persist',()=>{const store={data:{},save(){}};const u={username:'aaa',stats:{},platform:{categories:{'FPS ve Nişancı':{correct:40,total:50}}}};const now=Date.UTC(2026,11,31,20,59);const summary={mode:1,winner:'A',teams:[{id:'A',members:[{username:'aaa',points:3000}]}]};season.record(store,summary,now);season.record(store,{...summary,mode:'solo'},now);assert.equal(season.snapshot(store,'aaa',now).me.points,3000);assert.equal(season.bounds(now+60000).id,'2027-01');assert.equal(personal.skills(u)[0].level,3);personal.save(store,u,{favorites:['minecraft'],equipped:'gold'},now+60000);assert.equal(personal.snapshot(store,u,now+60000).equipped,'gold');assert.throws(()=>personal.save(store,u,{equipped:'legend'},now));});
 test('radar topics validate and produce distinct playable questions',()=>{assert.equal(radar.resolve('__proto__'),null);const rounds=radar.rounds(questions.BANK,'minecraft',questions.shuffle,questions.makeQuestion,()=>.5);assert.ok(rounds.length);assert.ok(rounds.flatMap(r=>r.questions).every(q=>/minecraft/i.test(q.text)));});
 test('32 player bracket accepts exactly 32 distinct entrants',()=>{const store={data:{},save(){}};const t=tournaments.create(store,'p0','Arena Cup',32);for(let i=1;i<32;i++)tournaments.join(store,t.id,'p'+i);assert.equal(t.status,'playing');assert.equal(t.rounds[0].length,16);});
+
+
+test('earned inventory frames stay equipped after the season changes', () => {
+  const store = { data: {}, save() {} };
+  const user = { username: 'arena', stats: {} };
+  const now = Date.UTC(2026, 11, 31, 20, 59);
+  assert.throws(() => personal.save(store, user, { equipped: 'frost' }, now), /henüz açılmadı/);
+  season.record(store, { mode: 1, winner: 'A', teams: [{ id: 'A', members: [{ username: user.username, points: 4000 }] }] }, now);
+  const inventory = personal.save(store, user, { equipped: 'frost' }, now);
+  assert.equal(inventory.pass.tiers[19].rewardId, 'frost');
+  assert.equal(inventory.rewards.find(item => item.id === 'frost').unlocked, true);
+  assert.equal(personal.snapshot(store, user, now + 60000).equipped, 'frost');
+});
