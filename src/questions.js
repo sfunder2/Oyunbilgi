@@ -164,7 +164,7 @@ const BANK = {
 Object.assign(BANK, require('./questions-extra'));
 // Preserve original rows and skip exact duplicate prompts across the expansion.
 const knownPrompts = new Set(Object.values(BANK).flat().map(row => row[0].trim().toLocaleLowerCase('tr')));
-for (const [category, rows] of Object.entries({ ...require('./questions-gaming'), ...require('./questions-gameplay'), ...require('./questions-expert') })) {
+for (const [category, rows] of Object.entries({ ...require('./questions-gaming'), ...require('./questions-gameplay'), ...require('./questions-expert'), ...require('./questions-classics') })) {
   BANK[category] ||= [];
   for (const row of rows) {
     const key = row[0].trim().toLocaleLowerCase('tr');
