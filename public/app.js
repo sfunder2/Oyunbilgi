@@ -182,25 +182,86 @@
       uxNavigate(b.dataset.goto,{focus:true});
     });
   }
-  // Oyun modu kartları: seçilen yarışma biçimini belirler (takım boyutu düğmeleri odayı açar)
-  function uxSelectMode(variant,{scroll=false}={}){
-    const card=[...document.querySelectorAll('#modeCards [data-variant]')].find(c=>c.dataset.variant===variant);if(!card)return;
-    $('#variant').value=variant;
+  const modeCards = [...document.querySelectorAll('#modeCards [data-variant]')];
+  const modeNames = new Map(modeCards.map(button => [button.dataset.variant, (button.getAttribute('aria-label') || button.querySelector('b').textContent)]));
+  const modeDetails = {
+    classic: ['15 soru · 15 sn / soru', 'Beş turda farklı oyun kategorilerinde yarış.'],
+    sprint: ['9 soru · 8 sn / soru', 'Hızlı karar ver ve cevap sürenle ek puan kazan.'],
+    marathon: ['30 soru · 20 sn / soru', 'Altı tur boyunca oyun bilgini ve dayanıklılığını sına.'],
+    conquest: ['15 soru · 15 sn / soru', 'Doğru cevaplarla bölgeleri ele geçir ve haritada üstünlük kur.'],
+    royale: ['2–10 oyuncu · 2 can', 'Oda aç, rakiplerini davet et ve son ayakta kalan oyuncu ol.'],
+    boss: ['Tek oyuncu · 900 HP', 'Ejderhanı seç. Doğru cevaplarla saldır, seriyi koruyarak kritik vuruş yap.'],
+    media: ['18 soru · 20 sn / soru', 'Görsel, ses ve harita ipuçlarından oyunu tanı.'],
+  };
+  let sceneTransition;
+
+  function uxSelectMode(variant) {
+    const card = modeCards.find(button => button.dataset.variant === variant);
+    if (!card) return;
+    const stage = $('#modeStage');
+    const changed = stage.dataset.selectedMode !== variant;
+    const [facts, description] = modeDetails[variant];
+    const special = variant === 'royale' || variant === 'boss';
+    $('#variant').value = variant;
     $('#bossPicker').classList.toggle('hidden', variant !== 'boss');
-    const special=['royale','boss'].includes(variant);
-    for(const b of document.querySelectorAll('.size-row .mode'))b.hidden=special&&b.dataset.mode!=='solo';
-    const solo=document.querySelector('.size-row .mode.solo');
-    solo.textContent=variant==='royale'?'⚔ Battle Royale odası oluştur':variant==='boss'?'▶ Boss Rush başlat':'▶ Tek başına oyna';
-    $('#uxSelectedMode').textContent=card.querySelector('b').textContent+' · Nasıl oynayalım?';
-    $('#uxModeHint').textContent=variant==='royale'?'Odanı oluştur, en az 2 oyuncu katılınca başlat.':variant==='boss'?'Tek başına boss ile karşılaş.':'Tek başına antrenman yap veya takım odası oluştur.';
-    $('#quickForm').hidden=special;$('#uxQuickHint').textContent=special?'Bu mod özel oda ile başlar. Yukarıdaki başlat düğmesini kullan.':'Takım boyutunu seç; sistem uygun rakibi arar.';
-    for(const c of document.querySelectorAll('#modeCards .mode-card')){c.classList.toggle('selected',c===card);c.setAttribute('aria-pressed',String(c===card));}
-    if(scroll)document.querySelector('.size-row').scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});
+    $('#deckTeamSizes').classList.toggle('hidden', special);
+    $('.size-row .mode.solo').textContent = variant === 'royale' ? 'Battle Royale odası aç' : variant === 'boss' ? 'Boss Rush başlat' : 'Tek başına oyna';
+    $('#uxSelectedMode').textContent = modeNames.get(variant);
+    $('#uxModeFacts').textContent = facts;
+    $('#uxModeHint').textContent = description;
+    $('#quickForm').hidden = special;
+    $('#uxQuickHint').textContent = special ? 'Bu mod özel oda ile başlar. Mod panelindeki başlat düğmesini kullan.' : 'Takım boyutunu seç. Sistem uygun rakibi arar.';
+    for (const button of modeCards) {
+      button.classList.toggle('selected', button === card);
+      button.setAttribute('aria-pressed', String(button === card));
+    }
+    stage.dataset.selectedMode = variant;
+    if (changed) {
+      sceneTransition?.cancel();
+      if (!reduceMotion() && document.documentElement.dataset.graphics !== 'low') {
+        sceneTransition = stage.querySelector('.mode-stage-art').animate(
+          [{ opacity: .35, transform: 'scale(1.045)' }, { opacity: 1, transform: 'none' }],
+          { duration: 420, easing: 'cubic-bezier(.2,.65,.3,1)' }
+        );
+      }
+    }
+    const rail = $('#modeCards');
+    const bounds = rail.getBoundingClientRect();
+    const selected = card.getBoundingClientRect();
+    if (bounds.width && (selected.left < bounds.left || selected.right > bounds.right)) {
+      rail.scrollLeft += selected.x - bounds.x - (bounds.width - selected.width) / 2;
+    }
   }
-  document.addEventListener('click',e=>{const b=e.target.closest('[data-feature-mode]');if(!b)return;sfx.play('click');uxNavigate('modesSection',{scroll:false});uxSelectMode(b.dataset.featureMode,{scroll:true});});
-  $('#modeCards').addEventListener('click',e=>{const c=e.target.closest('[data-variant]');if(c){sfx.play('click');uxSelectMode(c.dataset.variant,{scroll:true});}});
-  $('#heroPlay').addEventListener('click',()=>{sfx.play('click');uxNavigate('modesSection',{scroll:false});uxSelectMode('classic',{scroll:true});$('#uxSelectedMode').focus({preventScroll:true});});
-  $('#createToggle').addEventListener('click',()=>{uxNavigate('modesSection');document.querySelector('.size-row').scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});});
+
+  function openMode(variant) {
+    uxNavigate('modesSection');
+    uxSelectMode(variant);
+    $('#uxSelectedMode').focus({ preventScroll: true });
+  }
+
+  document.addEventListener('click', (event) => {
+    const featured = event.target.closest('[data-feature-mode]');
+    if (featured) { sfx.play('click'); openMode(featured.dataset.featureMode); }
+  });
+  $('#modeCards').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-variant]');
+    if (button) { sfx.play('click'); uxSelectMode(button.dataset.variant); }
+  });
+  $('#modeCards').addEventListener('keydown', (event) => {
+    const index = modeCards.indexOf(event.target);
+    const last = modeCards.length - 1;
+    const destinations = { ArrowLeft: Math.max(0, index - 1), ArrowRight: Math.min(last, index + 1), Home: 0, End: last };
+    if (index === -1 || !Object.hasOwn(destinations, event.key)) return;
+    event.preventDefault();
+    const button = modeCards[destinations[event.key]];
+    uxSelectMode(button.dataset.variant);
+    button.focus({ preventScroll: true });
+  });
+  $('#heroPlay').addEventListener('click', () => { sfx.play('click'); openMode('classic'); });
+  $('#createToggle').addEventListener('click', () => {
+    $('#modeStage').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'nearest' });
+    $('#uxSelectedMode').focus({ preventScroll: true });
+  });
   $('#joinToggle').addEventListener('click',()=>{uxNavigate('playCard',{scroll:false});$('#joinForm').scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});$('#joinForm input').focus({preventScroll:true});});
 
   async function api(path, body) {
@@ -822,9 +883,6 @@
   function paintHaptic(){const b=$('#hapticToggle');b.textContent=haptic?'Titreşim açık':'Titreşim kapalı';b.setAttribute('aria-pressed',String(haptic));}
   function vibrate(pattern){if(haptic&&navigator.vibrate)navigator.vibrate(pattern);}
   $('#hapticToggle').addEventListener('click',()=>{haptic=!haptic;localStorage.setItem('oyunbilgi.haptic',haptic?'1':'0');paintHaptic();vibrate(25);});paintHaptic();
-  const modeNames = new Map([...document.querySelectorAll('#modeCards [data-variant]')]
-    .map(button => [button.dataset.variant, button.querySelector('b').textContent]));
-
   function matchPlayer(member, { host, showRecord = false } = {}) {
     const player = makeEl('li', undefined, 'match-player');
     const portrait = makeEl('span', undefined, 'match-portrait');

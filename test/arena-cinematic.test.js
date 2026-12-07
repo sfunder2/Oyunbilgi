@@ -5,7 +5,7 @@ test('cinematic launcher retains every mode and references existing art',()=>{co
 
 test('Arena 6 scenes and responsive mode art ship as local WebP files', () => {
   const html = read('index.html');
-  const sources = [html, ...['arena-6.css', 'arena-match.css', 'arena-combat.css', 'arena-mobile.css', 'arena-battle.js', 'arena-world.js'].map(read)];
+  const sources = [html, ...['arena-6.css', 'arena-match.css', 'arena-combat.css', 'arena-mobile.css', 'arena-deck.css', 'arena-battle.js', 'arena-world.js'].map(read)];
   const assets = new Set(sources.flatMap(source =>
     Array.from(source.matchAll(/\/arena-6\/([\w-]+\.webp)/g), match => match[1])
   ));

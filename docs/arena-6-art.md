@@ -14,6 +14,7 @@
 | `boss-pounce*.webp` | Alev Muhafızı saldırı pozu, 1120×700 ve 576×360 |
 | `boss-fx-*.webp` | Çizgi roman tarzı oyuncu darbesi ve ejderha pençesi, şeffaf WebP |
 | `mastery.webp` | Ustalık grafiğinin yıldız haritası, 1200×740 |
+| `deck-*.webp` | Klasik, Sprint ve Multimedya seçim sahneleri, 1440×810 ve 720×480 |
 | `mode-*.webp` | Yedi mod kapağı ve soru sahneleri, 640×360 |
 | `portrait-*.webp` | Otuz oyuncu görünümü, 256×256 |
 

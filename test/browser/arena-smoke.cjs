@@ -157,7 +157,22 @@ async function run() {
     await mobile.locator('.arena-settings summary').tap();
 
     await showModes(desktop);
-    await capture(desktop, 'oyun-modlari', '#modeCards');
+    await desktop.locator('.arena-settings summary').click();
+    await desktop.locator('#graphicsQuality').selectOption('high');
+    await desktop.locator('.arena-settings summary').click();
+    const classicCard = desktop.locator('#modeCards [data-variant=classic]');
+    await classicCard.focus();
+    await desktop.keyboard.press('ArrowRight');
+    assert.ok(await desktop.locator('.mode-stage-art').evaluate(el => el.getAnimations().length > 0));
+    assert.equal(await desktop.locator('#modeCards [data-variant=sprint]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await desktop.locator('#modeStage').getAttribute('data-selected-mode'), 'sprint');
+    assert.match(await desktop.locator('#uxModeFacts').textContent(), /9 soru/);
+    assert.match(await desktop.locator('.mode-stage-art').evaluate(el => getComputedStyle(el).backgroundImage), /deck-sprint\.webp/);
+    assert.ok(await desktop.locator('#deckTeamSizes').evaluate(el => [...el.querySelectorAll('button')].every(button => button.scrollWidth <= button.clientWidth)));
+    await capture(desktop, 'oyun-modlari', '#modesSection');
+    await desktop.keyboard.press('End');
+    assert.equal(await desktop.locator('#modeStage').getAttribute('data-selected-mode'), 'media');
+    await capture(desktop, 'mod-multimedya', '#modeStage');
     await openProfile(desktop);
     const tree = desktop.locator('#skillTree');
     assert.equal(await tree.locator('.mastery-node').count(), 50);
@@ -188,6 +203,18 @@ async function run() {
 
     await mobile.locator('#heroPlay').tap();
     await mobile.locator('.mode.solo').waitFor();
+    assert.equal(await mobile.locator('#modeStage').getAttribute('data-selected-mode'), 'classic');
+    assert.match(await mobile.locator('.mode-stage-art').evaluate(el => getComputedStyle(el).backgroundImage), /deck-classic-small/);
+    const rail = mobile.locator('#modeCards');
+    assert.ok(await rail.evaluate(el => el.scrollWidth > el.clientWidth));
+    await mobile.locator('#modeCards [data-variant=boss]').tap();
+    await mobile.locator('#bossChoice').waitFor();
+    assert.equal(await mobile.locator('#deckTeamSizes').isVisible(), false);
+    assert.equal(await mobile.locator('.mode-stage-art').evaluate(el => el.getAnimations().length), 0);
+    await assertFits(mobile);
+    await capture(mobile, 'mod-boss-mobil', '#modesSection');
+    await mobile.locator('#modeCards [data-variant=classic]').tap();
+    assert.equal(await mobile.locator('#deckTeamSizes').isVisible(), true);
     assert.equal(await mobile.locator('body').getAttribute('data-view'), 'lobby');
     await mobile.locator('.mode.solo').tap();
     await mobile.locator('#options .option').first().waitFor();
@@ -291,8 +318,9 @@ async function run() {
       await desktop.locator('#modeCards [data-variant=' + variant + ']').click();
       await desktop.locator('.mode.solo').click();
       await desktop.locator('#view-game[data-variant=' + variant + '] #options button').first().waitFor();
+      const artPrefix = variant === 'marathon' ? 'mode-' : 'deck-';
       assert.match(await desktop.locator('#view-game .question-card').evaluate(element => getComputedStyle(element).backgroundImage),
-        new RegExp('mode-' + variant + '\\.webp'));
+        new RegExp(artPrefix + variant + '\\.webp'));
       if (variant === 'classic') await capture(desktop, name, '#view-game .question-card');
     }
 
@@ -393,7 +421,7 @@ async function run() {
       await desktop.locator('.cinematic-hero').waitFor();
     }
     assert.deepEqual(errors, []);
-    console.log('Chromium: seven game modes, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, and season inventory passed.');
+    console.log('Chromium: seven game modes, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, season inventory, and keyboard and touch mode selection passed.');
   } finally {
     if (browser) await browser.close();
     for (const room of rooms.values()) room.stop();

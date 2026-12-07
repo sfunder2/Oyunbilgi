@@ -1,0 +1,226 @@
+:root {
+  --deck-classic-art: url('/arena-6/deck-classic.webp');
+  --deck-sprint-art: url('/arena-6/deck-sprint.webp');
+  --deck-media-art: url('/arena-6/deck-media.webp');
+}
+
+#view-game[data-variant="classic"] { --round-scene: var(--deck-classic-art); }
+#view-game[data-variant="sprint"] { --round-scene: var(--deck-sprint-art); }
+#view-game[data-variant="media"] { --round-scene: var(--deck-media-art); }
+
+.arena-center > .mode-deck {
+  grid-column: 1 / -1;
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.mode-deck #modeCards {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+  padding: 4px;
+}
+
+.mode-deck #modeCards .mode-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  align-content: stretch;
+  justify-items: center;
+  gap: 5px;
+  padding: 4px 4px 7px;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #626476;
+  border-radius: 8px;
+  color: #e5e9f0;
+  background: #1a2331;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mode-deck #modeCards .mode-card[aria-pressed="true"] {
+  color: #fff5de;
+  border-color: #f6cc81;
+  background: #3e2f25;
+  box-shadow: inset 0 -2px #f6cc81;
+}
+
+.mode-deck .mode-card .mode-illustration {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 5px;
+}
+
+.mode-deck .mode-card.selected .mode-illustration { outline: none; }
+
+.mode-deck .mode-card b {
+  align-self: center;
+  font-size: clamp(.76rem, 1.35vw, .96rem);
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
+.mode-deck .mode-card:focus-visible {
+  outline: 2px solid #fff0cc;
+  outline-offset: 1px;
+}
+
+.mode-stage {
+  --stage-color: #ffce87;
+  --stage-art: var(--deck-classic-art);
+  display: grid;
+  align-items: end;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 380px;
+  border: 1px solid var(--stage-color);
+  border-radius: 14px;
+  background: #111a29;
+  color: #fff6e8;
+  overflow: hidden;
+}
+
+.mode-stage[data-selected-mode="sprint"] {
+  --stage-art: var(--deck-sprint-art);
+  --stage-color: #79e0ff;
+}
+.mode-stage[data-selected-mode="marathon"] {
+  --stage-art: url('/arena-6/mode-marathon.webp');
+  --stage-color: #efa980;
+}
+.mode-stage[data-selected-mode="conquest"] {
+  --stage-art: url('/arena-6/conquest.webp');
+  --stage-color: #9de4b6;
+}
+.mode-stage[data-selected-mode="royale"] {
+  --stage-art: url('/arena-6/royale.webp');
+  --stage-color: #d8afff;
+}
+.mode-stage[data-selected-mode="boss"] {
+  --stage-art: url('/arena-6/boss-cavern.webp');
+  --stage-color: #ff9c72;
+}
+.mode-stage[data-selected-mode="media"] {
+  --stage-art: var(--deck-media-art);
+  --stage-color: #c6b2ff;
+}
+
+.mode-stage-art,
+.mode-stage::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mode-stage-art {
+  z-index: -2;
+  background: var(--stage-art) center / cover;
+}
+
+.mode-stage::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(90deg, #0e1725f5 2%, #0e1725c9 40%, #0e172545 79%),
+    linear-gradient(0deg, #0d1521f2 0%, transparent 65%);
+}
+
+.mode-stage-content {
+  width: min(100%, 510px);
+  padding: clamp(18px, 4vw, 42px);
+  display: grid;
+  gap: 10px;
+}
+
+.mode-stage .mode-stage-facts {
+  margin: 0;
+  color: var(--stage-color);
+  font-size: .83rem;
+  font-weight: 800;
+  letter-spacing: .05em;
+}
+
+.mode-stage #uxSelectedMode {
+  margin: 0;
+  font: 700 clamp(2.15rem, 4.35vw, 4rem)/1 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.mode-stage #uxSelectedMode:focus-visible { outline: 2px solid var(--stage-color); outline-offset: 4px; }
+.mode-stage #uxModeHint { margin: 2px 0; color: #e9e8ed; max-width: 35ch; }
+.mode-stage #bossPicker { font-weight: 700; }
+.mode-stage #bossChoice {
+  background: #151e2b;
+  color: #fff6e8;
+  border-color: #9b826c;
+}
+
+.mode-stage.size-row .modes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 4px; }
+.mode-stage.size-row .mode {
+  min-height: 44px;
+  border-radius: 7px;
+  border-color: #767984;
+  background: #152034eb;
+  color: #fff6e8;
+  padding: 7px 9px;
+}
+.mode-stage.size-row .mode.solo {
+  color: #191817;
+  background: var(--stage-color);
+  border-color: transparent;
+  justify-self: start;
+  padding-inline: 18px;
+}
+.mode-team-sizes {
+  width: min(100%, 360px);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.team-size-label { grid-column: 1 / -1; font-size: .8rem; color: #dedee7; }
+
+@media (max-width: 760px) {
+  .mode-deck #modeCards {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(88px, 24vw, 116px);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+  }
+  .mode-deck #modeCards .mode-card { scroll-snap-align: start; }
+  :root {
+    --deck-classic-art: url('/arena-6/deck-classic-small.webp');
+    --deck-sprint-art: url('/arena-6/deck-sprint-small.webp');
+    --deck-media-art: url('/arena-6/deck-media-small.webp');
+  }
+  .mode-stage[data-selected-mode="boss"] { --stage-art: url('/arena-6/boss-cavern-small.webp'); }
+  .mode-stage[data-selected-mode="royale"] { --stage-art: url('/arena-6/mode-royale.webp'); }
+  .mode-stage[data-selected-mode="conquest"] { --stage-art: url('/arena-6/mode-conquest.webp'); }
+  .mode-stage { min-height: 360px; }
+
+  .mode-stage-art {
+    background-position: center top;
+    background-repeat: no-repeat;
+    background-size: 100% auto;
+  }
+  .mode-stage::before {
+    background: linear-gradient(0deg, #0e1725 0%, #0e1725 28%, #0e1725df 50%, #0e172524 90%);
+  }
+  .mode-stage #uxModeHint { font-size: .9rem; }
+  .mode-stage.size-row .mode.solo { justify-self: stretch; }
+  .mode-stage.size-row .mode { padding-inline: 4px; }
+}
+
+@media (pointer: fine) {
+  .mode-stage.size-row .mode:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--stage-color) 70%, transparent);
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .mode-stage { min-height: 0; }
+}
