@@ -393,7 +393,7 @@ class Room {
         name: this.royale ? members[0].username : this.solo ? 'Sen' : TEAM_NAMES[id],
         score: teamScore(members.map((m) => m.points)),
         ...(this.config.variant==='conquest'?{territories:this.territories[id],territoryPower:require('./conquest-map').strength(this.conquestBoard,id)}:{}),
-        members: members.map((m) => ({ username: m.username, points: m.points, correct: m.correct, categories:m.categories, avatar:m.card?.avatar??null, ...(this.royale?{lives:m.lives,eliminated:m.eliminated}:{}) })),
+        members: members.map((m) => ({ username: m.username, points: m.points, correct: m.correct, categories:m.categories, avatar:m.card?.avatar??null, ...(m.card?.cosmetics&&Object.keys(m.card.cosmetics).length?{look:m.card.cosmetics}:{}), ...(this.royale?{lives:m.lives,eliminated:m.eliminated}:{}) })),
       };
     });
   }

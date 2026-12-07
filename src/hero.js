@@ -81,6 +81,7 @@ function sheet(user) {
     skills: Object.values(SKILLS).map((s) => ({ ...s, unlocked: open.includes(s.id), equipped: equipped.includes(s.id) })),
     equipped,
     maxEquipped: MAX_EQUIPPED,
+    cosmetics: require('./shop').equipped(user),
   };
 }
 

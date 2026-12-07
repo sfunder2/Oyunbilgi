@@ -120,3 +120,9 @@ Not: sorular el ile, yaygın bilgilerle yazılmıştır; hata görürsen söyle,
 - **Kahramanım** (Benim alanım): beş sınıf ustalık dallarıyla eşleşir: Nişancı (FPS), Büyücü (RPG), Stratejist (Strateji), Pilot (Yarış), Gölge Avcısı (Korku). Sınıf, Boss Rush'ta kendi dalındaki sorularda boss hasarını %20 artırır.
 - **Yetenekler** seviyeyle açılır: Kalkan (2), Kritik Vuruş (4), Zaman Bükücü (6), Delici Vuruş (9). En fazla iki tanesi kuşanılır, her biri Boss Rush maçında bir kez kullanılır.
 - Sınıf ve yetenekler yalnızca boss hasarını değiştirir; oyuncu puanı, ELO ve diğer modlar etkilenmez. Seçimler `user.hero` alanında saklanır, sunucu seviyeye göre doğrular (`src/hero.js`, `GET/POST /api/hero`, `game:skill` olayı).
+
+## Hazine ve tek Kahramanım sayfası (Arena 6.3)
+- **Kahramanım** artık tek sayfa ve dört sekme: Kahraman, İstatistikler (eski profil ekranı: ELO, lig, kategori isabeti, rozetler), Hazine ve Koleksiyon (favoriler, avatarlar, ustalık). Ayrı profil ekranı kaldırıldı; “İstatistikler ve başarılar” düğmesi bu sekmeyi açar.
+- **Altın:** her maç sonunda 5 + doğru başına 2, galibiyete +10, boss zaferine +25. Günde en fazla 300 altın (Türkiye saatiyle). Sonuç ekranında “+N altın” görünür.
+- **Sandık:** her 3 maçta bir (en fazla 5 bekleyen). Açınca %40 sahip olmadığın bir eşya (destansı hariç), yoksa 40–120 altın.
+- **Mağaza:** 12 kozmetik eşya, üç yuva: vuruş efekti (düelloda kılıç izi ve kıvılcım rengi), unvan (kahraman kartı ve düello), portre halkası. Eşyalar yalnızca görünüştür; gerçek parayla satış yoktur. Sunucu fiyatı, sahipliği ve kuşanmayı doğrular (`src/shop.js`, `/api/shop`, `/api/shop/buy`, `/api/shop/equip`, `/api/shop/chest`).

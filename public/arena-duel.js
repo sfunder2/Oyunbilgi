@@ -39,6 +39,7 @@ function build(root){
     const sparks=el('span','duel-sparks',undefined,figure);
     sparks.setAttribute('aria-hidden','true');
     const name=el('b','duel-name','',card);
+    const title=el('small','duel-title','',card);
     const bar=el('div','duel-health',undefined,card);
     const fill=el('div','duel-fill',undefined,bar);
     const trail=el('div','duel-trail',undefined,bar);
@@ -46,7 +47,7 @@ function build(root){
     const hp=el('span','duel-hp','',bar);
     bar.setAttribute('role','meter');
     bar.setAttribute('aria-valuemin','0');
-    sides.push({card,portrait,hit,sparks,name,bar,fill,trail,hp,avatar:undefined});
+    sides.push({card,figure,portrait,hit,sparks,name,title,bar,fill,trail,hp,avatar:undefined});
     if(side==='left')el('span','duel-vs','VS',stage);
   }
   const ko=el('strong','duel-ko','K.O.',stage);
@@ -76,6 +77,9 @@ function render(root,data,opts={}){
     const v=view.sides[i];
     const label=team.size>1?team.name+' takımı':team.name;
     v.name.textContent=i===0&&opts.me===team.id?label+' (sen)':label;
+    if(team.ring&&team.ring!=='prism')v.card.style.setProperty('--ring',team.ring);else v.card.style.removeProperty('--ring');
+    v.figure.style.removeProperty('--fx');
+    v.title.textContent=team.title||'';
     if(v.avatar!==team.avatar||!v.portrait.firstChild){v.avatar=team.avatar;window.ArenaShowcase?.portrait(v.portrait,team.name,team.avatar);}
     const pct=Math.max(0,Math.min(100,100*team.hp/data.maxHP));
     v.fill.style.width=pct+'%';
@@ -94,6 +98,7 @@ function render(root,data,opts={}){
     if(team.taken>0){
       v.hit.textContent='−'+team.taken;
       restart(attacker.card,'attacking');
+      const fx=ordered[1-i].fx;if(fx)v.figure.style.setProperty('--fx',fx);
       restart(v.card,'struck');
       burst(v.sparks,sparkCount());
       parts.push(ordered[1-i].name+' '+team.taken+' hasar verdi');
