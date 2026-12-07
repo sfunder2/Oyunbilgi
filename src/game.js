@@ -14,7 +14,7 @@ const DEFAULTS = {
 };
 
 const JOKER_TYPES = ['fifty', 'time', 'skip'];
-const { SKILLS, CLASS_BONUS, classMatches } = require('./hero');
+const { SKILLS, CLASSES, CLASS_BONUS, classMatches } = require('./hero');
 const EXTRA_TIME_MS = 5000; // süre jokeri: soruya eklenen süre (herkes için)
 const SKIP_POINTS = 50; // pas jokeri: soruyu cevaplamadan garanti puan
 
@@ -160,6 +160,11 @@ class Room {
       const skills = this.config.variant === 'boss' ? (p.card?.hero?.skills || []).filter((id) => Object.hasOwn(SKILLS, id)) : [];
       p.skills = Object.fromEntries(skills.map((id) => [id, true]));
       p.armed = {};
+    }
+    // Macera sahnesinde düşmanın karşısında oyuncunun sınıf figürü durur. Sınıf seçilmediyse figür yok.
+    if (this.enemy) {
+      const heroClass = [...this.players.values()][0]?.card?.hero?.class;
+      this.enemy = { ...this.enemy, hero: Object.hasOwn(CLASSES, heroClass) ? heroClass : null };
     }
     for (const p of this.players.values()) p.jokers = this.royale || this.config.variant==='boss' ? {fifty:false,time:false,skip:false} : freshJokers();
     this.rounds = this.config.topic ? require('./radar-topics').rounds(require('./questions').BANK,this.config.topic,shuffle,require('./questions').makeQuestion,this.rand) : buildRounds(this.config.rounds, this.config.questionsPerRound, this.rand, this.config.variant, this.config.theme);

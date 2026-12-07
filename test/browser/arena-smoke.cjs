@@ -122,7 +122,7 @@ async function run() {
     if (screenshots) await fs.mkdir(screenshots, { recursive: true });
     browser = await chromium.launch({ executablePath: process.env.ARENA_CHROMIUM });
     const release = await fetch(origin + '/api/version').then(response => response.json());
-    assert.equal(release.release, 'arena-6.5');
+    assert.equal(release.release, 'arena-6.6');
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: 'dark' });
     const mobile = await browser.newPage({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
@@ -520,7 +520,9 @@ async function run() {
       await answerQuestion(desktop, advRoom, true);
       if (i === 0) {
         await desktop.locator('#enemyWorld[data-exchange]').waitFor();
-        await desktop.locator('#enemyWorld').evaluate(world => { for (const a of world.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 300; } });
+        assert.equal(await desktop.locator('#enemyWorld').getAttribute('data-hero'), 'nisanci');
+        assert.equal(await desktop.locator('#enemyWorld .enemy-hero').isVisible(), true);
+        await desktop.locator('#enemyWorld').evaluate(world => { for (const a of world.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 200; } });
         await capture(desktop, 'macera-savas', '#enemyWorld', 'allow');
       }
       const deadline = Date.now() + 10000;
@@ -548,6 +550,28 @@ async function run() {
     assert.equal(await desktop.locator('#enemyGallery .enemy-world[data-tier="3"] .tier-3').first().isVisible(), true);
     await capture(desktop, 'macera-dusmanlar', '#enemyGallery', 'disabled');
     await desktop.evaluate(() => document.getElementById('enemyGallery').remove());
+    // Beş sınıfın saldırısı: figür ve sınıfa özel mermi düşmana doğru gider.
+    await desktop.evaluate(async () => {
+      const wall = document.createElement('div');
+      wall.id = 'heroAttackGallery';
+      wall.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:1100px;background:#090b14;padding:8px';
+      document.body.append(wall);
+      const fights = [['nisanci', 'ates', '#ff5d5d', 'boss-cavern'], ['buyucu', 'buz', '#7fd3ff', 'arena-frost'], ['stratejist', 'altin', '#ffd166', 'expedition-road'], ['pilot', 'kristal', '#5ef2c4', 'arena-frost'], ['avci', 'golge', '#b48cff', 'arena-shadow']];
+      for (const [hero, realm, color, backdrop] of fights) {
+        const box = document.createElement('section');
+        box.className = 'enemy-world';
+        wall.append(box);
+        const e = { name: hero, realm, color, backdrop, art: 'flame', stage: 2, hp: 100, maxHP: 100, hero };
+        window.ArenaCampaign.enemy(box, e, false);
+        window.ArenaCampaign.enemy(box, { ...e, hp: 60, damage: 40, impact: hero === 'buyucu' ? 'empowered' : 'strike' }, true);
+      }
+      await Promise.all([...wall.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
+      await new Promise(r => setTimeout(r, 80));
+      for (const a of wall.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 180; }
+    });
+    assert.equal(await desktop.locator('#heroAttackGallery .enemy-hero:visible').count(), 5);
+    await capture(desktop, 'macera-kahraman-saldirilari', '#heroAttackGallery', 'allow');
+    await desktop.evaluate(() => document.getElementById('heroAttackGallery').remove());
     await desktop.locator('#rematchBtn').click();
     await hub.locator('[data-stage="1"]:not([disabled])').waitFor();
     assert.ok(auth.getUser('desktop').campaign.stars['0:0'] >= 1);

@@ -87,7 +87,33 @@ html:is([data-graphics=high],[data-graphics=ultra]) .enemy-creature .e-tail{tran
 @keyframes enemy-word{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
 @keyframes enemy-dmg{0%{opacity:0;transform:translateY(10px)}20%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
 @keyframes enemy-fall{to{opacity:.15;transform:translateX(-50%) scale(.7) translateY(12%);filter:grayscale(1)}}
+/* Kahraman düşmanın karşısında: sınıf figürü ve sınıfa özel saldırı */
+.enemy-stage{--hero-x:max(4%,calc(50% - 320px));--enemy-x:min(63%,calc(50% + 190px))}
+.enemy-hero{display:none;position:absolute;left:var(--hero-x);bottom:1%;z-index:2;height:80%;width:auto;aspect-ratio:3/4;transform-origin:50% 100%;filter:drop-shadow(0 6px 10px #000b);animation:hero-ready 3s ease-in-out infinite}
+.enemy-world[data-hero] .enemy-hero{display:block}
+.enemy-world[data-hero] .enemy-creature{left:var(--enemy-x)}
+.enemy-world[data-hero]:is([data-exchange=strike],[data-exchange=empowered],[data-exchange=finish]) .enemy-hero{animation:hero-attack .55s ease-out}
+.enemy-world[data-hero=pilot]:is([data-exchange=strike],[data-exchange=empowered],[data-exchange=finish]) .enemy-hero{animation:hero-dash .7s ease-in-out}
+.enemy-world[data-hero][data-exchange=counter] .enemy-hero{animation:hero-hurt .6s ease-out}
+.enemy-world[data-hero]:is([data-exchange=strike],[data-exchange=empowered],[data-exchange=finish]) .enemy-creature{animation-delay:.24s}
+.hero-shot{position:absolute;z-index:3;left:24%;top:46%;width:30px;height:30px;border-radius:50%;opacity:0;pointer-events:none;--shot:shot-fly .3s linear}
+.enemy-world[data-hero]:is([data-exchange=strike],[data-exchange=empowered],[data-exchange=finish]) .hero-shot{animation:var(--shot)}
+.enemy-world[data-exchange=empowered] .hero-shot{scale:1.5}
+.enemy-world[data-hero=nisanci] .hero-shot{top:44%;width:90px;height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#9fe0ff 40%,#fff);box-shadow:0 0 12px #5aa9ff,0 0 4px #fff}
+.enemy-world[data-hero=buyucu] .hero-shot{top:30%;width:38px;height:38px;background:radial-gradient(circle,#fff 0,#ffd0a0 25%,#ff5d3d 55%,transparent 72%);box-shadow:0 0 26px #ff5d3d;--shot:shot-arc .45s ease-in}
+.enemy-world[data-hero=stratejist] .hero-shot{top:auto;bottom:3%;left:14%;width:110px;height:26px;border:4px solid #a8ffc8;background:radial-gradient(ellipse,#4cd07d55,transparent 70%);box-shadow:0 0 18px #4cd07d;--shot:shot-wave .5s ease-out}
+.enemy-world[data-hero=pilot] .hero-shot{top:58%;left:12%;width:180px;height:10px;border-radius:6px;background:linear-gradient(90deg,transparent,#ffc94a 60%,#fff6c2);box-shadow:0 0 14px #ffc94a;--shot:shot-streak .45s ease-out}
+.enemy-world[data-hero=avci] .hero-shot{top:47%;width:64px;height:8px;border-radius:0;background:linear-gradient(90deg,#4a3a5a 70%,#e2ccff 70%);clip-path:polygon(0 30%,80% 30%,80% 0,100% 50%,80% 100%,80% 70%,0 70%);filter:drop-shadow(0 0 6px #b07cff)}
+@keyframes hero-ready{50%{transform:translateY(-1.5%)}}
+@keyframes hero-attack{25%{transform:translateX(12%) rotate(4deg)}55%{transform:translateX(-3%)}}
+@keyframes hero-dash{40%{transform:translateX(130%) rotate(6deg)}55%{transform:translateX(120%)}}
+@keyframes hero-hurt{0%{filter:brightness(2.4) sepia(1) hue-rotate(-40deg) saturate(4) drop-shadow(0 0 12px #f33)}30%{transform:translateX(-10%) rotate(-5deg)}}
+@keyframes shot-fly{0%{opacity:0;left:calc(var(--hero-x) + 15%)}12%,88%{opacity:1}100%{opacity:0;left:calc(var(--enemy-x) - 8%)}}
+@keyframes shot-arc{0%{opacity:0;left:calc(var(--hero-x) + 14%);top:30%}12%{opacity:1}50%{top:18%}90%{opacity:1}100%{opacity:0;left:calc(var(--enemy-x) - 6%);top:44%}}
+@keyframes shot-wave{0%{opacity:0;left:calc(var(--hero-x) + 8%);transform:scale(.4)}15%{opacity:1}100%{opacity:0;left:calc(var(--enemy-x) - 12%);transform:scale(1.6)}}
+@keyframes shot-streak{0%{opacity:0;left:calc(var(--hero-x) + 4%)}20%,70%{opacity:1}100%{opacity:0;left:calc(var(--enemy-x) - 22%)}}
+html[data-graphics=low] .enemy-hero{animation:none}
 html[data-graphics=low] :is(.enemy-creature,.enemy-creature *){animation:none!important}
 html[data-graphics=low] .path-done{animation:none;filter:none}
-@media(prefers-reduced-motion:reduce){.enemy-creature,.enemy-creature *,.path-done,.realm-node.selected .realm-gem,.enemy-world[data-exchange] .enemy-creature,.enemy-world[data-exchange] .enemy-stage{animation:none!important}.enemy-world[data-exchange] .enemy-word{animation:enemy-word 1.1s steps(1)}.enemy-fill{transition:none}}
+@media(prefers-reduced-motion:reduce){.enemy-hero,.enemy-world .hero-shot,.enemy-creature,.enemy-creature *,.path-done,.realm-node.selected .realm-gem,.enemy-world[data-exchange] .enemy-creature,.enemy-world[data-exchange] .enemy-stage{animation:none!important}.enemy-world[data-exchange] .enemy-word{animation:enemy-word 1.1s steps(1)}.enemy-fill{transition:none}}
 .campaign-verdict{margin:6px 0 0;font-weight:800;color:#ffd77a;letter-spacing:.04em}

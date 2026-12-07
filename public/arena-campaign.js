@@ -120,15 +120,20 @@ function enemy(root,e,feedback){
     const name=el('h2','','',head);
     const bar=el('div','enemy-health',undefined,head);const fill=el('div','enemy-fill',undefined,bar);const hp=el('strong','enemy-hp','',bar);
     const stage=el('div','enemy-stage',undefined,root);
+    const hero=el('img','enemy-hero',undefined,stage);hero.alt='';hero.decoding='async';
+    el('span','hero-shot',undefined,stage).setAttribute('aria-hidden','true');
     const img=el('div','enemy-creature',undefined,stage);img.setAttribute('aria-hidden','true');
     const word=el('strong','enemy-word','',stage);word.setAttribute('aria-hidden','true');
     const dmg=el('span','enemy-dmg','',stage);dmg.setAttribute('aria-hidden','true');
     const line=el('p','enemy-line','',root);line.setAttribute('role','status');
-    v={name,fill,hp,stage,img,word,dmg,line};cache.set(root,v);
+    v={name,fill,hp,stage,img,hero,word,dmg,line};cache.set(root,v);
   }
   root.dataset.realm=e.realm;root.style.setProperty('--realm',e.color);root.style.setProperty('--size',String(0.6+0.07*(e.stage||0)));
   v.stage.style.setProperty('--backdrop','url(/arena-6/'+e.backdrop+'-small.webp)');
   root.dataset.tier=String(e.stage||0);
+  // Oyuncunun sınıf figürü düşmanın karşısında; sınıfa göre saldırı efekti CSS'te.
+  if(e.hero){root.dataset.hero=e.hero;const src='/arena-7/hero-'+encodeURIComponent(e.hero)+'.svg';if(v.hero.getAttribute('src')!==src)v.hero.src=src;}
+  else delete root.dataset.hero;
   if(v.img.dataset.realm!==e.realm){v.img.dataset.realm=e.realm;creature(v.img,e);}
   v.name.textContent=e.name;
   v.fill.style.width=Math.max(0,100*e.hp/e.maxHP)+'%';
