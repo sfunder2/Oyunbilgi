@@ -122,6 +122,10 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   });
 
   const arenaRoute=fn=>(req,res)=>{const u=auth.userFromToken(bearer(req));if(!u)return res.status(401).json({error:'Oturum bulunamadı.'});try{res.json(fn(u,req));}catch(e){res.status(400).json({error:e.message});}};
+  app.get('/api/shop', arenaRoute(user => require('./shop').snapshot(user)));
+  app.post('/api/shop/buy', arenaRoute((user, req) => require('./shop').buy(store, user, String(req.body?.id || ''))));
+  app.post('/api/shop/equip', arenaRoute((user, req) => require('./shop').equip(store, user, String(req.body?.slot || ''), req.body?.id === null ? null : String(req.body?.id || ''))));
+  app.post('/api/shop/chest', arenaRoute(user => require('./shop').openChest(store, user)));
   app.get('/api/hero', arenaRoute(user => require('./hero').sheet(user)));
   app.post('/api/hero', arenaRoute((user, req) => require('./hero').save(store, user, req.body || {})));
   app.get('/api/expedition', arenaRoute(user => expedition.snapshot(store, user)));
@@ -171,6 +175,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
           if (h.length > 30) h.splice(0, h.length - 30);
         }
         m.elo = { before, after: u.stats.elo, league: leagueOf(u.stats.elo).name };
+        m.reward = require('./shop').award(u, { correct: m.correct, won, bossDefeated: summary.bossDefeated === true, variant: summary.variant }, now());
       }
     }
     platform.recordProgress(summary,auth.getUser);
@@ -235,7 +240,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       room.join(username, team);
       const user = auth.getUser(username);
       const card = require('./personalization').playerCard(user);
-      room.players.get(username).card = { ...card, expedition: expedition.equipped(user.expedition), hero: require('./hero').card(user) };
+      room.players.get(username).card = { ...card, expedition: expedition.equipped(user.expedition), hero: require('./hero').card(user), cosmetics: require('./shop').equipped(user) };
       userRoom.set(username, room.code);
       socket.leave('lobby');
       socket.join(room.code);

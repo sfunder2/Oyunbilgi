@@ -29,6 +29,8 @@ function render(root,data){
   const cls=data.classes.find(c=>c.id===data.class);
   root.style.setProperty('--hero-color',cls?cls.color:'#e8b45a');
   root.dataset.heroClass=data.class||'';
+  const look=data.cosmetics||{};
+  if(look.ring){root.dataset.ring=look.ring.color==='prism'?'prism':'on';root.style.setProperty('--ring',look.ring.color);}else{delete root.dataset.ring;root.style.removeProperty('--ring');}
   const head=el('div','hero-head',undefined,root);
   el('span','eyebrow','KAHRAMANIM',head);
   el('h2','', cls?cls.name+' · '+data.title:'Sınıfını seç',head);
@@ -41,6 +43,7 @@ function render(root,data){
   if(cls){const badge=el('span','hero-badge',undefined,frame);badge.append(icon(cls.id));badge.title=cls.name;}
   const lvl=el('div','hero-level-ring',undefined,frame);el('b','',String(data.level),lvl);el('small','','SEVİYE',lvl);
   el('b','hero-title',data.title,card);
+  if(look.title){const t=el('span','hero-equipped-title',look.title.name,card);t.style.setProperty('--title',look.title.color);}
   const xp=el('progress','hero-xp',undefined,card);xp.max=data.max?1:data.needed;xp.value=data.max?1:data.current;xp.setAttribute('aria-label','Seviye ilerlemesi');
   el('small','muted',data.max?'En yüksek seviyedesin.':'Sonraki seviyeye '+(data.needed-data.current)+' XP',card);
   el('p','hero-perk',cls?cls.perk:'Sınıf, Boss Rush\'ta kendi dalındaki sorularda hasarını artırır. Puanını ve ELO\'nu etkilemez.',card);

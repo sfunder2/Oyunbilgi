@@ -1,0 +1,69 @@
+/* Hazine: cüzdan, sandık ve mağaza */
+.shop-hub{position:relative;overflow:hidden;color:#f1ecff;background:radial-gradient(ellipse at 85% 0%,#f4c04522,transparent 55%),linear-gradient(160deg,#1b1a2c,#100f1d 70%);border:2px solid var(--arena-metal,#b48a5a);box-shadow:0 0 0 3px #151522,0 0 0 4px #715734,0 18px 35px #0006}
+.shop-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.shop-head h2{margin:4px 0;font-family:Georgia,serif;color:#ffe1a0;font-size:clamp(1.3rem,3vw,2rem)}
+.shop-purse{display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:#0b0a16;border:2px solid #9a6a12;box-shadow:0 0 18px #f4c04533}
+.shop-purse b{font:900 1.5rem/1 Georgia,serif;color:#ffe08a}
+.shop-purse small{color:#e8d6ad}
+.coin{width:30px;height:30px;flex:none}.coin.sm{width:18px;height:18px;vertical-align:-3px}.coin.big{width:88px;height:88px}
+.shop-rule{font-size:.8rem;margin:8px 0 12px}
+.shop-chest{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;background:linear-gradient(120deg,#2b1d14,#1a1622);border:1px solid #9a6a12}
+.shop-chest b{display:block;color:#ffe1a0}.shop-chest small{font-size:.8rem}
+.chest-art{position:relative;width:74px;height:74px}
+.chest-svg{width:100%;height:100%;overflow:visible}.chest-svg.sm{width:26px;height:26px;vertical-align:-6px}
+.chest-lid{transform-origin:8px 30px;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.chest-art.opened .chest-lid{transform:rotate(-28deg) translate(-4px,-6px)}
+.chest-art.shaking{animation:chest-shake .85s ease-in-out}
+.chest-count{position:absolute;right:-6px;top:-6px;min-width:24px;height:24px;display:grid;place-items:center;padding:0 6px;border-radius:999px;background:#d8343f;color:#fff;font-weight:900;font-size:.8rem;border:2px solid #1a1622}
+.shop-open{background:linear-gradient(180deg,#f4c045,#c78a1e);color:#2a1a05;font-weight:900;border:2px solid #ffe7a1}
+.shop-open:disabled{filter:grayscale(.8);opacity:.6}
+.shop-slot-title{margin:18px 0 8px;font-size:.95rem;color:#e9dcff}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.shop-item{--r:#6d6886;display:grid;justify-items:center;gap:6px;text-align:center;padding:12px 8px;border-radius:12px;background:#1a1d33;border:2px solid var(--r);transition:transform .15s}
+.shop-item.rarity-rare{--r:#5d8dff}.shop-item.rarity-epic{--r:#c58aff;background:linear-gradient(160deg,#2c1f44,#1a1d33)}
+.shop-item.equipped{box-shadow:0 0 0 2px #e8b45a,0 0 16px #e8b45a55}
+.shop-item.just{animation:item-pop .5s ease-out}
+.shop-item b{font-size:.85rem}
+.shop-rarity{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--r)}
+.shop-item button{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;font-size:.8rem}
+.shop-preview{width:64px;height:64px;display:grid;place-items:center;border-radius:12px;background:#0d0f1e}
+.shop-preview svg{width:52px;height:52px;filter:drop-shadow(0 0 6px var(--item))}
+.shop-preview-ring i{width:44px;height:44px;border-radius:50%;border:6px solid var(--item);box-shadow:0 0 14px var(--item)}
+.shop-preview-ring i.prism{border-color:transparent;background:conic-gradient(#ff4d6d,#ffd54a,#3fd48a,#5aa9ff,#b88cff,#ff4d6d) border-box;-webkit-mask:radial-gradient(circle,transparent 15px,#000 16px);mask:radial-gradient(circle,transparent 15px,#000 16px)}
+.shop-preview-title b{font:700 .7rem/1.1 Georgia,serif;color:var(--item);padding:4px 6px;border-top:2px solid var(--item);border-bottom:2px solid var(--item)}
+.shop-status{min-height:1.2em;margin:10px 0 0;font-size:.85rem;color:#ffe1a0}
+.chest-reveal{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#07060dd9;animation:reveal-in .3s ease-out}
+.chest-rays{position:absolute;width:520px;height:520px;background:repeating-conic-gradient(#f4c04533 0 10deg,transparent 10deg 20deg);border-radius:50%;animation:rays 9s linear infinite;-webkit-mask:radial-gradient(circle,#000 20%,transparent 70%);mask:radial-gradient(circle,#000 20%,transparent 70%)}
+.chest-reward{position:relative;display:grid;justify-items:center;gap:8px;padding:22px 30px;border-radius:16px;background:linear-gradient(160deg,#2c2040,#15132a);border:2px solid #f4c045;box-shadow:0 0 40px #f4c04566;animation:reward-pop .55s cubic-bezier(.3,1.6,.5,1)}
+.chest-reward b{font:900 1.4rem Georgia,serif;color:#ffe08a}
+.chest-reward .shop-preview{width:96px;height:96px}.chest-reward .shop-preview svg{width:80px;height:80px}
+.reward-line{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0;font-weight:800;color:#ffe08a}
+.reward-chest{display:inline-flex;align-items:center;gap:6px;margin-left:8px;color:#ffd0a0}
+@keyframes chest-shake{10%,50%,90%{transform:rotate(-6deg)}30%,70%{transform:rotate(6deg)}}
+@keyframes item-pop{40%{transform:scale(1.08)}}
+@keyframes reveal-in{from{opacity:0}}
+@keyframes rays{to{transform:rotate(360deg)}}
+@keyframes reward-pop{from{transform:scale(.4);opacity:0}}
+@container (max-width:520px){.shop-chest{grid-template-columns:auto 1fr}.shop-open{grid-column:1/-1}}
+.shop-hub{container-type:inline-size}
+html[data-graphics=low] .chest-rays{animation:none}
+@media(prefers-reduced-motion:reduce){.chest-art.shaking,.shop-item.just,.chest-rays,.chest-reward,.chest-reveal{animation:none}.chest-lid{transition:none}}
+/* Kuşanılan kozmetiklerin görünmesi: kahraman halkası ve düello efekti */
+.hero-hub[data-ring] .hero-portrait{border-color:var(--ring);box-shadow:0 0 26px var(--ring)}
+.hero-hub[data-ring=prism] .hero-portrait{border-color:#fff;box-shadow:0 0 0 3px #ff4d6d,0 0 0 6px #ffd54a,0 0 0 9px #5aa9ff,0 0 26px #b88cff}
+.hero-equipped-title{display:inline-block;padding:3px 10px;border-radius:999px;font:700 .8rem Georgia,serif;color:var(--title,#ffe1a0);border:1px solid currentColor}
+.duel-figure[style*="--fx"] .duel-slash path{stroke:var(--fx);filter:drop-shadow(0 0 6px var(--fx))}
+.duel-figure[style*="--fx"] .duel-sparks i{background:var(--fx);box-shadow:0 0 8px var(--fx)}
+.duel-fighter[style*="--ring"] .duel-portrait{border-color:var(--ring);box-shadow:0 0 0 3px #1b1530,0 0 22px var(--ring)}
+.duel-title{font:700 .72rem Georgia,serif;color:#ffd77a;margin-top:-4px}
+/* Kahramanım sekmeleri */
+.tab-off{display:none!important}
+.hero-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:14px;background:#0d0f1ecc;border:1px solid #3d3a55;margin-bottom:12px}
+.hero-tabs button{flex:1 1 120px;padding:10px 12px;border-radius:10px;background:transparent;border:2px solid transparent;color:#d9d1ec;font-weight:800}
+.hero-tabs button[aria-selected=true]{background:linear-gradient(160deg,#3b2c22,#22193a);border-color:#e8b45a;color:#ffe1a0;box-shadow:0 0 14px #e8b45a33}
+.hero-tabs button:focus-visible{outline:3px solid #ffe1a0;outline-offset:1px}
+.hero-panel-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#pfHero .big-avatar{overflow:hidden;padding:0}
+#pfHero .big-avatar img,#pfHero .big-avatar svg{width:100%;height:100%;object-fit:cover;display:block}
+#statsHub{max-width:none;margin:0 0 16px}
+@media(max-width:600px){.hero-tabs button{flex-basis:45%;padding:8px}}

@@ -24,7 +24,8 @@ function state(scores, max, previous = {}) {
     const hp = Math.max(0, Math.round(max - rival.score));
     const taken = Math.max(0, Math.round(rival.score - (previous[rival.id] ?? rival.score))); // bu soruda aldığı hasar
     const avatar = me.members.find((m) => Number.isInteger(m.avatar))?.avatar ?? null;
-    return { id: me.id, name: me.name, hp, taken, avatar, size: me.members.length };
+    const look = me.members.find((m) => m.look)?.look;
+    return { id: me.id, name: me.name, hp, taken, avatar, size: me.members.length, ...(look ? { fx: look.fx?.color, ring: look.ring?.color, title: look.title?.name } : {}) };
   };
   const teams = [side(a, b), side(b, a)];
   const down = teams.find((t) => t.hp === 0);

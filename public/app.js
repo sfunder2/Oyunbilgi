@@ -22,7 +22,7 @@
     daily:['Günün soruları','Her gün aynı 10 soru, tek hak ve günlük sıralama.'],
     compete:['Rekabet','Lig, sezon görevleri, ödüller ve turnuvalar.'],
     social:['Sosyal','Takım kur, arkadaş ekle ve düelloya katıl.'],
-    personal:['Benim alanım','Favorilerin, uzmanlıkların ve performansın.'],
+    personal:['Kahramanım','Kahramanın, istatistiklerin, hazinen ve koleksiyonun.'],
     discover:['Oyun keşfi','Oyunradarı ve oyun serisine özel antrenmanlar.']
   };
   let uxArea='home';
@@ -39,7 +39,7 @@
       const active=(key==='lobbyTop'?'home':dest?.closest('[data-ux-area]')?.dataset.uxArea.split(' ')[0])===area;
       b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
     }
-    if(scroll){if(id==='lobbyTop'||['modesSection','dailyCard','seasonCard','teamCard','personalHub','radarCard'].includes(id))window.scrollTo({top:0,behavior:'auto'});else target.scrollIntoView({behavior:'auto',block:'start'});}
+    if(scroll){if(id==='lobbyTop'||['modesSection','dailyCard','seasonCard','teamCard','personalHub','heroTabs','radarCard'].includes(id))window.scrollTo({top:0,behavior:'auto'});else target.scrollIntoView({behavior:'auto',block:'start'});}
     if(focus)$('#uxPageHead').focus({preventScroll:true});
   }
   document.addEventListener('click',e=>{const b=e.target.closest('[data-ux-go]');if(b){uxNavigate(b.dataset.uxGo,{focus:true});sfx.play('click');}});
@@ -157,8 +157,29 @@
     const next = h.max ? 'En yüksek seviye' : `Sonraki seviyeye ${h.needed - h.current} XP`;
     return `<span class="hero-level"><b>Seviye ${h.level}</b> · ${esc(h.title)}</span><progress class="hero-xp" max="${h.max ? 1 : h.needed}" value="${h.max ? 1 : h.current}" aria-label="Seviye ilerlemesi"></progress><small class="muted">${h.xp} XP · ${next}</small>`;
   }
+  // Kahramanım sekmeleri: Kahraman, İstatistikler, Hazine, Koleksiyon tek sayfada.
+  function heroTab(name, { focus = false } = {}) {
+    for (const b of document.querySelectorAll('[data-hero-tab]')) {
+      const on = b.dataset.heroTab === name;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus({ preventScroll: true });
+    }
+    for (const panel of document.querySelectorAll('[data-hero-panel]')) panel.classList.toggle('tab-off', panel.dataset.heroPanel !== name);
+    if (name === 'stats') openProfile();
+    if (name === 'treasure') loadShop();
+  }
+  $('#heroTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-hero-tab]'); if (b) { sfx.play('click'); heroTab(b.dataset.heroTab); } });
+  $('#heroTabs').addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const tabs = [...document.querySelectorAll('[data-hero-tab]')];
+    const i = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    e.preventDefault();
+    heroTab(tabs[next].dataset.heroTab, { focus: true });
+  });
+  function loadShop() { window.ArenaShop?.load(api, () => window.ArenaHero?.load(api, { avatar: state.avatar, username: state.username })); }
   async function openProfile() {
-    show('profile');
     try {
       const p = await api('/api/profile');
       $('#pfName').textContent = p.username;
@@ -167,6 +188,7 @@
         ${heroLevelHtml(p.hero)}</div>
         <div class="pt-elo"><small>Elo</small><b>${p.elo}</b></div>
         <div class="pf-stats"><div><b>${p.stats.matches}</b>Maç</div><div><b>${p.stats.wins}</b>Galibiyet</div><div><b>${p.stats.answered ? Math.round((p.stats.correct / p.stats.answered) * 100) : 0}%</b>İsabet</div><div><b>${p.stats.bestWinStreak}</b>En iyi seri</div><div><b>${p.stats.dailyBest}</b>Günlük seri</div></div>`;
+      if (state.avatar != null || window.ArenaShowcase) window.ArenaShowcase?.portrait($('#pfHero .big-avatar'), p.username, state.avatar ?? null);
       renderExpeditionTitle(p.expedition);
       const idx = p.ladder.steps.findIndex((l) => l.name === p.ladder.current);
       $('#pfLadder').innerHTML = p.ladder.steps.map((l, i) => `<div class="rung ${i < idx ? 'passed' : i === idx ? 'current' : ''}"><span>${l.icon}</span><b>${esc(l.name)}</b><small>${l.min ? l.min + '+' : 'başlangıç'}</small></div>`).join('');
@@ -180,8 +202,7 @@
       $('#pfBadges').innerHTML = p.achievements.map((a) => `<div class="badge-tile ${a.done ? 'done' : 'locked'}" title="${esc(a.desc)}"><span class="bt-icon">${a.icon}</span><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></div>`).join('');
     } catch (err) { $('#pfHero').textContent = err.message; }
   }
-  $('#pfBack').addEventListener('click', () => { show('lobby'); refreshLobby(); });
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-open="profile"]')) { sfx.play('click'); openProfile(); } });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-open="profile"]')) { sfx.play('click'); if (document.body.dataset.view !== 'lobby') show('lobby'); uxNavigate('heroTabs'); heroTab('stats'); } });
 
   // ---------- Mobil alt gezinme ----------
   for (const nav of [$('#bottomNav'), $('#sideNav')]) {
@@ -875,7 +896,7 @@
   async function refreshPersonal(){
     if(personalUser!==state.username){personalUser=state.username;personalChoices=null;$('#favoriteChoices').replaceChildren();}
     if(personalBusy)return;const v=++personalVersion;
-    try{const p=await api('/api/personalization');if(v!==personalVersion)return;renderPersonal(p);window.ArenaHero?.load(api,{avatar:p.profile?.avatar,username:state.username});}catch(e){$('#personalStatus').textContent='Kişisel alan yüklenemedi.';}
+    try{const p=await api('/api/personalization');if(v!==personalVersion)return;renderPersonal(p);state.avatar=p.profile?.avatar;window.ArenaHero?.load(api,{avatar:p.profile?.avatar,username:state.username});}catch(e){$('#personalStatus').textContent='Kişisel alan yüklenemedi.';}
   }
   function renderPersonal(p){
     const topics=[...$('#radarTopic').options].filter(o=>o.value);
@@ -1560,6 +1581,7 @@
     if (won) {confetti();window.ArenaAtmosphere.effect($('#winnerBanner'),'victory','ZAFER!');}
     renderScores($('#resultScores'), summary.teams);
     const me = mine && mine.members.find((m) => m.username === state.username);
+    window.ArenaShop?.rewardLine($('#resultReward'), me?.reward);
     if (me && me.elo && summary.winner !== null && summary.mode!=='royale') {
       const d = me.elo.after - me.elo.before;
       $('#resultElo').innerHTML = `ELO ${me.elo.before} → <b class="elo-num">${me.elo.after}</b> <span class="${d >= 0 ? 'up' : 'down'}">(${d >= 0 ? '+' : ''}${d})</span> · ${esc(me.elo.league)}`;

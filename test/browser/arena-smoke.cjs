@@ -87,7 +87,8 @@ async function playMode(page, variant, touch = false) {
 }
 
 async function openProfile(page) {
-  await page.locator('#sideNav [data-goto=personalHub]').click();
+  await page.locator('#sideNav [data-goto=heroTabs]').click();
+  await page.locator('[data-hero-tab=collection]').click();
   await page.locator('.avatar-collection-panel summary').click();
   await page.locator('.portrait-choice').last().waitFor();
 }
@@ -281,7 +282,8 @@ async function run() {
     await assertFits(mobile);
     await capture(mobile, 'sezon-envanteri-mobil', '#seasonRewards');
 
-    await mobile.locator('#bottomNav [data-goto=personalHub]').tap();
+    await mobile.locator('#bottomNav [data-goto=heroTabs]').tap();
+    await mobile.locator('[data-hero-tab=collection]').tap();
     const mobileTree = mobile.locator('#skillTree');
     const mobileGraph = mobileTree.locator('.mastery-svg');
     const beforeZoom = await mobileGraph.evaluate(element => element.clientWidth);
@@ -388,6 +390,7 @@ async function run() {
     assert.equal(await mobile.locator('#resultCorrect').textContent(), '0/2');
     assert.equal(await desktop.locator('#mvpCard b').textContent(), 'desktop');
     await assertFits(mobile);
+    assert.match(await desktop.locator('#resultReward').textContent(), /^\+\d+ altın/);
     await capture(desktop, 'zafer-desktop', '#view-result');
     await capture(mobile, 'sonuc-mobil', '#view-result');
 
@@ -456,7 +459,8 @@ async function run() {
     auth.getUser('desktop').platform.xp = require('../../src/hero').xpForLevel(9);
     await desktop.reload();
     await desktop.locator('.cinematic-hero').waitFor();
-    await desktop.locator('#sideNav [data-goto=personalHub]').click();
+    await desktop.locator('#sideNav [data-goto=heroTabs]').click();
+    await desktop.locator('[data-hero-tab=hero]').click();
     const heroHub = desktop.locator('#heroHub');
     await heroHub.locator('.hero-level-ring b').filter({ hasText: '9' }).waitFor();
     await heroHub.locator('[data-hero-class=nisanci]').click();
@@ -470,6 +474,33 @@ async function run() {
     await desktop.reload();
     await desktop.locator('.cinematic-hero').waitFor();
     assert.equal(auth.getUser('desktop').hero.class, 'nisanci');
+
+    // Hazine: satın alma, kuşanma ve sandık açma.
+    Object.assign(auth.getUser('desktop').wallet, { gold: 700, chests: 1 });
+    await desktop.locator('#sideNav [data-goto=heroTabs]').click();
+    await desktop.locator('[data-hero-tab=treasure]').click();
+    const shopHub = desktop.locator('#shopHub');
+    await shopHub.locator('#shopGold').filter({ hasText: '700' }).waitFor();
+    await shopHub.locator('[data-item=fx-storm] button').click();
+    await shopHub.locator('[data-item=fx-storm].equipped').waitFor();
+    assert.equal(await shopHub.locator('#shopGold').textContent(), '300');
+    await shopHub.locator('[data-item=ring-jade] button').click();
+    await shopHub.locator('[data-item=ring-jade].equipped').waitFor();
+    await shopHub.locator('#openChest').click();
+    await shopHub.locator('.chest-reward').waitFor();
+    await shopHub.evaluate(root => { for (const a of root.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 600; } });
+    await capture(desktop, 'sandik', '#shopHub', 'allow');
+    await shopHub.locator('.chest-reward button').click();
+    await shopHub.locator('#openChest[disabled]').waitFor();
+    await capture(desktop, 'hazine', '#shopHub');
+    assert.deepEqual(auth.getUser('desktop').wallet.equipped, { fx: 'fx-storm', ring: 'ring-jade' });
+    await desktop.locator('[data-hero-tab=hero]').click();
+    await desktop.locator('#heroHub[data-ring=on]').waitFor();
+    await desktop.locator('[data-hero-tab=hero]').press('ArrowRight');
+    assert.equal(await desktop.locator('[data-hero-tab=stats]').getAttribute('aria-selected'), 'true');
+    await desktop.locator('#statsHub:not(.tab-off) #pfBadges .badge-tile').first().waitFor();
+    await capture(desktop, 'istatistikler', '#statsHub');
+    await desktop.locator('#sideNav [data-goto=lobbyTop]').click();
 
     await desktop.locator('.arena-settings summary').click();
     await desktop.locator('#graphicsQuality').selectOption('high');
@@ -562,8 +593,9 @@ async function run() {
     await capture(questPage, 'kesif-gunlugu-zafer', '#expeditionDialog');
     await questPage.reload();
     await questPage.locator('#openProfile').click();
-    await questPage.locator('#pfHero .expedition-banner').getByText('Kor Muhafızı').waitFor();
-    await questPage.locator('#pfBack').click();
+    await questPage.locator('#statsHub:not(.tab-off) #pfHero .expedition-banner').getByText('Kor Muhafızı').waitFor();
+    assert.equal(await questPage.locator('[data-hero-tab=stats]').getAttribute('aria-selected'), 'true');
+    await questPage.locator('#sideNav [data-goto=lobbyTop]').click();
     await questPage.locator('.cinematic-hero [data-expedition-open]').click();
     await questPage.locator('#expeditionQuests [data-state=active] button').click();
     assert.equal(await questPage.locator('#bossChoice').inputValue(), 'frost');
@@ -571,7 +603,7 @@ async function run() {
     await questPage.locator('#bossWorld .boss-player-marker .expedition-banner').getByText('Kor Muhafızı').waitFor();
     await capture(questPage, 'kesif-sancagi-karsilasma', '#bossWorld');
     assert.deepEqual(errors, []);
-    console.log('Chromium: seven game modes, duel health and attacks, hero class and skills, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, season inventory, practice, expedition unlocks and profile persistence, and keyboard and touch mode selection passed.');
+    console.log('Chromium: seven game modes, duel health and attacks, hero class and skills, treasure shop and chests, hero tabs, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, season inventory, practice, expedition unlocks and profile persistence, and keyboard and touch mode selection passed.');
   } finally {
     if (browser) await browser.close();
     for (const room of rooms.values()) room.stop();
