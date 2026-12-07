@@ -48,6 +48,7 @@ test('macera savaşı: doğru cevap düşmana hasar verir, can bitince maç bite
     room.start('aaa');
     const q = room.questionPayload();
     assert.strictEqual(q.enemy.hp, 300);
+    assert.strictEqual(q.enemy.hero, null);
     assert.strictEqual(Object.hasOwn(q, 'answer'), false);
     assert.ok(room.current.q.category.match(cfg.theme));
     room.answer('aaa', (room.current.q.answer + 1) % room.current.q.options.length);
@@ -57,8 +58,9 @@ test('macera savaşı: doğru cevap düşmana hasar verir, can bitince maç bite
   }
   const r2 = new Room({ code: 'ADV2', mode: 'solo', host: 'aaa', config: { ...cfg, enemy: { ...cfg.enemy, hp: 50 }, questionMs: 100000, revealMs: 0 }, emit: (e, d) => events.push([e, d]), onFinish: (s) => (summary = s) });
   try {
-    r2.join('aaa');
+    r2.join('aaa').card = { hero: { class: 'buyucu' } };
     r2.start('aaa');
+    assert.strictEqual(r2.questionPayload().enemy.hero, 'buyucu');
     r2.answer('aaa', r2.current.q.answer);
     const reveal = events.filter(([e]) => e === 'game:reveal').pop()[1];
     assert.deepStrictEqual([reveal.enemy.hp, reveal.enemy.damage], [0, 50]);
