@@ -25,7 +25,7 @@
   <!--GSC-->
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://oyun.oyunradari.com/#site","url":"https://oyun.oyunradari.com/","name":"Oyunbilgi Arena","inLanguage":"tr-TR","description":"Video oyunları hakkında günlük sorular, takım düellosu ve canlı bilgi yarışması."},{"@type":"WebApplication","@id":"https://oyun.oyunradari.com/#app","name":"Oyunbilgi Arena","url":"https://oyun.oyunradari.com/","applicationCategory":"GameApplication","genre":"Bilgi yarışması","operatingSystem":"Web","inLanguage":"tr-TR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Oyunbilgi Arena nedir?","acceptedAnswer":{"@type":"Answer","text":"Video oyunları hakkında ücretsiz, Türkçe bir bilgi yarışmasıdır. Tek başına, arkadaşlarınla ya da takım olarak oynayabilirsin."}},{"@type":"Question","name":"Günlük 10 soru nasıl çalışır?","acceptedAnswer":{"@type":"Answer","text":"Her gün herkese aynı 10 soru gelir ve günde yalnızca bir hakkın vardır. Sorular Türkiye saatiyle gece yarısı yenilenir."}},{"@type":"Question","name":"Takım düellosu nedir?","acceptedAnswer":{"@type":"Answer","text":"En fazla 5 kişilik takımlar aynı günün sorularını cevaplar, takım puanı üyelerin ortalamasıdır. Kazanan takım ELO puanı alır."}}]}]}</script>
   <noscript><style>.seo-footer{display:block!important}</style></noscript>
-  <link rel="stylesheet" href="style.css?v=arena-3"><link rel="stylesheet" href="arena3.css?v=1"><link rel="stylesheet" href="arena-ux.css?v=1"><link rel="stylesheet" href="arena-world.css?v=2"><link rel="stylesheet" href="arena-battle.css?v=2"><link rel="stylesheet" href="arena-showcase.css?v=1"><link rel="stylesheet" href="arena-cinematic.css?v=1"><link rel="stylesheet" href="arena-art-pack.css?v=2"><link rel="stylesheet" href="arena-atmosphere.css?v=1"><link rel="stylesheet" href="arena-graphics.css?v=2"><link rel="stylesheet" href="arena-6.css?v=4"><link rel="stylesheet" href="arena-match.css?v=1"><link rel="stylesheet" href="arena-combat.css?v=1"><link rel="stylesheet" href="arena-mobile.css?v=1"><link rel="stylesheet" href="arena-deck.css?v=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
+  <link rel="stylesheet" href="style.css?v=arena-3"><link rel="stylesheet" href="arena3.css?v=1"><link rel="stylesheet" href="arena-ux.css?v=1"><link rel="stylesheet" href="arena-world.css?v=2"><link rel="stylesheet" href="arena-battle.css?v=2"><link rel="stylesheet" href="arena-showcase.css?v=1"><link rel="stylesheet" href="arena-cinematic.css?v=1"><link rel="stylesheet" href="arena-art-pack.css?v=2"><link rel="stylesheet" href="arena-atmosphere.css?v=1"><link rel="stylesheet" href="arena-graphics.css?v=2"><link rel="stylesheet" href="arena-6.css?v=4"><link rel="stylesheet" href="arena-match.css?v=1"><link rel="stylesheet" href="arena-combat.css?v=1"><link rel="stylesheet" href="arena-mobile.css?v=1"><link rel="stylesheet" href="arena-deck.css?v=1"><link rel="stylesheet" href="arena-practice.css?v=1"><link rel="stylesheet" href="arena-expedition.css?v=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -62,6 +62,60 @@
         </div>
       </form>
     </dialog>
+    <dialog id="expeditionDialog" class="expedition-dialog" aria-labelledby="expeditionTitle">
+      <header class="expedition-header">
+        <div><p>Keşif</p><h2 id="expeditionTitle" tabindex="-1">Küllerden Şafağa</h2></div>
+        <form method="dialog"><button type="submit" class="ghost">Kapat</button></form>
+      </header>
+      <div class="expedition-body">
+        <p id="expeditionStatus" role="status"></p>
+        <section aria-labelledby="expeditionQuestTitle">
+          <h3 id="expeditionQuestTitle">Görev zinciri</h3>
+          <ol id="expeditionQuests"></ol>
+        </section>
+        <section aria-labelledby="expeditionBestiaryTitle">
+          <h3 id="expeditionBestiaryTitle">Yaratık günlüğü</h3>
+          <div id="expeditionBestiary"></div>
+        </section>
+        <section aria-labelledby="expeditionGearTitle">
+          <h3 id="expeditionGearTitle">Unvanlar ve sancaklar</h3>
+          <div id="expeditionGear"></div>
+        </section>
+      </div>
+    </dialog>
+
+    <dialog id="practiceDialog" class="practice-dialog" aria-labelledby="practiceTitle">
+      <header class="practice-header">
+        <div>
+          <p class="practice-kicker">SERBEST DENEME</p>
+          <h2 id="practiceTitle">Arena alıştırması</h2>
+        </div>
+        <button id="practiceClose" type="button" class="ghost">Modlara dön</button>
+      </header>
+      <p id="practiceIntro">Tek bir soruda süreyi, cevapları ve jokerleri dene.</p>
+      <button id="practiceStart" type="button" class="gold" autofocus>Denemeyi başlat</button>
+      <section id="practiceRound" class="hidden" aria-labelledby="practiceQuestion">
+        <div class="practice-timer">
+          <progress id="practiceClock" max="15" value="15" aria-label="Kalan deneme süresi"></progress>
+          <span id="practiceSeconds" role="timer">15 sn</span>
+        </div>
+        <h3 id="practiceQuestion" tabindex="-1">Super Mario serisinde Mario’nun kardeşi kimdir?</h3>
+        <div id="practiceAnswers" class="practice-answers" role="group" aria-label="Cevap seçenekleri">
+          <button type="button" data-practice-choice="0">Toad</button>
+          <button type="button" data-practice-choice="1">Luigi</button>
+          <button type="button" data-practice-choice="2">Yoshi</button>
+          <button type="button" data-practice-choice="3">Wario</button>
+        </div>
+        <div id="practiceJokers" class="practice-actions" role="group" aria-label="Deneme jokerleri">
+          <button type="button" class="ghost" id="practiceFifty">50:50</button>
+          <button type="button" class="ghost" id="practiceTime">+5 sn</button>
+          <button type="button" class="ghost" id="practiceSkip">Pas</button>
+        </div>
+        <p id="practiceResult" class="practice-result" role="status"></p>
+        <button id="practiceRetry" type="button" class="gold hidden">Tekrar dene</button>
+      </section>
+    </dialog>
+
     <!-- Giriş / kayıt -->
     <section id="view-auth" class="view auth-gate">
       <div class="auth-world">
@@ -102,7 +156,7 @@
             <button id="joinToggle" class="ghost">🔑 Oda Koduyla Katıl</button>
             <button id="createToggle">Oda Oluştur ＋</button>
           </div>
-          <div class="arena-hero cinematic-hero" data-ux-area="home"><div class="cinematic-art" aria-hidden="true"></div><div class="cinematic-mist" aria-hidden="true"></div><div class="cinematic-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="hero-text"><span class="ux-hero-kicker">OYUNBİLGİ ARENA</span><h2>Bilginle<br>efsane ol.</h2><p>Yedi oyun modu. Kendi maceranı seç.</p><div class="ux-hero-actions"><button id="heroPlay" class="gold">▶ Hemen oyna</button><button class="ux-hero-secondary" data-ux-go="modesSection">Oyun modları →</button></div></div></div>
+          <div class="arena-hero cinematic-hero" data-ux-area="home"><div class="cinematic-art" aria-hidden="true"></div><div class="cinematic-mist" aria-hidden="true"></div><div class="cinematic-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="hero-text"><span class="ux-hero-kicker">OYUNBİLGİ ARENA</span><h2>Bilginle<br>efsane ol.</h2><p>Yedi oyun modu. Kendi maceranı seç.</p><div class="ux-hero-actions"><button id="heroPlay" class="gold">▶ Hemen oyna</button><button class="ux-hero-secondary" data-ux-go="modesSection">Oyun modları →</button><button type="button" class="ux-hero-secondary" data-expedition-open>Keşif günlüğü</button></div></div></div>
           <section class="cinematic-featured" data-ux-area="home" aria-label="Öne çıkan oyun biçimleri"><div class="cinematic-section-head"><h2>Bir macera seç</h2><button class="ghost small" data-ux-go="modesSection">Tüm modlar →</button></div><div class="cinematic-feature-grid"><button class="cinematic-feature" type="button" data-feature-mode="conquest"><img class="mode-illustration" src="/arena-6/mode-conquest.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><span><b>Bilgi İmparatorluğu</b><small>Dünyayı fethet</small></span><span class="feature-arrow" aria-hidden="true">→</span></button><button class="cinematic-feature" type="button" data-feature-mode="boss"><img class="mode-illustration" src="/arena-6/mode-boss.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><span><b>Boss Rush</b><small>Alev Muhafızı ile savaş</small></span><span class="feature-arrow" aria-hidden="true">→</span></button><button class="cinematic-feature" type="button" data-feature-mode="royale"><img class="mode-illustration" src="/arena-6/mode-royale.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><span><b>Battle Royale</b><small>Son ayakta kalan ol</small></span><span class="feature-arrow" aria-hidden="true">→</span></button></div></section>
           <section id="homeStrip" data-ux-area="home" class="home-strip" aria-label="Özet">
             <div class="home-card home-daily" id="homeDaily"><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div>
@@ -132,10 +186,12 @@
                 <h3 id="uxSelectedMode" tabindex="-1">Klasik</h3>
                 <p id="uxModeHint">Beş turda farklı oyun kategorilerinde yarış.</p>
                 <label id="bossPicker" class="hidden">Rakibini seç
-                  <select id="bossChoice"><option value="flame">Alev Muhafızı</option><option value="frost">Kristal Ejderha</option><option value="shadow">Gölge Lordu</option></select>
+                  <select id="bossChoice" aria-describedby="bossRule"><option value="flame">Alev Muhafızı</option><option value="frost">Kristal Ejderha</option><option value="shadow">Gölge Lordu</option></select>
+                  <small id="bossRule"></small>
                 </label>
                 <div class="modes">
                   <button type="button" data-mode="solo" class="mode solo">Tek başına oyna</button>
+                  <button type="button" id="practiceOpen" class="ghost">Bir soru dene</button>
                   <div class="mode-team-sizes" id="deckTeamSizes" role="group" aria-label="Takım odası boyutu">
                     <span class="team-size-label">Takım odası</span>
                     <button type="button" data-mode="1" class="mode">1vs1</button>
@@ -280,7 +336,7 @@
 
     <section id="view-profile" class="view hidden profile-screen">
       <div class="room-head"><div><span class="pill">Oyuncu profili</span><h2 id="pfName"></h2></div><button id="pfBack" class="ghost">‹ Lobiye dön</button></div>
-      <div class="card pf-hero" id="pfHero"></div>
+      <div class="card pf-hero" id="pfHero"></div><button class="ghost" type="button" data-expedition-open>Keşif günlüğü ve unvanlar</button>
       <div class="card"><h3>🏆 Rekabet Ligi</h3><div id="pfLadder" class="ladder"></div><div class="league-bar"><div class="league-bar-fill" id="pfLadderBar"></div></div><p class="muted" id="pfNext"></p></div>
       <div class="pf-grid">
         <div class="card"><h3>📈 ELO geçmişi</h3><div id="pfChart"></div></div>
@@ -394,6 +450,9 @@
         <button id="resultImage" class="ghost">Görsel paylaş</button>
         <button id="backBtn" class="ghost">Lobiye dön</button>
       </div>
+      <section id="expeditionResult" class="expedition-result hidden" aria-label="Keşif ilerlemesi">
+        <p id="expeditionResultText"></p><button type="button" class="ghost" data-expedition-open>Günlüğü aç</button>
+      </section>
       <div class="result-grid">
         <section class="card result-personal" aria-label="Performansın">
           <h3>Performansın</h3>
@@ -456,6 +515,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
-  <script src="arena-media.js?v=1"></script><script src="arena-world.js?v=4"></script><script src="arena-battle.js?v=4"></script><script src="arena-showcase.js?v=5"></script><script src="arena-graphics.js?v=1"></script><script src="arena-atmosphere.js?v=2"></script><script src="app.js?v=arena-60-deck"></script>
+  <script src="arena-media.js?v=1"></script><script src="arena-world.js?v=4"></script><script src="arena-battle.js?v=5"></script><script src="arena-showcase.js?v=5"></script><script src="arena-graphics.js?v=1"></script><script src="arena-atmosphere.js?v=2"></script><script src="arena-practice.js?v=1"></script><script src="arena-expedition.js?v=1"></script><script src="app.js?v=arena-60-expedition"></script>
 </body>
 </html>

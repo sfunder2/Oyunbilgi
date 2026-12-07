@@ -1,0 +1,97 @@
+.expedition-dialog {
+  width: min(860px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #f4ebdf;
+  background: #101723;
+  border: 1px solid #877055;
+  border-radius: 12px;
+  box-shadow: 0 25px 90px #000c;
+}
+.expedition-dialog::backdrop { background: #080d17d9; }
+.expedition-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  min-height: clamp(144px, 31vw, 254px);
+  box-sizing: border-box;
+  padding: clamp(14px, 4vw, 28px);
+  background: linear-gradient(0deg, #101723 0%, #1017239c 32%, transparent 80%),
+    #273244 image-set(url('/arena-6/expedition-road-small.webp') 1x, url('/arena-6/expedition-road.webp') 2x) center 44% / cover no-repeat;
+}
+.expedition-header p { margin: 0; color: #ffda96; font-weight: 800; }
+.expedition-header h2 {
+  margin: 4px 0 0;
+  color: #fff5e4;
+  font: 700 clamp(1.6rem, 5vw, 3rem)/1.05 Georgia, serif;
+  text-shadow: 0 2px 10px #000;
+}
+.expedition-dialog button { min-height: 44px; }
+.expedition-dialog .ghost { color: #f9ecd9; border-color: #827765; background: #1c2839; }
+.expedition-body { padding: 0 clamp(14px, 4vw, 28px) 26px; }
+#expeditionStatus { margin: 0 0 12px; color: #d4c5ad; }
+.expedition-body h3 { margin: 14px 0 8px; font: 700 1.35rem/1.1 Georgia, serif; }
+#expeditionQuests, #expeditionGear {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+#expeditionQuests li {
+  padding: 12px;
+  border: 1px solid #4a5261;
+  border-radius: 6px;
+  background: #192536;
+}
+#expeditionQuests [data-state="active"] { border-color: #cf9c59; background: #312b2a; }
+#expeditionQuests [data-state="complete"] { border-color: #74988a; }
+#expeditionQuests small { color: #e7c18a; font-weight: 700; }
+#expeditionQuests h4 { margin: 5px 0; }
+#expeditionQuests p, #expeditionBestiary p { margin: 0 0 8px; color: #d4dce5; }
+#expeditionBestiary details { border-bottom: 1px solid #455266; }
+#expeditionBestiary summary { cursor: pointer; padding: 12px 3px; min-height: 44px; box-sizing: border-box; }
+#expeditionBestiary img { display: block; width: min(280px, 100%); height: auto; background: #202d42; border-radius: 6px; margin-bottom: 8px; }
+#expeditionGear button { display: grid; gap: 5px; justify-items: start; text-align: left; }
+#expeditionGear button[aria-pressed="true"] { border-color: #edc787; outline: 1px solid #edc787; }
+.expedition-banner {
+  --banner-ink: #fff1d7;
+  --banner-fill: #6b2c22;
+  --banner-trim: #ea9e60;
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 3px 9px 3px 9px;
+  border: 1px solid var(--banner-trim);
+  color: var(--banner-ink);
+  background: linear-gradient(115deg, #ffffff23, transparent 50%, #0003), var(--banner-fill);
+  font-weight: 700;
+}
+.expedition-banner[data-banner="frost"] { --banner-fill: #204563; --banner-trim: #9edbff; }
+.expedition-banner[data-banner="shadow"] { --banner-fill: #493267; --banner-trim: #d2a9ff; }
+.boss-player-marker .expedition-banner { padding: 1px 6px; font-size: .75rem; }
+.expedition-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #b18d58;
+  background: #292236;
+  padding: 10px 14px;
+  border-radius: 7px;
+  color: #ffe4b8;
+}
+.expedition-result p { margin: 0; }
+@media (max-width: 600px) {
+  #expeditionQuests, #expeditionGear { grid-template-columns: minmax(0, 1fr); }
+  .expedition-header { background-image: linear-gradient(0deg, #101723, #10172346 78%), url('/arena-6/expedition-road-small.webp'); }
+}
+@media (max-height: 460px) {
+  .expedition-header { min-height: 110px; }
+}

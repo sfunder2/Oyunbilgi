@@ -72,7 +72,7 @@ async function measureLobby(page, label) {
 }
 
 async function showModes(page) {
-  await page.locator('.ux-hero-secondary').click();
+  await page.locator('.ux-hero-secondary[data-ux-go]').click();
   assert.equal(await page.locator('#modeCards .mode-card').count(), 7);
   for (const image of await page.locator('#modeCards img').all()) {
     await image.scrollIntoViewIfNeeded();
@@ -111,10 +111,8 @@ async function captureCombat(page, name) {
 
 async function run() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'oyunbilgi-browser-'));
-  const { server, io, rooms } = createApp({
-    dataFile: path.join(dir, 'test.json'),
-    gameConfig: { introMs: 2300, questionMs: 45000, rounds: 1, questionsPerRound: 2, revealMs: 1500 },
-  });
+  const gameConfig = { introMs: 2300, questionMs: 45000, rounds: 1, questionsPerRound: 2, revealMs: 1500 };
+  const { server, io, rooms } = createApp({ dataFile: path.join(dir, 'test.json'), gameConfig });
   let browser;
   try {
     server.listen(0, '127.0.0.1');
@@ -201,10 +199,46 @@ async function run() {
     await openProfile(desktop);
     await desktop.locator('[data-avatar-choice="29"][aria-pressed=true]').waitFor();
 
+    await mobile.locator('.cinematic-hero [data-expedition-open]').tap();
+    const journal = mobile.locator('#expeditionDialog');
+    await journal.locator('[data-state=active]').waitFor();
+    assert.equal(await journal.locator('#expeditionStatus').textContent(), '0/3 bölüm tamamlandı');
+    assert.equal(await journal.locator('#expeditionGear button:disabled').count(), 3);
+    for (const size of [{ width: 320, height: 720 }, { width: 844, height: 390 }, { width: 390, height: 844 }]) {
+      await mobile.setViewportSize(size);
+      assert.ok(await journal.evaluate(el => el.scrollWidth <= el.clientWidth));
+      assert.ok(await journal.evaluate(el => el.getBoundingClientRect().height < window.innerHeight));
+    }
+    await capture(mobile, 'kesif-gunlugu-mobil', '#expeditionDialog');
+    await journal.locator('#expeditionBestiary summary').nth(1).tap();
+    await journal.locator('details[open] img').evaluate(img => img.decode());
+    assert.match(await journal.locator('details[open] p').textContent(), /buz kalkanı/i);
+    await journal.getByRole('button', { name: 'Kapat' }).tap();
+
     await mobile.locator('#heroPlay').tap();
     await mobile.locator('.mode.solo').waitFor();
     assert.equal(await mobile.locator('#modeStage').getAttribute('data-selected-mode'), 'classic');
     assert.match(await mobile.locator('.mode-stage-art').evaluate(el => getComputedStyle(el).backgroundImage), /deck-classic-small/);
+    const roomCount = rooms.size;
+    await mobile.locator('#practiceOpen').tap();
+    const practice = mobile.locator('#practiceDialog');
+    assert.equal(await mobile.evaluate(() => document.activeElement.id), 'practiceStart');
+    await practice.locator('#practiceStart').tap();
+    assert.equal(await practice.locator('#practiceClock').getAttribute('max'), '15');
+    await practice.locator('#practiceFifty').tap();
+    assert.equal(await practice.locator('#practiceAnswers button:visible').count(), 2);
+    await practice.locator('#practiceTime').tap();
+    assert.equal(await practice.locator('#practiceClock').getAttribute('max'), '20');
+    await mobile.keyboard.press('2');
+    await practice.getByText('Doğru! Mario’nun kardeşi Luigi.').waitFor();
+    await capture(mobile, 'deneme-mobil', '#practiceDialog');
+    await practice.locator('#practiceRetry').tap();
+    assert.equal(await practice.locator('#practiceAnswers button:visible').count(), 4);
+    await practice.locator('#practiceSkip').tap();
+    await practice.getByText('Soruyu pas geçtin.', { exact: false }).waitFor();
+    await mobile.keyboard.press('Escape');
+    await practice.waitFor({ state: 'hidden' });
+    assert.equal(rooms.size, roomCount);
     const rail = mobile.locator('#modeCards');
     assert.ok(await rail.evaluate(el => el.scrollWidth > el.clientWidth));
     await mobile.locator('#modeCards [data-variant=boss]').tap();
@@ -314,7 +348,7 @@ async function run() {
 
     for (const [variant, name] of [['classic', 'klasik'], ['sprint', 'sprint'], ['marathon', 'maraton'], ['media', 'multimedya']]) {
       await desktop.reload();
-      await desktop.locator('.ux-hero-secondary').click();
+      await desktop.locator('.ux-hero-secondary[data-ux-go]').click();
       await desktop.locator('#modeCards [data-variant=' + variant + ']').click();
       await desktop.locator('.mode.solo').click();
       await desktop.locator('#view-game[data-variant=' + variant + '] #options button').first().waitFor();
@@ -412,16 +446,69 @@ async function run() {
       assert.match(await encounter.locator('.boss-creature').evaluate(img => img.currentSrc), new RegExp('boss-' + id));
       assert.match(await encounter.locator('.boss-stage').evaluate(el => getComputedStyle(el, '::before').backgroundImage), new RegExp('arena-' + id));
       const room = [...rooms.values()].find(active => active.config.bossId === id);
-      await answerQuestion(desktop, room, false);
-      const actor = desktop.locator('#bossWorld[data-exchange=counter] .boss-actor');
-      await actor.waitFor();
-      assert.equal(await actor.evaluate(el => getComputedStyle(el).animationName), move);
-      await captureCombat(desktop, 'boss-' + id);
+      if (id === 'frost') {
+        assert.equal(await encounter.getAttribute('data-shielded'), '');
+        await answerQuestion(desktop, room, true);
+        await desktop.locator('#bossWorld[data-exchange=block]').waitFor();
+        assert.equal(room.bossHP, 900);
+        assert.match(await encounter.locator('.boss-shield-meter').textContent(), /1\/2/);
+        await desktop.locator('#qProgress').filter({ hasText: 'Soru 2/2' }).waitFor();
+        await answerQuestion(desktop, room, true);
+        await desktop.locator('#bossWorld[data-exchange=shatter]').waitFor();
+        assert.ok(room.bossHP < 900);
+        assert.equal(await encounter.getAttribute('data-shielded'), null);
+        await encounter.locator('.boss-swipe-shatter').evaluate(img => img.decode());
+        await captureCombat(desktop, 'boss-kalkan-kirildi');
+      } else {
+        await answerQuestion(desktop, room, false);
+        const actor = desktop.locator('#bossWorld[data-exchange=counter] .boss-actor');
+        await actor.waitFor();
+        assert.equal(await actor.evaluate(el => getComputedStyle(el).animationName), move);
+        assert.equal(await encounter.getAttribute('data-marked'), '');
+        await captureCombat(desktop, 'boss-' + id);
+        await desktop.locator('#qProgress').filter({ hasText: 'Soru 2/2' }).waitFor();
+        await answerQuestion(desktop, room, true);
+        await desktop.locator('#bossWorld[data-exchange=dispel]').waitFor();
+        assert.equal(await encounter.getAttribute('data-marked'), null);
+      }
       await desktop.locator('#sessionLeave').click();
       await desktop.locator('.cinematic-hero').waitFor();
     }
+    Object.assign(gameConfig, { rounds: 3, questionsPerRound: 3, revealMs: 500, roundBreakMs: 120 });
+    await desktop.locator('.cinematic-hero [data-expedition-open]').click();
+    await desktop.locator('#expeditionQuests [data-state=active] button').click();
+    assert.equal(await desktop.locator('#bossChoice').inputValue(), 'flame');
+    assert.equal(await desktop.locator('body').getAttribute('data-view'), 'lobby');
+    await desktop.locator('.mode.solo').click();
+    await desktop.locator('#options .option').first().waitFor();
+    const trial = [...rooms.values()].find(room => room.config.bossId === 'flame');
+    for (let i = 0; i < 9 && trial.bossHP > 0; i++) {
+      const round = Math.floor(i / 3) + 1;
+      const question = i % 3 + 1;
+      await desktop.locator('#qProgress:visible').filter({ hasText: 'Tur ' + round + '/3 · Soru ' + question + '/3' }).waitFor();
+      await answerQuestion(desktop, trial, true);
+      await desktop.locator('#bossWorld[data-exchange]').waitFor();
+    }
+    await desktop.locator('#expeditionResult').getByText('Kor Muhafızı', { exact: false }).waitFor();
+    await desktop.locator('#expeditionResult [data-expedition-open]').click();
+    await desktop.locator('#expeditionBestiary details[data-victories="1"]').waitFor();
+    assert.equal(await desktop.locator('#expeditionStatus').textContent(), '1/3 bölüm tamamlandı');
+    const title = desktop.locator('#expeditionGear [data-expedition-equip=flame]');
+    await title.click();
+    await desktop.locator('#expeditionGear [data-expedition-equip=flame][aria-pressed=true]').waitFor();
+    await capture(desktop, 'kesif-gunlugu-zafer', '#expeditionDialog');
+    await desktop.reload();
+    await desktop.locator('#openProfile').click();
+    await desktop.locator('#pfHero .expedition-banner').getByText('Kor Muhafızı').waitFor();
+    await desktop.locator('#pfBack').click();
+    await desktop.locator('.cinematic-hero [data-expedition-open]').click();
+    await desktop.locator('#expeditionQuests [data-state=active] button').click();
+    assert.equal(await desktop.locator('#bossChoice').inputValue(), 'frost');
+    await desktop.locator('.mode.solo').click();
+    await desktop.locator('#bossWorld .boss-player-marker .expedition-banner').getByText('Kor Muhafızı').waitFor();
+    await capture(desktop, 'kesif-sancagi-karsilasma', '#bossWorld');
     assert.deepEqual(errors, []);
-    console.log('Chromium: seven game modes, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, season inventory, and keyboard and touch mode selection passed.');
+    console.log('Chromium: seven game modes, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, season inventory, practice, expedition unlocks and profile persistence, and keyboard and touch mode selection passed.');
   } finally {
     if (browser) await browser.close();
     for (const room of rooms.values()) room.stop();

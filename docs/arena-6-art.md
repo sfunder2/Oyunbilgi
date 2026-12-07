@@ -13,6 +13,8 @@
 | `match-hall*.webp`, `match-results*.webp` | Bekleme odası, maç girişi ve sonuç sahneleri, 1440×810 ve 720×540 |
 | `boss-pounce*.webp` | Alev Muhafızı saldırı pozu, 1120×700 ve 576×360 |
 | `boss-fx-*.webp` | Çizgi roman tarzı oyuncu darbesi ve ejderha pençesi, şeffaf WebP |
+| `boss-ice-shatter.webp` | Kristal Ejderha kalkanının kırılma efekti, 449×440, 103.552 bayt |
+| `expedition-road*.webp` | Küllerden Şafağa görev günlüğü, 1439×810 ve 900×507, 142.650 ve 55.872 bayt |
 | `mastery.webp` | Ustalık grafiğinin yıldız haritası, 1200×740 |
 | `deck-*.webp` | Klasik, Sprint ve Multimedya seçim sahneleri, 1440×810 ve 720×480 |
 | `mode-*.webp` | Yedi mod kapağı ve soru sahneleri, 640×360 |

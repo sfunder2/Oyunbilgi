@@ -5,11 +5,36 @@ const BOSSES = Object.freeze({
   shadow: 'Gölge Lordu',
 });
 
-function bossState(hp, streak, damage, id = 'flame') {
-  return { id, name: BOSSES[id], hp, maxHP: 900, phase: hp <= 0 ? 4 : hp <= 300 ? 3 : hp <= 600 ? 2 : 1, streak, damage };
+const BOSS_RULES = Object.freeze({
+  flame: 'Son 300 HP’de zırh kuşanır. Üçüncü seri vuruşun zırhı deler.',
+  frost: 'Buz kalkanını kırmak için art arda iki doğru cevap ver.',
+  shadow: 'Yanlış cevap Gölge Mührü bırakır. Sonraki doğru cevap mührü siler ve yarım hasar verir.',
+});
+const ICE_SHIELD_LENGTH = 2;
+
+function bossState(hp, streak, damage, id = 'flame', shieldActive = id === 'frost', impact = null, marked = false) {
+  const shield = id === 'frost'
+    ? { active: shieldActive, charge: shieldActive ? streak : ICE_SHIELD_LENGTH, needed: ICE_SHIELD_LENGTH }
+    : null;
+  return {
+    id, name: BOSSES[id], rule: BOSS_RULES[id], hp, maxHP: 900,
+    phase: hp <= 0 ? 4 : hp <= 300 ? 3 : hp <= 600 ? 2 : 1,
+    streak, damage, shield, impact, marked, armored: id === 'flame' && hp > 0 && hp <= 300,
+  };
 }
 
-function hit(hp,streak,answer){if(!answer?.correct)return bossState(hp,0,0);const next=streak+1,damage=Math.min(hp,Math.round(answer.points*(next%3===0?1.5:1)));return bossState(hp-damage,next,damage);}
+function resolveHit(boss, answer) {
+  const { hp, streak, id, shield, marked, armored } = boss;
+  if (!answer?.correct) return bossState(hp, 0, 0, id, shield?.active, null, id === 'shadow');
+  const next = streak + 1;
+  if (shield?.active && next < ICE_SHIELD_LENGTH) return bossState(hp, next, 0, id, true, 'block');
+  const critical = next % 3 === 0;
+  const reduced = marked || (armored && !critical);
+  const damage = Math.min(hp, Math.round(answer.points * (reduced ? 0.5 : critical ? 1.5 : 1)));
+  const impact = shield?.active ? 'shatter' : marked ? 'dispel' : reduced ? 'armor' : null;
+  return bossState(hp - damage, next, damage, id, false, impact);
+}
+
 const REWARDS = [
   { id: 'bronze', name: 'Bronz Çerçeve', points: 0 },
   { id: 'neon', name: 'Neon Avatar', points: 1000 },
@@ -39,4 +64,4 @@ function pass(points) {
   };
 }
 
-module.exports = { BOSSES, REWARDS, bossState, hit, pass };
+module.exports = { BOSSES, BOSS_RULES, REWARDS, bossState, resolveHit, pass };
