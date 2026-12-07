@@ -114,6 +114,19 @@ function boss(root,data,feedback,equipped){
     return;
   }
 
+  if(data.impact==='guard'){
+    root.dataset.exchange='guard';
+    view.word.textContent='KALKAN TUTTU!';
+    view.damage.textContent='Kalkan yeteneğin karşı saldırıyı durdurdu. Kombon korunuyor.';
+    return;
+  }
+  if(data.impact==='pierce'||data.impact==='empowered'){
+    const pierce=data.impact==='pierce';
+    root.dataset.exchange=data.hp===0?'finish':'critical';
+    view.word.textContent=data.hp===0?'SON DARBE!':pierce?'DELİCİ VURUŞ!':'SINIF GÜCÜ!';
+    view.damage.textContent=(pierce?'Savunmayı deldin. ':'Sınıf bonusu işledi. ')+'Bossa '+data.damage+' hasar verdin.';
+    return;
+  }
   const hit=data.damage>0;
   const critical=hit&&data.streak%3===0;
   root.dataset.exchange=hit?(data.hp===0?'finish':critical?'critical':'strike'):'counter';

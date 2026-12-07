@@ -112,7 +112,7 @@ async function captureCombat(page, name) {
 async function run() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'oyunbilgi-browser-'));
   const gameConfig = { introMs: 2300, questionMs: 45000, rounds: 1, questionsPerRound: 2, revealMs: 1500 };
-  const { server, io, rooms } = createApp({ dataFile: path.join(dir, 'test.json'), gameConfig });
+  const { server, io, rooms, auth } = createApp({ dataFile: path.join(dir, 'test.json'), gameConfig });
   let browser;
   try {
     server.listen(0, '127.0.0.1');
@@ -452,6 +452,25 @@ async function run() {
     await desktop.locator('#leaveMatchDialog [value=leave]').click();
     await desktop.locator('.cinematic-hero').waitFor();
 
+    // Kahramanım: sınıf seçimi ve yetenek kuşanma. Test kullanıcısı 9. seviyeye çıkarılır.
+    auth.getUser('desktop').platform.xp = require('../../src/hero').xpForLevel(9);
+    await desktop.reload();
+    await desktop.locator('.cinematic-hero').waitFor();
+    await desktop.locator('#sideNav [data-goto=personalHub]').click();
+    const heroHub = desktop.locator('#heroHub');
+    await heroHub.locator('.hero-level-ring b').filter({ hasText: '9' }).waitFor();
+    await heroHub.locator('[data-hero-class=nisanci]').click();
+    await heroHub.locator('[data-hero-class=nisanci][aria-pressed=true]').waitFor();
+    await heroHub.locator('[data-hero-skill=pierce]').click();
+    await heroHub.locator('[data-hero-skill=pierce][aria-pressed=true]').waitFor();
+    assert.deepEqual(await heroHub.locator('.hero-skill.equipped').evaluateAll(nodes => nodes.map(n => n.dataset.heroSkill)), ['crit', 'pierce']);
+    assert.equal(await heroHub.locator('#heroStatus').textContent(), 'Kaydedildi.');
+    await heroHub.evaluate(root => { for (const a of root.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 700; } });
+    await capture(desktop, 'kahramanim', '#heroHub');
+    await desktop.reload();
+    await desktop.locator('.cinematic-hero').waitFor();
+    assert.equal(auth.getUser('desktop').hero.class, 'nisanci');
+
     await desktop.locator('.arena-settings summary').click();
     await desktop.locator('#graphicsQuality').selectOption('high');
     await desktop.locator('.arena-settings summary').click();
@@ -493,6 +512,23 @@ async function run() {
       await desktop.locator('#sessionLeave').click();
       await desktop.locator('.cinematic-hero').waitFor();
     }
+    // Boss Rush'ta yetenek: Kritik Vuruş hazırlanır, doğru cevapla harcanır.
+    await desktop.locator('[data-feature-mode=boss]').click();
+    await desktop.locator('#bossChoice').selectOption('flame');
+    await desktop.locator('.mode.solo').click();
+    await desktop.locator('#bossWorld[data-boss=flame]').waitFor();
+    const skillRoom = [...rooms.values()].filter(active => active.config.variant === 'boss' && active.status === 'playing' && active.players.get('desktop')?.skills?.crit !== undefined).pop();
+    assert.deepEqual(await desktop.locator('#skillBar .skill-btn').evaluateAll(nodes => nodes.map(n => n.dataset.skill)), ['crit', 'pierce']);
+    await desktop.locator('#skillBar [data-skill=crit]').click();
+    await desktop.locator('#skillBar [data-skill=crit].armed').waitFor();
+    assert.equal(skillRoom.players.get('desktop').armed.crit, true);
+    await capture(desktop, 'boss-yetenek-hazir', '#view-game', 'allow');
+    await answerQuestion(desktop, skillRoom, true);
+    await desktop.locator('#bossWorld[data-exchange]').waitFor();
+    assert.equal(skillRoom.players.get('desktop').armed.crit, undefined);
+    await desktop.locator('#skillBar [data-skill=crit]:not(.armed)').waitFor();
+    await desktop.locator('#sessionLeave').click();
+    await desktop.locator('.cinematic-hero').waitFor();
     Object.assign(gameConfig, { rounds: 3, questionsPerRound: 3, revealMs: 500, roundBreakMs: 120 });
     const questPage = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: 'dark' });
     watch(questPage);
@@ -535,7 +571,7 @@ async function run() {
     await questPage.locator('#bossWorld .boss-player-marker .expedition-banner').getByText('Kor Muhafızı').waitFor();
     await capture(questPage, 'kesif-sancagi-karsilasma', '#bossWorld');
     assert.deepEqual(errors, []);
-    console.log('Chromium: seven game modes, duel health and attacks, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, season inventory, practice, expedition unlocks and profile persistence, and keyboard and touch mode selection passed.');
+    console.log('Chromium: seven game modes, duel health and attacks, hero class and skills, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, season inventory, practice, expedition unlocks and profile persistence, and keyboard and touch mode selection passed.');
   } finally {
     if (browser) await browser.close();
     for (const room of rooms.values()) room.stop();

@@ -122,6 +122,8 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   });
 
   const arenaRoute=fn=>(req,res)=>{const u=auth.userFromToken(bearer(req));if(!u)return res.status(401).json({error:'Oturum bulunamadı.'});try{res.json(fn(u,req));}catch(e){res.status(400).json({error:e.message});}};
+  app.get('/api/hero', arenaRoute(user => require('./hero').sheet(user)));
+  app.post('/api/hero', arenaRoute((user, req) => require('./hero').save(store, user, req.body || {})));
   app.get('/api/expedition', arenaRoute(user => expedition.snapshot(store, user)));
   app.post('/api/expedition', arenaRoute((user, req) => expedition.save(store, user, req.body?.equipped)));
   app.get('/api/arena',arenaRoute(u=>{const p=platform.profile(u);return {profile:p,coaching:platform.recommend(p),requests:(store.data.friendRequests||[]).filter(r=>r.to===u.username)};}));
@@ -233,7 +235,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       room.join(username, team);
       const user = auth.getUser(username);
       const card = require('./personalization').playerCard(user);
-      room.players.get(username).card = { ...card, expedition: expedition.equipped(user.expedition) };
+      room.players.get(username).card = { ...card, expedition: expedition.equipped(user.expedition), hero: require('./hero').card(user) };
       userRoom.set(username, room.code);
       socket.leave('lobby');
       socket.join(room.code);
@@ -242,7 +244,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       if (room.status === 'playing' && room.current) {
         socket.emit('game:question', room.questionPayload());
         const me = room.players.get(username);
-        socket.emit('game:jokers', { jokers: me.jokers, hidden: room.current.hidden.get(username) || [] });
+        socket.emit('game:jokers', { jokers: me.jokers, hidden: room.current.hidden.get(username) || [], skills: me.skills || {}, armed: Object.keys(me.armed || {}) });
       }
       broadcastRooms();
       maybeAutoStart(room);
@@ -386,6 +388,12 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       if (Date.now() - lastReactAt < 400) throw new Error('Çok hızlı gönderiyorsun.');
       lastReactAt = Date.now();
       io.to(room.code).emit('emoji:reaction', { username, emoji });
+    });
+
+    on('game:skill', ({ type }) => {
+      const room = rooms.get(userRoom.get(username));
+      if (!room) throw new Error('Bir odada değilsin.');
+      return room.useSkill(username, type);
     });
 
     on('game:joker', ({ type }) => {

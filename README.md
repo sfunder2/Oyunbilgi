@@ -115,3 +115,8 @@ Not: sorular el ile, yaygın bilgilerle yazılmıştır; hata görürsen söyle,
 - **Tek seviye:** Profil ve Arena paneli aynı kahraman seviyesini gösterir (`src/hero.js`). Seviye L için toplam XP = 50 × (L − 1) × (L + 2); ilk adım 200 XP, her adım 100 XP büyür. Unvanlar: Çırak, Maceracı (5), Savaşçı (10), Şövalye (20), Kahraman (35), Efsane (50). Sezon yolundaki 50 basamak artık “kademe” diye geçer.
 - **Lig eşikleri tek yerde:** `src/platform.js` artık `src/ranking.js` liglerini kullanır (önceden Altın 1150'den başlıyordu).
 - **Düello sahnesi:** Klasik, Sprint, Maraton ve Multimedya'daki iki takımlı maçlarda iki kahraman ve can barı görünür (`src/duel.js`, `public/arena-duel.*`). Can = soru sayısı × 100 − rakibin puanı. Doğru cevap saldırı, hasar sayısı ve kıvılcım olarak görünür; canı biten taraf K.O. olur. Puan, ELO ve kazanan kuralı değişmedi.
+
+## Kahraman sınıfı ve yetenekler (Arena 6.2)
+- **Kahramanım** (Benim alanım): beş sınıf ustalık dallarıyla eşleşir: Nişancı (FPS), Büyücü (RPG), Stratejist (Strateji), Pilot (Yarış), Gölge Avcısı (Korku). Sınıf, Boss Rush'ta kendi dalındaki sorularda boss hasarını %20 artırır.
+- **Yetenekler** seviyeyle açılır: Kalkan (2), Kritik Vuruş (4), Zaman Bükücü (6), Delici Vuruş (9). En fazla iki tanesi kuşanılır, her biri Boss Rush maçında bir kez kullanılır.
+- Sınıf ve yetenekler yalnızca boss hasarını değiştirir; oyuncu puanı, ELO ve diğer modlar etkilenmez. Seçimler `user.hero` alanında saklanır, sunucu seviyeye göre doğrular (`src/hero.js`, `GET/POST /api/hero`, `game:skill` olayı).

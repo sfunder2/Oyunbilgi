@@ -14,6 +14,7 @@ const DEFAULTS = {
 };
 
 const JOKER_TYPES = ['fifty', 'time', 'skip'];
+const { SKILLS, CLASS_BONUS, classMatches } = require('./hero');
 const EXTRA_TIME_MS = 5000; // süre jokeri: soruya eklenen süre (herkes için)
 const SKIP_POINTS = 50; // pas jokeri: soruyu cevaplamadan garanti puan
 
@@ -152,6 +153,12 @@ class Room {
       throw new Error(this.solo ? 'Oyun başlatılamıyor.' : 'Her takımda en az bir oyuncu olmalı.');
     }
     this.status = 'playing';
+    // Boss Rush'ta kuşanılan yetenekler maç başına bir kez kullanılır. Kart odaya girerken sunucuda doğrulandı.
+    for (const p of this.players.values()) {
+      const skills = this.config.variant === 'boss' ? (p.card?.hero?.skills || []).filter((id) => Object.hasOwn(SKILLS, id)) : [];
+      p.skills = Object.fromEntries(skills.map((id) => [id, true]));
+      p.armed = {};
+    }
     for (const p of this.players.values()) p.jokers = this.royale || this.config.variant==='boss' ? {fifty:false,time:false,skip:false} : freshJokers();
     this.rounds = this.config.topic ? require('./radar-topics').rounds(require('./questions').BANK,this.config.topic,shuffle,require('./questions').makeQuestion,this.rand) : buildRounds(this.config.rounds, this.config.questionsPerRound, this.rand, this.config.variant);
     if (!this.rounds.length) { this.status='lobby'; throw Error('Yeterli soru bulunamadı.'); }
@@ -254,10 +261,7 @@ class Room {
       cur.hidden.set(username, hidden);
       result = { hidden };
     } else if (type === 'time') {
-      cur.endsAt += EXTRA_TIME_MS;
-      clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.endQuestion(), Math.max(0, cur.endsAt - Date.now()));
-      this.emit('game:extended', { by: username, remainingMs: cur.endsAt - Date.now(), durationMs: cur.endsAt - cur.startedAt });
+      this.extendTime(username);
     } else {
       cur.answers.set(username, { choice: null, correct: false, points: SKIP_POINTS, skipped: true });
       this.emit('game:answered', { username });
@@ -267,6 +271,54 @@ class Room {
     this.emit('game:joker', { username, type });
     if (type === 'skip') this.maybeEndQuestionEarly();
     return result;
+  }
+
+  /** Süreyi herkes için uzatır (süre jokeri ve Zaman Bükücü). */
+  extendTime(username) {
+    const cur = this.current;
+    cur.endsAt += EXTRA_TIME_MS;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.endQuestion(), Math.max(0, cur.endsAt - Date.now()));
+    this.emit('game:extended', { by: username, remainingMs: cur.endsAt - Date.now(), durationMs: cur.endsAt - cur.startedAt });
+  }
+
+  /** Kahraman yeteneği. Yalnızca Boss Rush'ta, cevap vermeden önce ve maç başına bir kez. */
+  useSkill(username, type) {
+    const p = this.players.get(username);
+    if (!Object.hasOwn(SKILLS, type)) throw new Error('Geçersiz yetenek.');
+    if (!this.boss || !p || p.eliminated || !this.current || this.current.answers.has(username)) throw new Error('Şu an yetenek kullanamazsın.');
+    if (Date.now() >= this.current.endsAt) throw Error('Süre doldu.');
+    if (!p.skills?.[type]) throw new Error('Bu yetenek kuşanılmamış ya da kullanıldı.');
+    p.skills[type] = false;
+    if (type === 'time') this.extendTime(username);
+    else p.armed[type] = true;
+    this.emit('game:skill', { username, type });
+    return { type, armed: Object.keys(p.armed) };
+  }
+
+  /** Boss hasarı: sınıf bonusu ve hazır yetenekler yalnızca hasarı değiştirir, oyuncunun puanını değil. */
+  bossHit(p, a, q) {
+    const armed = p.armed || {};
+    if (!a?.correct) {
+      if (armed.guard) {
+        delete armed.guard;
+        this.boss = { ...this.boss, damage: 0, impact: 'guard' };
+        return;
+      }
+      this.boss = resolveHit(this.boss, a);
+      return;
+    }
+    let mult = classMatches(p.card?.hero?.class, q.category) ? CLASS_BONUS : 1;
+    if (armed.crit) { mult *= 1.5; delete armed.crit; }
+    const hit = { ...a, points: Math.round(a.points * mult) };
+    if (armed.pierce) {
+      delete armed.pierce;
+      const open = { ...this.boss, shield: this.boss.shield ? { ...this.boss.shield, active: false } : null, marked: false, armored: false };
+      this.boss = { ...resolveHit(open, hit), impact: 'pierce' };
+      return;
+    }
+    this.boss = resolveHit(this.boss, hit);
+    if (mult > 1 && !this.boss.impact && this.boss.damage) this.boss.impact = 'empowered';
   }
 
   maybeEndQuestionEarly() {
@@ -285,7 +337,7 @@ class Room {
       if (p.eliminated) continue;
       const a = answers.get(p.username);
       if(this.royale && !a?.correct){p.lives--;p.eliminated=p.lives<=0;}
-      if (this.boss) this.boss = resolveHit(this.boss, a);
+      if (this.boss) this.bossHit(p, a, q);
       const c=p.categories[q.category] ||= {correct:0,total:0};c.total++;if(a?.correct)c.correct++;
       if (a) {
         p.points += a.points;
