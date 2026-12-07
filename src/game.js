@@ -155,6 +155,9 @@ class Room {
     for (const p of this.players.values()) p.jokers = this.royale || this.config.variant==='boss' ? {fifty:false,time:false,skip:false} : freshJokers();
     this.rounds = this.config.topic ? require('./radar-topics').rounds(require('./questions').BANK,this.config.topic,shuffle,require('./questions').makeQuestion,this.rand) : buildRounds(this.config.rounds, this.config.questionsPerRound, this.rand, this.config.variant);
     if (!this.rounds.length) { this.status='lobby'; throw Error('Yeterli soru bulunamadı.'); }
+    const duel = require('./duel');
+    this.duelMax = duel.applies({ solo: this.solo, royale: this.royale, variant: this.config.variant, teams: this.teamIds.length })
+      ? duel.maxHP(this.rounds.reduce((n, r) => n + r.questions.length, 0)) : null;
     this.roundIndex = 0;
     this.questionIndex = 0;
     this.emit('game:start', { rounds: this.rounds.length, questionsPerRound: this.rounds[0].questions.length, variant:this.config.variant||'classic' });
@@ -212,6 +215,7 @@ class Room {
       ...(this.boss ? { boss: { ...this.boss, damage: 0, impact: null } } : {}),
       eliminated: [...this.players.values()].filter(p=>p.eliminated).map(p=>p.username),
       ...(this.royale?{royaleScores:this.scores()}:{}),
+      ...(this.duelMax ? { duel: this.duelState(true) } : {}),
       durationMs: this.current.endsAt - startedAt,
       remainingMs: Math.max(0, this.current.endsAt - Date.now()),
       answered: [...this.current.answers.keys()],
@@ -275,6 +279,7 @@ class Room {
     clearTimeout(this.timer);
     const { q, answers, target, attackTeam } = this.current;
     this.current = null;
+    const before = this.duelMax ? require('./duel').snapshotScores(this.scores()) : null;
     const results = [];
     for (const p of this.players.values()) {
       if (p.eliminated) continue;
@@ -297,7 +302,7 @@ class Room {
       this.conquestLast={id,owner:captured?attackTeam:null,previous,attackTeam,defended:!captured&&previous!==null};
       if(id!=null)this.conquestLog.push({...this.conquestLast,name:this.conquestBoard[id].name});
     }
-    this.emit('game:reveal', { answer: q.answer, results, scores: this.scores(), ...(this.config.variant==='conquest'?{conquest:this.conquestState()}:{}), bossHP: this.bossHP, ...(this.boss ? { boss: this.boss } : {}), eliminated:[...this.players.values()].filter(p=>p.eliminated).map(p=>p.username) });
+    this.emit('game:reveal', { answer: q.answer, results, scores: this.scores(), ...(this.config.variant==='conquest'?{conquest:this.conquestState()}:{}), bossHP: this.bossHP, ...(this.boss ? { boss: this.boss } : {}), ...(this.duelMax ? { duel: this.duelState(false, before) } : {}), eliminated:[...this.players.values()].filter(p=>p.eliminated).map(p=>p.username) });
     if((this.royale && [...this.players.values()].filter(p=>!p.eliminated).length<=1)||(this.config.variant==='boss' && this.bossHP===0)){this.timer=setTimeout(()=>this.finish(),this.config.revealMs);return;}
 
     const lastInRound = this.questionIndex + 1 >= this.rounds[this.roundIndex].questions.length;
@@ -318,6 +323,14 @@ class Room {
         }, this.config.roundBreakMs);
       }
     }, this.config.revealMs);
+  }
+
+  /** Düello can barları. fresh=true ise bu soruda verilen hasar 0 gösterilir. */
+  duelState(fresh, before) {
+    if (!this.duelMax) return null;
+    const duel = require('./duel');
+    const scores = this.scores();
+    return duel.state(scores, this.duelMax, fresh ? duel.snapshotScores(scores) : before || {});
   }
 
   scores() {
@@ -355,6 +368,7 @@ class Room {
       ...(this.config.variant==='boss'?{bossDefeated:this.bossHP===0,bossHP:this.bossHP,bossId:this.config.bossId||'flame'}:{}),
       totalQuestions,
       ...(this.config.variant==='conquest'?{conquest:this.conquestState()}:{}),
+      ...(this.duelMax ? { duel: require('./duel').state(scores, this.duelMax, require('./duel').snapshotScores(scores)) } : {}),
       teams: scores,
     };
     this.onFinish(summary); // istatistikleri işler ve özete ELO bilgisini ekler

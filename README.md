@@ -110,3 +110,8 @@ Bekleme odasında iki takım yan yana (VS rozeti, oyuncu kartları, boş yer kut
 ## Soru bankası (paket 1)
 `src/questions.js` ana banka, `src/questions-extra.js` ek kategoriler: Steam ve PC Platformu, Counter-Strike ve Valorant, FIFA/EA FC/PES, Minecraft, Call of Duty ve Battlefield, Assassin's Creed, RPG ve Açık Dünya, Korku, Oyun Karakterleri, Oyun Müzikleri (bilgi soruları), Oyun Şirketleri, Çıkış Tarihleri (sıralama soruları dahil), Oyun Evrenleri, Nintendo, PlayStation, Rockstar ve Red Dead, "Hangisi Yanlış?" ve "Doğru mu Yanlış mı?" (iki şıklı). `test/questions.test.js` her satırı denetler (şık sayısı, tekrar, kategoriler arası aynı soru).
 Not: sorular el ile, yaygın bilgilerle yazılmıştır; hata görürsen söyle, düzeltilir.
+
+## Kahraman seviyesi ve düello (Arena 6.1)
+- **Tek seviye:** Profil ve Arena paneli aynı kahraman seviyesini gösterir (`src/hero.js`). Seviye L için toplam XP = 50 × (L − 1) × (L + 2); ilk adım 200 XP, her adım 100 XP büyür. Unvanlar: Çırak, Maceracı (5), Savaşçı (10), Şövalye (20), Kahraman (35), Efsane (50). Sezon yolundaki 50 basamak artık “kademe” diye geçer.
+- **Lig eşikleri tek yerde:** `src/platform.js` artık `src/ranking.js` liglerini kullanır (önceden Altın 1150'den başlıyordu).
+- **Düello sahnesi:** Klasik, Sprint, Maraton ve Multimedya'daki iki takımlı maçlarda iki kahraman ve can barı görünür (`src/duel.js`, `public/arena-duel.*`). Can = soru sayısı × 100 − rakibin puanı. Doğru cevap saldırı, hasar sayısı ve kıvılcım olarak görünür; canı biten taraf K.O. olur. Puan, ELO ve kazanan kuralı değişmedi.

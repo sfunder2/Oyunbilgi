@@ -151,6 +151,12 @@
     const last = pts[pts.length - 1];
     return `<svg viewBox="0 0 ${W} ${H}" class="elo-chart" role="img" aria-label="ELO geçmişi"><polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="5" fill="var(--accent)"/><text x="${pad}" y="12" fill="var(--muted)" font-size="11">${hi - 10}</text><text x="${pad}" y="${H - 2}" fill="var(--muted)" font-size="11">${lo + 10}</text></svg>`;
   }
+  // Tek kahraman seviyesi: profil ve Arena paneli aynı özeti gösterir (src/hero.js).
+  function heroLevelHtml(h) {
+    if (!h) return '';
+    const next = h.max ? 'En yüksek seviye' : `Sonraki seviyeye ${h.needed - h.current} XP`;
+    return `<span class="hero-level"><b>Seviye ${h.level}</b> · ${esc(h.title)}</span><progress class="hero-xp" max="${h.max ? 1 : h.needed}" value="${h.max ? 1 : h.current}" aria-label="Seviye ilerlemesi"></progress><small class="muted">${h.xp} XP · ${next}</small>`;
+  }
   async function openProfile() {
     show('profile');
     try {
@@ -158,7 +164,7 @@
       $('#pfName').textContent = p.username;
       $('#pfHero').innerHTML = `<div class="avatar big-avatar">${esc(p.username.slice(0, 1).toLocaleUpperCase('tr'))}</div>
         <div class="pf-info"><b>${esc(p.username)}</b><span class="league-badge">${p.leagueIcon} ${esc(p.league)}</span>
-        <span class="muted">Seviye ${p.level} · ${p.xp} XP</span><progress max="500" value="${p.xp % 500}"></progress></div>
+        ${heroLevelHtml(p.hero)}</div>
         <div class="pt-elo"><small>Elo</small><b>${p.elo}</b></div>
         <div class="pf-stats"><div><b>${p.stats.matches}</b>Maç</div><div><b>${p.stats.wins}</b>Galibiyet</div><div><b>${p.stats.answered ? Math.round((p.stats.correct / p.stats.answered) * 100) : 0}%</b>İsabet</div><div><b>${p.stats.bestWinStreak}</b>En iyi seri</div><div><b>${p.stats.dailyBest}</b>Günlük seri</div></div>`;
       renderExpeditionTitle(p.expedition);
@@ -770,7 +776,7 @@
     refreshCups();
     try{
       const a=await api('/api/arena'),p=a.profile;
-      $('#arenaProfile').innerHTML='<div class="arena-rank">'+esc(p.rank)+' · '+p.rating+' Elo</div><p>Seviye '+p.level+' · '+p.xp+' XP</p><progress max="500" value="'+(p.xp%500)+'"></progress><p>'+p.badges.map(esc).join(' · ')+'</p>';
+      $('#arenaProfile').innerHTML='<div class="arena-rank">'+esc(p.rank)+' · '+p.rating+' Elo</div>'+heroLevelHtml(p.hero)+'<p>'+p.badges.map(esc).join(' · ')+'</p>';
       $('#arenaCoach').innerHTML=a.coaching.length?a.coaching.map(c=>'<p>'+esc(c.category)+' · %'+c.accuracy+'</p>').join(''):'İlk maçından sonra öneriler burada.';
       $('#arenaFriends').innerHTML=p.friends.length?p.friends.map(f=>'<div class="friend"><span class="avatar sm">'+esc(f.slice(0,1).toLocaleUpperCase('tr'))+'</span><b>'+esc(f)+'</b></div>').join(''):'<p class="muted">Henüz arkadaşın yok. Aşağıdan istek gönder.</p>';
       $('#arenaRequests').replaceChildren(...a.requests.map(r=>{const b=document.createElement('button');b.textContent=r.from+' · Kabul et';b.onclick=async()=>{try{await api('/api/arena/accept',{id:r.id});await refreshArena();}catch(e){$('#arenaStatus').textContent=e.message;}};return b;}));
@@ -1343,6 +1349,8 @@
       const member = state.room?.teams.flatMap(team => team.members).find(player => player.username === state.username);
       window.ArenaBattle.boss($('#bossWorld'), q.boss, false, member?.card?.expedition);
     }
+    $('#duelWorld').classList.toggle('hidden',!q.duel);
+    if(q.duel)window.ArenaDuel?.render($('#duelWorld'),q.duel,{me:myTeamId()});
     $('#empireMap').classList.toggle('hidden',!q.conquest);
     $('#view-game').classList.toggle('empire-mode',!!q.conquest);
     if(q.conquest)renderConquest(q.conquest);
@@ -1399,7 +1407,9 @@
     renderScores($('#scoreboard'), scoresFromRoom(), { showAnswered: true });
   }
 
-  function onReveal({ answer, results, scores, eliminated, conquest, boss }) {
+  function myTeamId(){return state.room?.teams.find(t=>t.members.some(m=>m.username===state.username))?.id;}
+  function onReveal({ answer, results, scores, eliminated, conquest, boss, duel }) {
+    if (duel) window.ArenaDuel?.render($('#duelWorld'), duel, { me: myTeamId(), animate: true });
     if (boss) {
       const arena = $('#bossWorld');
       window.ArenaBattle.boss(arena, boss, true);
@@ -1485,6 +1495,9 @@
       ? (summary.mode === 'royale' ? 'Arena şampiyonu · ' : 'Kazanan takım · ') + winningTeam.name
       : summary.totalQuestions + ' soru oynandı';
     $('#winnerBanner').dataset.outcome = outcome;
+    const duelLine = window.ArenaDuel?.verdict(summary.duel, summary.winner) || '';
+    $('#duelVerdict').textContent = duelLine;
+    $('#duelVerdict').classList.toggle('hidden', !duelLine);
     state.resultTournament = summary.tournamentId;
     $('#rematchBtn').textContent = summary.tournamentId ? 'Turnuvaya dön' : solo ? 'Tekrar oyna' : 'Rövanş odası aç';
 

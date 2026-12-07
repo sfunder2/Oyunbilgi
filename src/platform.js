@@ -10,12 +10,13 @@ const MODES = Object.freeze({
  media: { rounds: 6, questionsPerRound: 3, questionMs: 20000 }
 });
 function modeConfig(name) { return Object.hasOwn(MODES,name) ? MODES[name] : MODES.classic; }
-function rank(rating) { return rating >= 1800 ? 'Efsane' : rating >= 1500 ? 'Elmas' : rating >= 1300 ? 'Platin' : rating >= 1150 ? 'Altın' : rating >= 1000 ? 'Gümüş' : 'Bronz'; }
+// Lig adı tek kaynaktan gelir: src/ranking.js. Önceden burada farklı eşikler vardı.
+function rank(rating) { return require('./ranking').leagueOf(rating).name; }
 function elo(a,b,result) { return Math.round(a+24*(result-1/(1+10**((b-a)/400)))); }
 function profile(u) {
  const s=u.stats, p=u.platform||{};
  const xp=p.xp||0, rating=s.elo??p.rating??1000;
- return {username:u.username,xp,level:1+Math.floor(xp/500),rating,rank:rank(rating),rankedMatches:p.rankedMatches||0,accuracy:s.answered?Math.round(100*s.correct/s.answered):0,badges:[...(s.matches>=1?['İlk maç']:[]),...(s.wins>=10?['10 galibiyet']:[]),...(xp>=5000?['Bilgi ustası']:[])],categories:p.categories||{},friends:p.friends||[]};
+ return {username:u.username,xp,level:require('./hero').levelOf(xp),hero:require('./hero').hero(xp),rating,rank:rank(rating),rankedMatches:p.rankedMatches||0,accuracy:s.answered?Math.round(100*s.correct/s.answered):0,badges:[...(s.matches>=1?['İlk maç']:[]),...(s.wins>=10?['10 galibiyet']:[]),...(xp>=5000?['Bilgi ustası']:[])],categories:p.categories||{},friends:p.friends||[]};
 }
 function init(u){return u.platform ||= {xp:0,rating:1000,rankedMatches:0,categories:{},friends:[]};}
 function recordProgress(summary,getUser){
