@@ -1,0 +1,112 @@
+#modeStage #practiceOpen {
+  justify-self: start;
+  min-height: 44px;
+  border-color: #8793a6;
+  background: #152034eb;
+  color: #fff6e8;
+  border-radius: 7px;
+}
+
+#bossRule {
+  display: block;
+  margin-top: 6px;
+  color: #caedff;
+  font-size: .84rem;
+  font-weight: 500;
+}
+#bossRule:empty { display: none; }
+
+.practice-dialog {
+  width: min(630px, calc(100% - 24px));
+  max-height: calc(100dvh - 30px);
+  overflow: auto;
+  padding: clamp(14px, 4vw, 28px);
+  border: 1px solid #c1a77c;
+  border-radius: 14px;
+  color: #fff4e3;
+  background: linear-gradient(180deg, #111a29bb, #111a29 235px), var(--deck-classic-art) center top / 100% auto no-repeat, #111a29;
+  box-shadow: 0 22px 70px #0008;
+}
+
+.practice-dialog::backdrop { background: #090f1bca; }
+.practice-dialog[open] { animation: practice-enter .2s ease-out; }
+.practice-dialog [hidden] { display: none !important; }
+.practice-dialog button { min-height: 44px; }
+.practice-dialog .ghost { color: #f8f1e4; background: #17243a; border-color: #8190a7; }
+.practice-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 8px; }
+.practice-header h2 { margin: 0; font: 700 clamp(1.7rem, 4vw, 2.55rem)/1.1 Georgia, serif; }
+.practice-kicker { margin: 0 0 4px; color: #ffda95; font-size: .72rem; font-weight: 800; letter-spacing: .14em; }
+.practice-timer { display: flex; gap: 12px; align-items: center; margin-block: 14px; }
+.practice-timer span { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; }
+.practice-timer progress { width: 100%; accent-color: #efba69; }
+.practice-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.practice-answers button { background: #23344b; color: #fff5e9; border: 1px solid #8290a4; text-align: left; }
+.practice-answers button:disabled { opacity: .75; }
+.practice-answers button.is-correct { background: #13614d; border-color: #85efc3; opacity: 1; }
+.practice-answers button.is-incorrect { background: #743b4c; border-color: #ff9d9d; opacity: 1; }
+.practice-actions { display: flex; flex-wrap: wrap; margin-top: 12px; gap: 8px; }
+.practice-result { color: #ffe3aa; }
+.practice-result:empty { display: none; }
+
+.boss-shield-meter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  color: #c1efff;
+  font-size: .82rem;
+  font-weight: 750;
+}
+.boss-shield-meter progress { width: min(110px, 35%); height: 8px; accent-color: #84dfff; }
+
+.boss-shield-field {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  inset: 7% 18% 13%;
+  border: 2px solid #b9edffb8;
+  border-radius: 50%;
+  box-shadow: inset 0 0 26px #5ecfff80, 0 0 22px #55cbff70;
+  background: radial-gradient(ellipse at center, transparent 59%, #8cddff3d);
+  pointer-events: none;
+}
+.boss-world[data-shielded] .boss-shield-field { display: block; }
+.boss-world[data-exchange="block"] .boss-shield-field { animation: shield-impact .72s ease-out both; }
+
+.boss-world[data-exchange="shatter"] .boss-action,
+.boss-world[data-exchange="block"] .boss-action {
+  --impact-ink: #14304c;
+  --impact-color: #d5f7ff;
+  --impact-arc: #87ddff;
+}
+.boss-world:is([data-exchange="block"], [data-exchange="shatter"]) .boss-swipe-strike { display: none; }
+.boss-world[data-exchange="shatter"] .boss-swipe-shatter {
+  display: block;
+  width: min(62%, 450px);
+  top: 46%;
+}
+.boss-world[data-armored] .boss-health { outline: 1px solid #edab62; }
+.boss-world[data-marked] .boss-player-marker { color: #eed2ff; border-color: #cfa0ff; box-shadow: 0 0 16px #d896ff8f; }
+.boss-world[data-exchange="dispel"] .boss-action {
+  --impact-ink: #2d1746;
+  --impact-color: #f2d6ff;
+  --impact-arc: #d5a9ff;
+}
+.boss-world:is([data-exchange="shatter"], [data-exchange="armor"], [data-exchange="dispel"]) .boss-actor { animation: guardian-recoil .85s ease-out both; }
+
+@keyframes shield-impact {
+  25% { transform: scale(1.045); border-color: #fff; opacity: .94; }
+}
+@keyframes practice-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+html[data-graphics="low"] .boss-world[data-exchange="block"] .boss-shield-field { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .practice-dialog[open], .boss-world[data-exchange="block"] .boss-shield-field { animation: none; }
+}
+@media (max-width: 480px) {
+  #modeStage #practiceOpen { justify-self: stretch; }
+  .practice-answers { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+}

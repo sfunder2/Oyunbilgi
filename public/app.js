@@ -47,6 +47,8 @@
   // ---------- Yardımcılar ----------
   function show(view) {
     if(view!=='game')window.ArenaMedia?.stop();
+    if ($('#expeditionDialog').open) $('#expeditionDialog').close();
+    if(view!=='lobby' && $('#practiceDialog').open) $('#practiceDialog').close();
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== `view-${view}`));
     const multiplayerChat = view === 'room' || (['game', 'break'].includes(view) && state.lastMode !== 'solo');
     $('#chatPanel').classList.toggle('hidden', !multiplayerChat);
@@ -159,6 +161,7 @@
         <span class="muted">Seviye ${p.level} · ${p.xp} XP</span><progress max="500" value="${p.xp % 500}"></progress></div>
         <div class="pt-elo"><small>Elo</small><b>${p.elo}</b></div>
         <div class="pf-stats"><div><b>${p.stats.matches}</b>Maç</div><div><b>${p.stats.wins}</b>Galibiyet</div><div><b>${p.stats.answered ? Math.round((p.stats.correct / p.stats.answered) * 100) : 0}%</b>İsabet</div><div><b>${p.stats.bestWinStreak}</b>En iyi seri</div><div><b>${p.stats.dailyBest}</b>Günlük seri</div></div>`;
+      renderExpeditionTitle(p.expedition);
       const idx = p.ladder.steps.findIndex((l) => l.name === p.ladder.current);
       $('#pfLadder').innerHTML = p.ladder.steps.map((l, i) => `<div class="rung ${i < idx ? 'passed' : i === idx ? 'current' : ''}"><span>${l.icon}</span><b>${esc(l.name)}</b><small>${l.min ? l.min + '+' : 'başlangıç'}</small></div>`).join('');
       $('#pfLadderBar').style.width = `${p.ladder.progress * 100}%`;
@@ -195,6 +198,15 @@
   };
   let sceneTransition;
 
+  $('#bossChoice').addEventListener('change', updateBossRule);
+  function updateBossRule() {
+    $('#bossRule').textContent = {
+      flame: 'Son 300 HP’de zırh kuşanır. Üçüncü seri vuruşun zırhı deler.',
+      frost: 'Buz kalkanını kırmak için art arda iki doğru cevap ver.',
+      shadow: 'Yanlış cevap mühür bırakır. Sonraki doğru cevap mührü siler ve yarım hasar verir.',
+    }[$('#bossChoice').value];
+  }
+
   function uxSelectMode(variant) {
     const card = modeCards.find(button => button.dataset.variant === variant);
     if (!card) return;
@@ -204,6 +216,7 @@
     const special = variant === 'royale' || variant === 'boss';
     $('#variant').value = variant;
     $('#bossPicker').classList.toggle('hidden', variant !== 'boss');
+    if (variant === 'boss') updateBossRule();
     $('#deckTeamSizes').classList.toggle('hidden', special);
     $('.size-row .mode.solo').textContent = variant === 'royale' ? 'Battle Royale odası aç' : variant === 'boss' ? 'Boss Rush başlat' : 'Tek başına oyna';
     $('#uxSelectedMode').textContent = modeNames.get(variant);
@@ -238,6 +251,19 @@
     uxSelectMode(variant);
     $('#uxSelectedMode').focus({ preventScroll: true });
   }
+
+  function renderExpeditionTitle(item) {
+    const info = $('#pfHero .pf-info');
+    if (!info) return;
+    info.querySelector('.expedition-banner')?.remove();
+    if (item) info.append(window.ArenaExpedition.banner(item));
+  }
+
+  window.ArenaExpedition.init(api, id => {
+    if (document.body.dataset.view !== 'lobby') show('lobby');
+    $('#bossChoice').value = id;
+    openMode('boss');
+  }, renderExpeditionTitle);
 
   document.addEventListener('click', (event) => {
     const featured = event.target.closest('[data-feature-mode]');
@@ -1295,6 +1321,13 @@
 
   $('#qAudioPlay').addEventListener('click',()=>{if(!state.audioCue)return;window.ArenaMedia?.play(state.audioCue)?.catch(()=>{$('#feedback').textContent='Ses oynatılamadı.';});});
   function renderConquest(data){const team=state.room?.teams.find(t=>t.members.some(m=>m.username===state.username))?.id;window.ArenaWorld.conquest($('#empireMap'),data,{team,select:id=>emit('game:conquest:select',{id,questionId:state.questionId})});}
+  function bossObjective(boss) {
+    const hp = 'Boss · ' + boss.hp + '/' + boss.maxHP + ' HP';
+    if (boss.shield?.active) return hp + ' · Kalkan ' + boss.shield.charge + '/' + boss.shield.needed;
+    if (boss.marked) return hp + ' · Gölge mührü';
+    return boss.armored ? hp + ' · Zırhlı' : hp;
+  }
+
   function onQuestion(q) {
     window.ArenaMedia?.stop();
     state.questionId=q.questionId;
@@ -1305,7 +1338,11 @@
     $('#royaleWorld').classList.toggle('hidden',!q.royaleScores);
     if(q.royaleScores){lastScores=q.royaleScores;window.ArenaShowcase.royale($('#royaleWorld'),q.royaleScores,state.username);}
     $('#bossWorld').classList.toggle('hidden',!q.boss);
-    if(q.boss){state.lastBoss=q.boss.id;window.ArenaBattle.boss($('#bossWorld'),q.boss,false);}
+    if (q.boss) {
+      state.lastBoss = q.boss.id;
+      const member = state.room?.teams.flatMap(team => team.members).find(player => player.username === state.username);
+      window.ArenaBattle.boss($('#bossWorld'), q.boss, false, member?.card?.expedition);
+    }
     $('#empireMap').classList.toggle('hidden',!q.conquest);
     $('#view-game').classList.toggle('empire-mode',!!q.conquest);
     if(q.conquest)renderConquest(q.conquest);
@@ -1329,7 +1366,7 @@
     const alreadyAnswered = state.answeredBy.has(state.username)||eliminated;
     state.answered=alreadyAnswered;
     $('#arenaObjective').classList.toggle('hidden',q.bossHP==null&&q.variant!=='royale');
-    $('#arenaObjective').textContent=q.bossHP!=null?`BOSS HP: ${q.bossHP}/900`:q.variant==='royale'?(eliminated?'Elendin · maçı izliyorsun':'Battle Royale · iki canını koru'):'';
+    $('#arenaObjective').textContent=q.boss?bossObjective(q.boss):q.variant==='royale'?(eliminated?'Elendin · maçı izliyorsun':'Battle Royale · iki canını koru'):'';
     $('#qAudioBox').classList.toggle('hidden',!q.audio);
     state.audioCue=q.audio||null;
     $('#qAudioPlay').textContent=q.audio?'▶ Sesli ipucunu dinle':'';
@@ -1362,21 +1399,24 @@
     renderScores($('#scoreboard'), scoresFromRoom(), { showAnswered: true });
   }
 
-  function onReveal({ answer, results, scores, bossHP, eliminated, conquest, boss }) {
+  function onReveal({ answer, results, scores, eliminated, conquest, boss }) {
     if (boss) {
       const arena = $('#bossWorld');
       window.ArenaBattle.boss(arena, boss, true);
       const stage = arena.querySelector('.boss-stage').getBoundingClientRect();
       if (stage.bottom <= 0 || stage.top >= window.innerHeight) {
-        window.ArenaAtmosphere.effect($('#view-game .question-card'), boss.damage ? 'hit' : 'miss',
-          boss.damage ? 'VURUŞ! −' + boss.damage + ' HP' : 'KARŞI SALDIRI!');
+        const label = boss.impact === 'block' ? 'KALKAN!' : boss.impact === 'shatter' ? 'KALKAN KIRILDI!'
+          : boss.impact === 'armor' ? 'ZIRH! −' + boss.damage + ' HP'
+          : boss.impact === 'dispel' ? 'MÜHÜR SİLİNDİ!'
+          : boss.damage ? 'VURUŞ! −' + boss.damage + ' HP' : 'KARŞI SALDIRI!';
+        window.ArenaAtmosphere.effect($('#view-game .question-card'), boss.damage || boss.impact ? 'hit' : 'miss', label);
       }
     }
     if(conquest)renderConquest(conquest);
     window.ArenaMedia?.stop();
     state.audioCue=null;
     $('#qAudioBox').classList.add('hidden');
-    if(bossHP!=null)$('#arenaObjective').textContent=`BOSS HP: ${bossHP}/900`;
+    if (boss) $('#arenaObjective').textContent = bossObjective(boss);
     if(eliminated?.includes(state.username))$('#arenaObjective').textContent='Elendin · maçı izliyorsun';
     cancelAnimationFrame(state.timerRaf);
     lastScores = scores;
@@ -1462,6 +1502,13 @@
       highlight.append(portrait, info);
     }
     const meNow = everyone.find(member => member.username === state.username);
+    const loot = meNow?.expedition;
+    const diaryUpdate = loot?.firstVictory || loot?.rewards.length;
+    $('#expeditionResult').classList.toggle('hidden', !diaryUpdate);
+    $('#expeditionResultText').textContent = !diaryUpdate ? '' : [
+      loot.firstVictory ? 'İlk zafer yaratık günlüğüne işlendi.' : '',
+      loot.rewards.length ? 'Yeni unvan ve sancak · ' + loot.rewards.join(', ') : '',
+    ].filter(Boolean).join(' ');
     const xpGain = meNow ? 10 + meNow.correct * 10 : 0;
     $('#resultPoints').textContent = meNow?.points ?? 0;
     $('#resultCorrect').textContent = (meNow?.correct ?? 0) + '/' + summary.totalQuestions;

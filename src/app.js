@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const express = require('express');
 const fs = require('fs');
 const progress = require('./progress');
+const expedition = require('./expedition');
 const visual = require('./visual');
 require('./questions').registerDynamic(visual.dynamic());
 const { Server } = require('socket.io');
@@ -81,7 +82,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.get('/api/profile', (req, res) => {
     const user = auth.userFromToken(bearer(req));
     if (!user) return res.status(401).json({ error: 'Oturum bulunamadı.' });
-    res.json(progress.profile(user, platform.profile(user)));
+    res.json({ ...progress.profile(user, platform.profile(user)), expedition: expedition.equipped(user.expedition) });
   });
   // period: all (varsayılan, toplam puan) | weekly (bu haftanın puanı) | elo (lig sıralaması)
   app.get('/api/leaderboard', (req, res) => {
@@ -121,6 +122,8 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   });
 
   const arenaRoute=fn=>(req,res)=>{const u=auth.userFromToken(bearer(req));if(!u)return res.status(401).json({error:'Oturum bulunamadı.'});try{res.json(fn(u,req));}catch(e){res.status(400).json({error:e.message});}};
+  app.get('/api/expedition', arenaRoute(user => expedition.snapshot(store, user)));
+  app.post('/api/expedition', arenaRoute((user, req) => expedition.save(store, user, req.body?.equipped)));
   app.get('/api/arena',arenaRoute(u=>{const p=platform.profile(u);return {profile:p,coaching:platform.recommend(p),requests:(store.data.friendRequests||[]).filter(r=>r.to===u.username)};}));
   app.post('/api/arena/friends',arenaRoute((u,req)=>{const other=auth.getUser(String(req.body.username||''));if(!other)throw Error('Oyuncu bulunamadı.');if(platform.profile(u).friends.includes(other.username))throw Error('Zaten arkadaşsınız.');platform.friendRequest(store,u.username,other.username);return {ok:true};}));
   app.post('/api/arena/accept',arenaRoute((u,req)=>{platform.acceptFriend(store,u,req.body.id,auth.getUser);return {ok:true};}));
@@ -146,6 +149,8 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       for (const m of team.members) {
         const u = auth.getUser(m.username);
         if (!u) continue;
+        const expeditionUpdate = expedition.record(store, u, summary);
+        if (expeditionUpdate) m.expedition = expeditionUpdate;
         const before = u.stats.elo;
         u.stats.matches += 1;
         u.stats.points += m.points;
@@ -226,7 +231,9 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
     function enterRoom(room, team) {
       if(room.tournament && !room.tournament.players.includes(username))throw Error('Bu turnuva odası özel.');
       room.join(username, team);
-      room.players.get(username).card=require('./personalization').playerCard(auth.getUser(username));
+      const user = auth.getUser(username);
+      const card = require('./personalization').playerCard(user);
+      room.players.get(username).card = { ...card, expedition: expedition.equipped(user.expedition) };
       userRoom.set(username, room.code);
       socket.leave('lobby');
       socket.join(room.code);
