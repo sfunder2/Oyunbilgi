@@ -68,6 +68,7 @@ function profile(user, platformProfile) {
     ladder: ladder(s.elo || 1000),
     xp: (platformProfile && platformProfile.xp) || 0,
     level: (platformProfile && platformProfile.level) || 1,
+    hero: require('./hero').hero((platformProfile && platformProfile.xp) || 0),
     stats: { matches: s.matches || 0, wins: s.wins || 0, correct: s.correct || 0, answered: s.answered || 0, points: s.points || 0, bestWinStreak: s.bestWinStreak || 0, dailyBest: (user.daily && user.daily.best) || 0 },
     eloHistory: s.eloHistory || [],
     categories: cats,

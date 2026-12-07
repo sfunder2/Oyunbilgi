@@ -425,6 +425,25 @@ async function run() {
     assert.deepEqual(await desktop.locator('.intro-players h3').allTextContents(), ['Kırmızı Takım', 'Mavi Takım']);
     await capture(desktop, 'karsilasma', '#view-intro', 'allow');
     await desktop.locator('#view-game').waitFor();
+    // Düello sahnesi: iki takımın can barları, doğru cevapla saldırı ve hasar.
+    const duelRoom = [...rooms.values()].find(active => active.code === teamCode);
+    await desktop.locator('#duelWorld:not(.hidden) .duel-fill').first().waitFor();
+    await mobile.locator('#duelWorld:not(.hidden)').waitFor();
+    assert.match(await desktop.locator('#duelWorld .duel-left .duel-name').textContent(), /Mavi.*\(sen\)/);
+    assert.match(await desktop.locator('#duelWorld .duel-left .duel-hp').textContent(), /^200 \/ 200 Can$/);
+    await answerQuestion(desktop, duelRoom, true);
+    await answerQuestion(mobile, duelRoom, false);
+    const struck = desktop.locator('#duelWorld .duel-right.struck');
+    await struck.waitFor();
+    assert.equal(await desktop.locator('#duelWorld .duel-left').getAttribute('class'), 'duel-fighter duel-left attacking');
+    assert.match(await struck.locator('.duel-hit').textContent(), /^−1[0-5]\d$/);
+    await mobile.locator('#duelWorld .duel-left.struck').waitFor();
+    await assertFits(mobile);
+    for (const page of [desktop, mobile]) await page.locator('#duelWorld').evaluate(world => {
+      for (const animation of world.getAnimations({ subtree: true })) { animation.pause(); animation.currentTime = 520; }
+    });
+    await capture(desktop, 'duello-desktop', '#duelWorld', 'allow');
+    await capture(mobile, 'duello-mobil');
     await desktop.locator('#sessionLeave').click();
     await desktop.locator('#leaveMatchDialog').waitFor();
     await desktop.locator('#leaveMatchDialog [value=cancel]').click();
@@ -516,7 +535,7 @@ async function run() {
     await questPage.locator('#bossWorld .boss-player-marker .expedition-banner').getByText('Kor Muhafızı').waitFor();
     await capture(questPage, 'kesif-sancagi-karsilasma', '#bossWorld');
     assert.deepEqual(errors, []);
-    console.log('Chromium: seven game modes, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, season inventory, practice, expedition unlocks and profile persistence, and keyboard and touch mode selection passed.');
+    console.log('Chromium: seven game modes, duel health and attacks, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, season inventory, practice, expedition unlocks and profile persistence, and keyboard and touch mode selection passed.');
   } finally {
     if (browser) await browser.close();
     for (const room of rooms.values()) room.stop();
