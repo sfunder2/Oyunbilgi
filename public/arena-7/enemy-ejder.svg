@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -10 400 350">
+  <defs>
+    <radialGradient id="ej-aura" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".45"/><stop offset="1" stop-color="#4a0f05" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ej-skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a2a22"/><stop offset=".5" stop-color="#2e1512"/><stop offset="1" stop-color="#140806"/></linearGradient>
+    <linearGradient id="ej-belly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4461a"/><stop offset="1" stop-color="#4a1608"/></linearGradient>
+    <linearGradient id="ej-head" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3328"/><stop offset=".6" stop-color="#341815"/><stop offset="1" stop-color="#1c0b09"/></linearGradient>
+    <radialGradient id="ej-lava" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6c2"/><stop offset=".4" stop-color="#ffb02e"/><stop offset="1" stop-color="#e2380b"/></radialGradient>
+    <radialGradient id="ej-eye" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff5a1f"/></radialGradient>
+    <linearGradient id="ej-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff4d12"/><stop offset=".6" stop-color="#ffb02e"/><stop offset="1" stop-color="#fff1a8" stop-opacity=".2"/></linearGradient>
+    <filter id="ej-rock" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter>
+    <filter id="ej-heat" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".03 .08" numOctaves="2" seed="2"/><feDisplacementMap in="SourceGraphic" scale="14"/><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="ej-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="ej-soft"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <ellipse cx="200" cy="322" rx="150" ry="14" fill="#000" opacity=".55" filter="url(#ej-soft)"/>
+  <ellipse cx="200" cy="300" rx="120" ry="18" fill="#ff6a1f" opacity=".25" filter="url(#ej-soft)"/>
+  <circle cx="200" cy="190" r="165" fill="url(#ej-aura)"/>
+  <g class="e-float">
+    <!-- kuyruk -->
+    <path filter="url(#ej-rock)" d="M268 232 C330 220 362 176 350 120 C344 92 322 76 300 84 C318 96 326 116 318 140 C306 176 276 196 244 206 Z" fill="url(#ej-skin)"/>
+    <path d="M350 120 C344 92 322 76 300 84" fill="none" stroke="#ff8a3d" stroke-width="2" opacity=".7"/>
+    <g class="e-flame" filter="url(#ej-heat)"><path d="M300 86 C290 66 300 46 296 26 C312 40 320 58 314 80 C322 70 330 70 332 58 C340 76 330 92 312 92 Z" fill="url(#ej-flame)"/></g>
+    <!-- arka bacaklar -->
+    <path filter="url(#ej-rock)" d="M120 252 C96 262 84 286 82 306 L116 306 C116 290 126 276 142 270 Z" fill="#241010"/>
+    <path filter="url(#ej-rock)" d="M280 252 C304 262 316 286 318 306 L284 306 C284 290 274 276 258 270 Z" fill="#241010"/>
+    <!-- gövde -->
+    <path filter="url(#ej-rock)" d="M200 168 C268 168 312 198 316 236 C320 272 280 296 200 298 C120 296 80 272 84 236 C88 198 132 168 200 168 Z" fill="url(#ej-skin)"/>
+    <path d="M200 238 C244 238 270 256 266 280 C250 292 228 296 200 296 C172 296 150 292 134 280 C130 256 156 238 200 238 Z" fill="url(#ej-belly)" opacity=".9"/>
+    <g stroke="#7a2a0a" stroke-width="2" fill="none" opacity=".6"><path d="M150 262 h100"/><path d="M144 276 h112"/><path d="M152 288 h96"/></g>
+    <!-- lav çatlakları -->
+    <g class="e-cracks" fill="none" stroke="#ff9a2e" stroke-width="2.4" stroke-linecap="round" filter="url(#ej-glow)">
+      <path d="M118 214 l18 6 l8 -10 l16 8"/><path d="M282 214 l-18 6 l-8 -10 l-16 8"/><path d="M104 244 l14 -4 l10 8"/><path d="M296 244 l-14 -4 l-10 8"/><path d="M180 186 l10 10 l20 -4 l10 8"/>
+    </g>
+    <!-- sırt dikenleri -->
+    <g filter="url(#ej-rock)" fill="#3d1a14" stroke="#ff8a3d" stroke-width="1.4"><path d="M108 196 l-30 -56 l50 40z"/><path d="M134 176 l-12 -66 l40 54z"/><path d="M292 196 l30 -56 l-50 40z"/><path d="M266 176 l12 -66 l-40 54z"/></g>
+    <g class="tier-2 e-flame" filter="url(#ej-heat)" fill="url(#ej-flame)"><path d="M80 142 c-8 -14 0 -26 -4 -40 c12 10 18 26 10 40z"/><path d="M122 112 c-8 -16 2 -30 -2 -46 c14 12 18 30 8 46z"/><path d="M320 142 c8 -14 0 -26 4 -40 c-12 10 -18 26 -10 40z"/><path d="M278 112 c8 -16 -2 -30 2 -46 c-14 12 -18 30 -8 46z"/></g>
+    <!-- ön bacaklar -->
+    <g filter="url(#ej-rock)">
+      <path d="M118 214 C84 220 58 244 50 276 C46 290 52 302 64 306 L100 306 C96 296 92 284 100 270 C110 254 124 244 140 238 Z" fill="url(#ej-skin)"/>
+      <path d="M282 214 C316 220 342 244 350 276 C354 290 348 302 336 306 L300 306 C304 296 308 284 300 270 C290 254 276 244 260 238 Z" fill="url(#ej-skin)"/>
+    </g>
+    <g fill="#ffd79a" stroke="#3d1a14" stroke-width="1"><path d="M52 306 l-12 8 l18 -2z"/><path d="M66 308 l-6 12 l14 -8z"/><path d="M82 308 l2 12 l8 -10z"/><path d="M348 306 l12 8 l-18 -2z"/><path d="M334 308 l6 12 l-14 -8z"/><path d="M318 308 l-2 12 l-8 -10z"/></g>
+    <!-- alt çene -->
+    <path filter="url(#ej-rock)" d="M138 184 C156 222 244 222 262 184 L256 220 C238 240 162 240 144 220 Z" fill="#2a120e"/>
+    <path d="M150 186 C170 212 230 212 250 186 C240 204 222 214 200 214 C178 214 160 204 150 186 Z" fill="url(#ej-lava)" filter="url(#ej-glow)"/>
+    <g fill="#fff0d6" stroke="#4a2019" stroke-width=".8"><path d="M158 206 l4 -14 l6 12z"/><path d="M178 212 l3 -10 l5 9z"/><path d="M242 206 l-4 -14 l-6 12z"/><path d="M222 212 l-3 -10 l-5 9z"/></g>
+    <!-- kafa -->
+    <path filter="url(#ej-rock)" d="M200 100 C250 100 290 122 300 156 C304 172 292 186 270 188 L130 188 C108 186 96 172 100 156 C110 122 150 100 200 100 Z" fill="url(#ej-head)"/>
+    <path d="M200 100 C250 100 290 122 300 156" fill="none" stroke="#ff9a5a" stroke-width="2" opacity=".55"/>
+    <path d="M200 100 C150 100 110 122 100 156" fill="none" stroke="#ff9a5a" stroke-width="1.5" opacity=".3"/>
+    <g fill="#fff0d6" stroke="#4a2019" stroke-width=".8"><path d="M140 186 l6 18 l7 -18z"/><path d="M164 187 l4 12 l5 -12z"/><path d="M260 186 l-6 18 l-7 -18z"/><path d="M236 187 l-4 12 l-5 -12z"/><path d="M194 187 l6 9 l6 -9z"/></g>
+    <g class="e-cracks" fill="none" stroke="#ff9a2e" stroke-width="2" stroke-linecap="round" filter="url(#ej-glow)"><path d="M200 112 l-4 14 l6 10"/><path d="M118 160 l16 -4 l8 8"/><path d="M282 160 l-16 -4 l-8 8"/></g>
+    <!-- boynuzlar -->
+    <g class="tier-3" fill="#2a1210" stroke="#ffb066" stroke-width="1.5"><path d="M144 118 C116 98 106 66 116 40 C124 70 144 88 166 104 Z"/><path d="M256 118 C284 98 294 66 284 40 C276 70 256 88 234 104 Z"/></g>
+    <!-- gözler -->
+    <path d="M136 140 C146 124 172 124 180 138 C168 150 148 150 136 140 Z" fill="#1c0806"/><path d="M264 140 C254 124 228 124 220 138 C232 150 252 150 264 140 Z" fill="#1c0806"/>
+    <g class="e-eyes" filter="url(#ej-glow)">
+      <path d="M142 139 C150 130 168 130 174 138 C164 145 150 145 142 139 Z" fill="url(#ej-eye)"/><path d="M258 139 C250 130 232 130 226 138 C236 145 250 145 258 139 Z" fill="url(#ej-eye)"/>
+      <ellipse cx="158" cy="138" rx="2" ry="6" fill="#2a0a02"/><ellipse cx="242" cy="138" rx="2" ry="6" fill="#2a0a02"/>
+    </g>
+    <path d="M130 128 L182 134" stroke="#140604" stroke-width="5" stroke-linecap="round"/><path d="M270 128 L218 134" stroke="#140604" stroke-width="5" stroke-linecap="round"/>
+    <path d="M186 164 q4 -4 8 0" stroke="#ff9a2e" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#ej-glow)"/><path d="M206 164 q4 -4 8 0" stroke="#ff9a2e" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#ej-glow)"/>
+    <g class="e-wisps" fill="#ffcf6a" filter="url(#ej-glow)"><circle cx="96" cy="160" r="2.4"/><circle cx="312" cy="200" r="2"/><circle cx="70" cy="220" r="1.8"/><circle cx="200" cy="70" r="2"/><circle cx="246" cy="60" r="1.6"/><circle cx="140" cy="76" r="1.6"/></g>
+  </g>
+</svg>

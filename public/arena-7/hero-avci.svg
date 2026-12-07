@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320">
+  <defs>
+    <radialGradient id="ha-aura" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#b07cff" stop-opacity=".5"/><stop offset="1" stop-color="#1f0a3d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ha-coat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3a5a"/><stop offset=".6" stop-color="#241a30"/><stop offset="1" stop-color="#120c18"/></linearGradient>
+    <linearGradient id="ha-leather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5236"/><stop offset="1" stop-color="#3a2414"/></linearGradient>
+    <linearGradient id="ha-hat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2e46"/><stop offset="1" stop-color="#16101e"/></linearGradient>
+    <linearGradient id="ha-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4dcf0"/><stop offset="1" stop-color="#4a4258"/></linearGradient>
+    <radialGradient id="ha-lamp" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#e2ccff"/><stop offset="1" stop-color="#8a4dff" stop-opacity="0"/></radialGradient>
+    <filter id="ha-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="ha-soft"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <circle cx="120" cy="150" r="118" fill="url(#ha-aura)"/>
+  <ellipse cx="120" cy="306" rx="74" ry="9" fill="#000" opacity=".5" filter="url(#ha-soft)"/>
+  <g class="h-body">
+    <!-- uzun palto -->
+    <path d="M88 104 C78 170 66 240 58 296 L96 290 L120 300 L144 290 L182 296 C174 240 162 170 152 104 Z" fill="url(#ha-coat)"/>
+    <path d="M58 296 L96 290 L120 300 L144 290 L182 296" fill="none" stroke="#b07cff" stroke-width="1.5" opacity=".5"/>
+    <!-- bacaklar -->
+    <path d="M102 200 L98 296 L118 296 L120 206 Z" fill="#1c1622"/><path d="M138 200 L142 296 L122 296 L120 206 Z" fill="#1c1622"/>
+    <path d="M94 270 L118 268 L118 304 L88 304 Z" fill="url(#ha-leather)"/><path d="M146 270 L122 268 L122 304 L152 304 Z" fill="url(#ha-leather)"/>
+    <!-- gövde -->
+    <path d="M98 108 L142 108 L146 160 L140 204 L100 204 L94 160 Z" fill="#2a2234"/>
+    <path d="M98 108 L120 180 L142 108" fill="none" stroke="url(#ha-leather)" stroke-width="7"/>
+    <path d="M94 176 L146 176 L146 188 L94 188 Z" fill="url(#ha-leather)"/><rect x="114" y="174" width="12" height="16" rx="2" fill="url(#ha-metal)"/>
+    <g fill="url(#ha-metal)"><rect x="100" y="150" width="6" height="18" rx="2"/><rect x="108" y="150" width="6" height="18" rx="2"/></g>
+    <!-- fener (sol el) -->
+    <g class="h-lamp">
+      <path d="M70 196 L70 210" stroke="#6a5a7a" stroke-width="2"/>
+      <path d="M58 212 h24 l-4 -5 h-16 z" fill="url(#ha-metal)"/>
+      <rect x="60" y="212" width="20" height="26" fill="#1c1236" stroke="url(#ha-metal)" stroke-width="2"/>
+      <circle cx="70" cy="225" r="20" fill="url(#ha-lamp)" opacity=".7" filter="url(#ha-soft)"/>
+      <path class="h-flame" d="M70 216 c5 5 6 10 2 15 c-1 -4 -3 -5 -3 -5 c0 3 -2 5 -4 5 c-2 -5 1 -10 5 -15z" fill="#f0e2ff" filter="url(#ha-glow)"/>
+      <path d="M58 238 h24 l-4 5 h-16 z" fill="url(#ha-metal)"/>
+    </g>
+    <!-- arbalet (sağ el) -->
+    <g class="h-weapon">
+      <path d="M128 168 L210 146 L212 154 L130 176 Z" fill="url(#ha-leather)"/>
+      <path d="M196 120 C210 136 214 160 206 184" fill="none" stroke="url(#ha-metal)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M196 120 L150 160 L206 184" fill="none" stroke="#e4dcf0" stroke-width="1" opacity=".8"/>
+      <path d="M150 158 L222 140" stroke="#e4dcf0" stroke-width="2.5"/><path d="M222 140 l-8 -4 l2 8z" fill="#b07cff" filter="url(#ha-glow)"/>
+    </g>
+    <!-- kollar -->
+    <path d="M90 110 C78 128 72 160 70 196 L84 198 C86 168 92 144 102 128 Z" fill="url(#ha-coat)"/>
+    <path d="M150 110 C158 128 154 150 142 168 L132 162 C138 146 140 132 138 124 Z" fill="url(#ha-coat)"/>
+    <circle cx="76" cy="198" r="8" fill="url(#ha-leather)"/><circle cx="138" cy="168" r="8" fill="url(#ha-leather)"/>
+    <!-- yaka -->
+    <path d="M86 98 L98 128 L120 112 L142 128 L154 98 L120 106 Z" fill="#3a2e46"/>
+    <!-- kafa -->
+    <path d="M120 52 C140 52 150 66 148 84 C146 100 136 110 120 110 C104 110 94 100 92 84 C90 66 100 52 120 52 Z" fill="#d9b49a"/>
+    <path d="M94 84 C100 102 140 102 146 84 L146 98 C140 112 100 112 94 98 Z" fill="#2a2234"/>
+    <path d="M94 88 C108 96 132 96 146 88 L146 110 C134 116 106 116 94 110 Z" fill="#3a2e46"/>
+    <path d="M94 66 C104 74 136 74 146 66 L146 84 L94 84 Z" fill="#1a1222" opacity=".75"/>
+    <g class="h-eyes" filter="url(#ha-glow)"><path d="M102 76 L116 78 L112 82 L103 81 Z" fill="#e2ccff"/><path d="M138 76 L124 78 L128 82 L137 81 Z" fill="#e2ccff"/></g>
+    <!-- şapka -->
+    <path d="M54 62 C80 54 160 54 186 62 C176 70 150 72 120 72 C90 72 64 70 54 62 Z" fill="url(#ha-hat)"/>
+    <path d="M92 62 C92 34 102 20 122 18 C142 20 150 34 148 62 Z" fill="url(#ha-hat)"/>
+    <path d="M92 52 L148 52 L148 60 L92 60 Z" fill="url(#ha-leather)"/><circle cx="104" cy="56" r="4" fill="url(#ha-metal)"/>
+    <path d="M54 62 C80 54 160 54 186 62" fill="none" stroke="#b07cff" stroke-width="1.2" opacity=".6"/>
+  </g>
+</svg>

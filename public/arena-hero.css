@@ -14,6 +14,20 @@
 .hero-level-ring b{font:900 1.3rem/1 Georgia,serif;color:#ffe1a0}
 .hero-level-ring small{font-size:.5rem;letter-spacing:.08em;color:#e8d6ad}
 .hero-frame.pulse{animation:hero-pulse .7s ease-out}
+/* Sınıf figürü sahnesi */
+.hero-stage{position:relative;width:min(230px,64vw);aspect-ratio:3/4;display:grid;place-items:end center}
+.hero-stage::before{content:'';position:absolute;left:8%;right:8%;bottom:2%;height:16%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--hero-color) 55%,transparent),transparent);filter:blur(2px)}
+.hero-figure{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 10px #000a);animation:hero-breathe 4s ease-in-out infinite;transform-origin:50% 100%}
+.hero-stage>.hero-frame{position:absolute;left:-8px;bottom:4px;z-index:2;width:34%}
+.hero-stage .hero-frame::before{inset:-5px}.hero-stage .hero-frame::after{inset:-2px}
+.hero-stage .hero-portrait{inset:2px;border-width:2px}
+.hero-stage .hero-badge{display:none}
+.hero-stage .hero-level-ring{right:-14px;bottom:-6px;width:40px;height:40px;border-width:2px}
+.hero-stage .hero-level-ring b{font-size:1rem}.hero-stage .hero-level-ring small{font-size:.4rem}
+.hero-stage.pulse,.hero-stage .hero-frame.pulse{animation:hero-pulse .7s ease-out}
+.hero-class-figure{width:100%;height:64px;object-fit:cover;object-position:50% 8%;border-radius:8px;background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--c) 35%,transparent),transparent 70%)}
+.hero-class[aria-pressed=true] .hero-class-figure{filter:drop-shadow(0 0 6px var(--c))}
+@keyframes hero-breathe{50%{transform:translateY(-1.5%) scale(1.01)}}
 .hero-title{font:700 1.15rem Georgia,serif;color:#ffe1a0}
 .hero-card .hero-xp{width:100%;accent-color:var(--hero-color)}
 .hero-perk{margin:4px 0 0;font-size:.85rem;color:#ddd3f0}
@@ -48,9 +62,9 @@
 @keyframes hero-pulse{40%{transform:scale(1.06)}}
 @keyframes skill-armed{50%{box-shadow:0 0 0 5px #7fe3ff22,0 0 26px #7fe3ffbb}}
 @keyframes skill-cast{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
-html[data-graphics=low] .hero-frame::before{animation:none}
+html[data-graphics=low] .hero-frame::before,html[data-graphics=low] .hero-figure{animation:none}
 /* Bölüm genişliğine göre: lobi orta sütunu dar olduğundan medya sorgusu değil kapsayıcı sorgusu */
-@container (max-width:860px){.hero-layout{grid-template-columns:1fr}.hero-card{grid-template-columns:auto 1fr;justify-items:start;text-align:left;column-gap:22px}.hero-card>.hero-frame{grid-row:span 4;width:150px}.hero-card .hero-xp{max-width:320px}.hero-skills{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@container (max-width:520px){.hero-card{grid-template-columns:1fr;justify-items:center;text-align:center}.hero-card>.hero-frame{grid-row:auto;width:min(170px,55vw)}.hero-classes{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-skills{grid-template-columns:1fr}}
+@container (max-width:860px){.hero-layout{grid-template-columns:1fr}.hero-card{grid-template-columns:auto 1fr;justify-items:start;text-align:left;column-gap:22px}.hero-card>.hero-frame{grid-row:span 4;width:150px}.hero-card>.hero-stage{grid-row:span 5;width:170px}.hero-card .hero-xp{max-width:320px}.hero-skills{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:520px){.hero-card{grid-template-columns:1fr;justify-items:center;text-align:center}.hero-card>.hero-frame{grid-row:auto;width:min(170px,55vw)}.hero-card>.hero-stage{grid-row:auto;width:min(200px,60vw)}.hero-classes{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-skills{grid-template-columns:1fr}}
 @container (max-width:300px){.hero-classes{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(prefers-reduced-motion:reduce){.hero-frame::before,.hero-frame.pulse,.skill-btn.armed,.skill-btn.cast{animation:none}}
+@media(prefers-reduced-motion:reduce){.hero-figure,.hero-frame::before,.hero-frame.pulse,.skill-btn.armed,.skill-btn.cast{animation:none}}

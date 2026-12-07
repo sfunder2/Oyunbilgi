@@ -35,7 +35,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.disable('x-powered-by');
   app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'});next();});
   app.use(express.json({limit:'16kb'}));
-  app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store').json({release:'arena-6.4',commit:process.env.RENDER_GIT_COMMIT||null});});
+  app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store').json({release:'arena-6.5',commit:process.env.RENDER_GIT_COMMIT||null});});
   const daily = createDaily({ store, auth, now });
   const teams = createTeams({ store, daily, auth, now });
   mountRoutes(app, { auth, daily, teams, store });

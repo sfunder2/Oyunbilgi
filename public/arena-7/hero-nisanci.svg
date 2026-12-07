@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320">
+  <defs>
+    <radialGradient id="hn-aura" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#5aa9ff" stop-opacity=".5"/><stop offset="1" stop-color="#0a1f3d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hn-suit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4f6e"/><stop offset="1" stop-color="#18223a"/></linearGradient>
+    <linearGradient id="hn-plate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8f0ff"/><stop offset=".4" stop-color="#8aa3c8"/><stop offset="1" stop-color="#34466a"/></linearGradient>
+    <linearGradient id="hn-visor" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9fe0ff"/><stop offset=".5" stop-color="#2f8cff"/><stop offset="1" stop-color="#9fe0ff"/></linearGradient>
+    <linearGradient id="hn-gun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6878"/><stop offset="1" stop-color="#1c222c"/></linearGradient>
+    <filter id="hn-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="hn-soft"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <circle cx="120" cy="150" r="118" fill="url(#hn-aura)"/>
+  <ellipse cx="120" cy="306" rx="70" ry="9" fill="#000" opacity=".5" filter="url(#hn-soft)"/>
+  <g class="h-body">
+    <!-- pelerin -->
+    <path d="M86 112 L60 250 L92 238 L120 256 L148 238 L180 250 L154 112 Z" fill="#14305a" opacity=".9"/>
+    <!-- bacaklar -->
+    <path d="M98 196 L92 262 L88 296 L112 298 L114 262 L120 206 Z" fill="url(#hn-suit)"/>
+    <path d="M142 196 L148 262 L152 296 L128 298 L126 262 L120 206 Z" fill="url(#hn-suit)"/>
+    <path d="M90 250 L114 250 L113 270 L90 270 Z" fill="url(#hn-plate)"/><path d="M150 250 L126 250 L127 270 L150 270 Z" fill="url(#hn-plate)"/>
+    <path d="M82 290 L114 288 L116 304 L80 304 Z" fill="#1a1f2a"/><path d="M158 290 L126 288 L124 304 L160 304 Z" fill="#1a1f2a"/>
+    <!-- gövde -->
+    <path d="M92 110 L148 110 L156 160 L146 204 L94 204 L84 160 Z" fill="url(#hn-suit)"/>
+    <path d="M98 118 L142 118 L148 156 L138 178 L102 178 L92 156 Z" fill="url(#hn-plate)"/>
+    <path d="M120 120 L120 176" stroke="#34466a" stroke-width="2"/>
+    <path d="M94 186 L146 186 L148 198 L92 198 Z" fill="#2a2f3a"/><rect x="114" y="184" width="12" height="16" rx="2" fill="#5aa9ff" filter="url(#hn-glow)"/>
+    <!-- omuzlar -->
+    <path d="M78 108 C80 96 96 92 104 102 L100 126 L80 128 Z" fill="url(#hn-plate)"/>
+    <path d="M162 108 C160 96 144 92 136 102 L140 126 L160 128 Z" fill="url(#hn-plate)"/>
+    <!-- tüfek -->
+    <g class="h-weapon">
+      <path d="M46 214 L196 112 L202 120 L54 224 Z" fill="url(#hn-gun)"/>
+      <path d="M190 112 L224 90 L226 94 L194 118 Z" fill="#2a313c"/>
+      <path d="M118 158 L150 136 L158 146 L126 168 Z" fill="#3c4656"/>
+      <rect x="126" y="122" width="34" height="9" rx="3" transform="rotate(-34 143 126)" fill="#1c222c" stroke="#5aa9ff" stroke-width="1"/>
+      <circle cx="160" cy="114" r="3" fill="#9fe0ff" filter="url(#hn-glow)"/>
+      <path d="M58 206 L44 222 L52 232 L66 214 Z" fill="#2a313c"/>
+      <path d="M60 200 L170 126" stroke="#5aa9ff" stroke-width="1.5" opacity=".7" filter="url(#hn-glow)"/>
+    </g>
+    <!-- kollar -->
+    <path d="M80 126 L72 170 L90 186 L104 172 L94 128 Z" fill="url(#hn-suit)"/>
+    <path d="M160 126 L170 150 L154 168 L142 152 L146 128 Z" fill="url(#hn-suit)"/>
+    <circle cx="96" cy="180" r="9" fill="#2a2f3a"/><circle cx="150" cy="160" r="9" fill="#2a2f3a"/>
+    <!-- kafa -->
+    <path d="M120 40 C146 40 158 58 156 80 C154 100 140 110 120 110 C100 110 86 100 84 80 C82 58 94 40 120 40 Z" fill="url(#hn-plate)"/>
+    <path d="M90 74 L150 74 C152 86 146 94 138 96 L102 96 C94 94 88 86 90 74 Z" fill="#0a1222"/>
+    <path class="h-eyes" d="M94 78 L146 78 C146 86 142 90 136 90 L104 90 C98 90 94 86 94 78 Z" fill="url(#hn-visor)" filter="url(#hn-glow)"/>
+    <path d="M100 82 L120 82" stroke="#ffffff" stroke-width="2" opacity=".8"/>
+    <path d="M120 40 L120 70" stroke="#34466a" stroke-width="3"/>
+    <path d="M152 60 L166 52 L168 70 L156 74 Z" fill="#34466a"/><circle cx="164" cy="58" r="2.5" fill="#5aa9ff" filter="url(#hn-glow)"/>
+    <path d="M100 100 L140 100 L134 112 L106 112 Z" fill="#2a2f3a"/>
+  </g>
+</svg>

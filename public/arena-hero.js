@@ -23,6 +23,7 @@ function icon(name,cls){
 
 let api=null,busy=false,current=null,avatar=null,username='';
 
+const figure=id=>'/arena-7/hero-'+encodeURIComponent(id)+'.svg';
 function render(root,data){
   current=data;
   root.replaceChildren();
@@ -37,7 +38,13 @@ function render(root,data){
 
   const layout=el('div','hero-layout',undefined,root);
   const card=el('div','hero-card',undefined,layout);
-  const frame=el('div','hero-frame',undefined,card);
+  // Seçilen sınıfın tam boy figürü; oyuncunun portresi önünde madalyon olarak durur.
+  let host=card;
+  if(cls){
+    host=el('div','hero-stage',undefined,card);
+    const fig=el('img','hero-figure',undefined,host);fig.src=figure(cls.id);fig.alt=cls.name+' figürü';fig.decoding='async';
+  }
+  const frame=el('div','hero-frame',undefined,host);
   const portrait=el('div','hero-portrait',undefined,frame);
   window.ArenaShowcase?.portrait(portrait,username||'oyuncu',avatar);
   if(cls){const badge=el('span','hero-badge',undefined,frame);badge.append(icon(cls.id));badge.title=cls.name;}
@@ -55,7 +62,8 @@ function render(root,data){
   for(const c of data.classes){
     const b=el('button','hero-class',undefined,classes);b.type='button';b.dataset.heroClass=c.id;
     b.style.setProperty('--c',c.color);b.setAttribute('aria-pressed',String(c.id===data.class));
-    b.append(icon(c.id));el('b','',c.name,b);el('small','',c.group,b);
+    const thumb=el('img','hero-class-figure',undefined,b);thumb.src=figure(c.id);thumb.alt='';thumb.loading='lazy';thumb.decoding='async';
+    el('b','',c.name,b);el('small','',c.group,b);
     b.onclick=()=>save({class:c.id});
   }
   el('h3','','Yetenekler · '+data.equipped.length+'/'+data.maxEquipped+' kuşanıldı',side);
@@ -81,7 +89,7 @@ async function save(body){
   const focus=document.activeElement?.dataset;const key=focus?.heroClass?['heroClass',focus.heroClass]:focus?.heroSkill?['heroSkill',focus.heroSkill]:null;
   try{
     render(root,await api('/api/hero',body));
-    root.querySelector('.hero-frame')?.classList.add('pulse');
+    (root.querySelector('.hero-stage')||root.querySelector('.hero-frame'))?.classList.add('pulse');
     if(key)root.querySelector('[data-'+(key[0]==='heroClass'?'hero-class':'hero-skill')+'="'+key[1]+'"]')?.focus({preventScroll:true});
     root.querySelector('#heroStatus').textContent='Kaydedildi.';
   }catch(e){const s=root.querySelector('#heroStatus');if(s)s.textContent=e.message;}

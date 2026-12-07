@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -10 400 350">
+  <defs>
+    <radialGradient id="kr-aura" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#5ef2c4" stop-opacity=".45"/><stop offset="1" stop-color="#05362c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="kr-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eafff8"/><stop offset=".35" stop-color="#7ff5d2"/><stop offset=".8" stop-color="#159c86"/><stop offset="1" stop-color="#0a4f4a"/></linearGradient>
+    <linearGradient id="kr-b" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9fff0"/><stop offset=".5" stop-color="#2cc9a8"/><stop offset="1" stop-color="#084640"/></linearGradient>
+    <linearGradient id="kr-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd8ff"/><stop offset="1" stop-color="#1a3f8a"/></linearGradient>
+    <linearGradient id="kr-stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6a80"/><stop offset="1" stop-color="#1c2232"/></linearGradient>
+    <radialGradient id="kr-core" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#c9fff0"/><stop offset=".7" stop-color="#3ff0c0" stop-opacity=".6"/><stop offset="1" stop-color="#0a6b5a" stop-opacity="0"/></radialGradient>
+    <filter id="kr-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="kr-soft"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <ellipse cx="200" cy="324" rx="110" ry="12" fill="#000" opacity=".45" filter="url(#kr-soft)"/>
+  <ellipse cx="200" cy="318" rx="80" ry="10" fill="#5ef2c4" opacity=".35" filter="url(#kr-soft)"/>
+  <circle cx="200" cy="160" r="165" fill="url(#kr-aura)"/>
+  <g class="e-float">
+    <!-- yörünge halkası -->
+    <ellipse cx="200" cy="170" rx="160" ry="40" fill="none" stroke="#7ff5d2" stroke-width="1.5" opacity=".45" stroke-dasharray="6 10" transform="rotate(-8 200 170)"/>
+    <!-- alt sivri -->
+    <path d="M168 230 L232 230 L200 312 Z" fill="url(#kr-b)" stroke="#eafff8" stroke-width="1.2"/>
+    <path d="M200 230 L232 230 L200 312 Z" fill="#0a4f4a" opacity=".45"/>
+    <!-- omuz kristalleri / kollar -->
+    <g class="e-arm-l">
+      <path d="M118 136 L82 112 L58 150 L92 178 Z" fill="url(#kr-a)" stroke="#eafff8" stroke-width="1.2"/>
+      <path d="M86 186 L56 196 L44 252 L64 288 L84 246 Z" fill="url(#kr-b)" stroke="#eafff8" stroke-width="1.2"/>
+      <path d="M64 288 L84 246 L44 252 Z" fill="#0a4f4a" opacity=".5"/>
+      <path d="M50 296 L64 288 L74 318 Z" fill="url(#kr-a)" stroke="#eafff8" stroke-width="1"/>
+    </g>
+    <g class="e-arm-r">
+      <path d="M282 136 L318 112 L342 150 L308 178 Z" fill="url(#kr-a)" stroke="#eafff8" stroke-width="1.2"/>
+      <path d="M314 186 L344 196 L356 252 L336 288 L316 246 Z" fill="url(#kr-b)" stroke="#eafff8" stroke-width="1.2"/>
+      <path d="M336 288 L316 246 L356 252 Z" fill="#0a4f4a" opacity=".5"/>
+      <path d="M350 296 L336 288 L326 318 Z" fill="url(#kr-a)" stroke="#eafff8" stroke-width="1"/>
+    </g>
+    <!-- gövde -->
+    <path d="M200 96 L266 120 L282 176 L252 232 L148 232 L118 176 L134 120 Z" fill="url(#kr-stone)" stroke="#7ff5d2" stroke-width="2"/>
+    <g fill="none" stroke="#0e1420" stroke-width="2" opacity=".8"><path d="M134 120 L166 164 L148 232"/><path d="M266 120 L234 164 L252 232"/><path d="M166 164 L234 164"/></g>
+    <g fill="none" stroke="#5ef2c4" stroke-width="1.6" opacity=".8" filter="url(#kr-glow)"><path d="M146 136 l12 18 l-8 22 l10 20"/><path d="M254 136 l-12 18 l8 22 l-10 20"/></g>
+    <!-- çekirdek -->
+    <circle cx="200" cy="190" r="40" fill="url(#kr-core)" filter="url(#kr-soft)"/>
+    <path class="e-core" d="M200 160 L222 190 L200 222 L178 190 Z" fill="url(#kr-a)" stroke="#ffffff" stroke-width="2" filter="url(#kr-glow)"/>
+    <path d="M200 160 L222 190 L200 190 Z" fill="#ffffff" opacity=".7"/>
+    <!-- maske -->
+    <path d="M200 40 L240 58 L246 100 L224 128 L176 128 L154 100 L160 58 Z" fill="url(#kr-stone)" stroke="#b9fff0" stroke-width="2"/>
+    <path d="M200 40 L240 58 L246 100" fill="none" stroke="#eafff8" stroke-width="1.5" opacity=".7"/>
+    <path d="M200 46 L200 126" stroke="#0e1420" stroke-width="2" opacity=".6"/>
+    <g class="e-eyes" filter="url(#kr-glow)"><path d="M168 86 L194 92 L190 100 L172 98 Z" fill="#c9fff0"/><path d="M232 86 L206 92 L210 100 L228 98 Z" fill="#c9fff0"/></g>
+    <path d="M186 112 L214 112" stroke="#5ef2c4" stroke-width="2.5" filter="url(#kr-glow)"/>
+    <!-- yüzen kıymıklar -->
+    <g class="e-wisps" stroke="#eafff8" stroke-width="1">
+      <path d="M92 64 l10 -18 l8 20 l-10 14z" fill="url(#kr-a)"/><path d="M312 70 l-8 -20 l14 8 l2 22z" fill="url(#kr-a)"/>
+      <path d="M40 180 l8 -14 l6 16 l-8 10z" fill="url(#kr-c)"/><path d="M362 184 l-8 -14 l-6 16 l8 10z" fill="url(#kr-c)"/>
+    </g>
+    <!-- prizma halkası -->
+    <g class="tier-2" stroke="#eafff8" stroke-width="1"><path d="M110 228 l12 -16 l6 18 l-10 10z" fill="url(#kr-c)"/><path d="M290 228 l-12 -16 l-6 18 l10 10z" fill="url(#kr-c)"/><path d="M140 290 l10 -12 l4 16 z" fill="url(#kr-a)"/><path d="M260 290 l-10 -12 l-4 16 z" fill="url(#kr-a)"/></g>
+    <!-- taç -->
+    <g class="tier-3" stroke="#eafff8" stroke-width="1.2" filter="url(#kr-glow)"><path d="M200 -4 L212 34 L188 34 Z" fill="url(#kr-a)"/><path d="M172 6 L186 40 L168 44 Z" fill="url(#kr-b)"/><path d="M228 6 L214 40 L232 44 Z" fill="url(#kr-b)"/><path d="M148 22 L164 50 L150 56 Z" fill="url(#kr-c)"/><path d="M252 22 L236 50 L250 56 Z" fill="url(#kr-c)"/></g>
+  </g>
+</svg>
