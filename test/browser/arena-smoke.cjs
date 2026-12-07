@@ -186,6 +186,40 @@ async function run() {
     await openProfile(desktop);
     await desktop.locator('[data-avatar-choice="29"][aria-pressed=true]').waitFor();
 
+    await mobile.locator('#heroPlay').tap();
+    await mobile.locator('.mode.solo').waitFor();
+    assert.equal(await mobile.locator('body').getAttribute('data-view'), 'lobby');
+    await mobile.locator('.mode.solo').tap();
+    await mobile.locator('#options .option').first().waitFor();
+    assert.equal(await mobile.locator('#chatPanel').isVisible(), false);
+    for (const viewport of [{ width: 320, height: 720 }, { width: 375, height: 812 }, { width: 844, height: 390 }]) {
+      await mobile.setViewportSize(viewport);
+      await assertFits(mobile);
+      await mobile.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const leave = await mobile.locator('#sessionLeave').boundingBox();
+      assert.ok(leave && leave.y >= 0 && leave.y + leave.height <= viewport.height);
+    }
+    await mobile.setViewportSize({ width: 390, height: 844 });
+    await capture(mobile, 'mobil-mac-ve-cikis');
+    await mobile.locator('#sessionLeave').tap();
+    await mobile.locator('.cinematic-hero').waitFor();
+    await mobile.locator('#bottomNav [data-goto=dailyCard]').tap();
+    await mobile.locator('#dailyBtn').tap();
+    await mobile.locator('#view-daily').waitFor();
+    await mobile.locator('#sessionLeave').tap();
+    await mobile.locator('.cinematic-hero').waitFor();
+
+    await mobile.locator('#bottomNav [data-goto=seasonCard]').tap();
+    await mobile.locator('#seasonRewards [data-cosmetic=bronze]').waitFor();
+    assert.equal(await mobile.locator('#seasonRewards [data-cosmetic=bronze]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await mobile.locator('#seasonRewards [data-cosmetic=apex]').isDisabled(), true);
+    await mobile.locator('#cupForm input').fill('Mobil Arena Kupası');
+    await mobile.locator('#cupForm select').selectOption('32');
+    await mobile.locator('#cupForm button').tap();
+    await mobile.locator('#cups .cup-item').getByText('1 / 32 oyuncu').waitFor();
+    await assertFits(mobile);
+    await capture(mobile, 'sezon-envanteri-mobil', '#seasonRewards');
+
     await mobile.locator('#bottomNav [data-goto=personalHub]').tap();
     const mobileTree = mobile.locator('#skillTree');
     const mobileGraph = mobileTree.locator('.mastery-svg');
@@ -249,7 +283,6 @@ async function run() {
     assert.ok(await viewport.evaluate(element => element.scrollLeft) > scrollBefore);
     assert.equal(await map.locator('.empire-tile.inspected').getAttribute('data-tile'), '1');
     await map.getByRole('button', { name: 'Sığdır', exact: true }).click();
-    await desktop.locator('#chatToggle').click();
     await capture(desktop, 'fetih-haritasi', '#empireMap');
 
     for (const [variant, name] of [['classic', 'klasik'], ['sprint', 'sprint'], ['marathon', 'maraton'], ['media', 'multimedya']]) {
@@ -330,8 +363,37 @@ async function run() {
     assert.deepEqual(await desktop.locator('.intro-players h3').allTextContents(), ['Kırmızı Takım', 'Mavi Takım']);
     await capture(desktop, 'karsilasma', '#view-intro', 'allow');
     await desktop.locator('#view-game').waitFor();
+    await desktop.locator('#sessionLeave').click();
+    await desktop.locator('#leaveMatchDialog').waitFor();
+    await desktop.locator('#leaveMatchDialog [value=cancel]').click();
+    await desktop.locator('#view-game').waitFor();
+    await desktop.locator('#sessionLeave').click();
+    await desktop.locator('#leaveMatchDialog [value=leave]').click();
+    await desktop.locator('.cinematic-hero').waitFor();
+
+    await desktop.locator('.arena-settings summary').click();
+    await desktop.locator('#graphicsQuality').selectOption('high');
+    await desktop.locator('.arena-settings summary').click();
+    for (const [id, move] of [['frost', 'ice-surge'], ['shadow', 'shadow-dash']]) {
+      await desktop.locator('[data-feature-mode=boss]').click();
+      await desktop.locator('#bossChoice').selectOption(id);
+      await desktop.locator('.mode.solo').click();
+      const encounter = desktop.locator('#bossWorld[data-boss=' + id + ']');
+      await encounter.waitFor();
+      await encounter.locator('.boss-creature').evaluate(img => img.decode());
+      assert.match(await encounter.locator('.boss-creature').evaluate(img => img.currentSrc), new RegExp('boss-' + id));
+      assert.match(await encounter.locator('.boss-stage').evaluate(el => getComputedStyle(el, '::before').backgroundImage), new RegExp('arena-' + id));
+      const room = [...rooms.values()].find(active => active.config.bossId === id);
+      await answerQuestion(desktop, room, false);
+      const actor = desktop.locator('#bossWorld[data-exchange=counter] .boss-actor');
+      await actor.waitFor();
+      assert.equal(await actor.evaluate(el => getComputedStyle(el).animationName), move);
+      await captureCombat(desktop, 'boss-' + id);
+      await desktop.locator('#sessionLeave').click();
+      await desktop.locator('.cinematic-hero').waitFor();
+    }
     assert.deepEqual(errors, []);
-    console.log('Chromium: seven game modes, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results and both Boss Rush attacks passed.');
+    console.log('Chromium: seven game modes, avatar persistence, touch, keyboard, map panning, mastery state, reduced motion, Battle Royale reconnect, lobby team switching, match intro, results, Boss Rush attacks and opponents, mobile match exit, and season inventory passed.');
   } finally {
     if (browser) await browser.close();
     for (const room of rooms.values()) room.stop();

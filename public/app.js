@@ -48,8 +48,14 @@
   function show(view) {
     if(view!=='game')window.ArenaMedia?.stop();
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== `view-${view}`));
-    $('#chatPanel').classList.toggle('hidden', !['room', 'game', 'break'].includes(view));
+    const multiplayerChat = view === 'room' || (['game', 'break'].includes(view) && state.lastMode !== 'solo');
+    $('#chatPanel').classList.toggle('hidden', !multiplayerChat);
     $('#bottomNav').classList.toggle('hidden', view !== 'lobby');
+    const inSession = ['game', 'intro', 'break', 'daily'].includes(view);
+    $('#sessionHud').classList.toggle('hidden', !inSession);
+    $('#sessionNotice').textContent = '';
+    if (inSession) $('#sessionMode').textContent = view === 'daily' ? 'Günün 10 Sorusu' : modeNames.get(state.lastVariant) || 'Arena';
+    else if ($('#leaveMatchDialog').open) $('#leaveMatchDialog').close('cancel');
     document.body.dataset.view = view;
     window.ArenaAtmosphere.scene(view,view==='lobby'?'classic':undefined);
     window.scrollTo({ top: 0 });
@@ -180,6 +186,7 @@
   function uxSelectMode(variant,{scroll=false}={}){
     const card=[...document.querySelectorAll('#modeCards [data-variant]')].find(c=>c.dataset.variant===variant);if(!card)return;
     $('#variant').value=variant;
+    $('#bossPicker').classList.toggle('hidden', variant !== 'boss');
     const special=['royale','boss'].includes(variant);
     for(const b of document.querySelectorAll('.size-row .mode'))b.hidden=special&&b.dataset.mode!=='solo';
     const solo=document.querySelector('.size-row .mode.solo');
@@ -192,7 +199,7 @@
   }
   document.addEventListener('click',e=>{const b=e.target.closest('[data-feature-mode]');if(!b)return;sfx.play('click');uxNavigate('modesSection',{scroll:false});uxSelectMode(b.dataset.featureMode,{scroll:true});});
   $('#modeCards').addEventListener('click',e=>{const c=e.target.closest('[data-variant]');if(c){sfx.play('click');uxSelectMode(c.dataset.variant,{scroll:true});}});
-  $('#heroPlay').addEventListener('click',()=>{sfx.play('click');uxNavigate('modesSection',{scroll:false});uxSelectMode('classic');document.querySelector('.mode.solo').click();});
+  $('#heroPlay').addEventListener('click',()=>{sfx.play('click');uxNavigate('modesSection',{scroll:false});uxSelectMode('classic',{scroll:true});$('#uxSelectedMode').focus({preventScroll:true});});
   $('#createToggle').addEventListener('click',()=>{uxNavigate('modesSection');document.querySelector('.size-row').scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});});
   $('#joinToggle').addEventListener('click',()=>{uxNavigate('playCard',{scroll:false});$('#joinForm').scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});$('#joinForm input').focus({preventScroll:true});});
 
@@ -686,7 +693,53 @@
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 
-  async function refreshCups(){try{const cups=await api('/api/tournaments');$('#cups').replaceChildren(...cups.map(t=>{const card=document.createElement('div');card.className='cup-item';const title=document.createElement('h3');title.textContent=t.name+' · '+t.players.length+'/'+t.size;card.append(title);const bracket=document.createElement('div');bracket.className='cup-bracket';for(const [i,round] of t.rounds.entries()){const col=document.createElement('div');col.className='cup-round';const h=document.createElement('b');h.textContent=round.length===1?'Final':'Tur '+(i+1);col.append(h);for(const m of round){const box=document.createElement('div');box.className='cup-match';for(const name of m.players){const p=document.createElement('div');p.textContent=(m.winner===name?'✓ ':'')+name;if(m.winner===name)p.className='champ';box.append(p);}col.append(box);}bracket.append(col);}card.append(bracket);if(t.champion){const p=document.createElement('p');p.textContent='Şampiyon: '+t.champion;card.append(p);}const join=t.status==='open'&&!t.players.includes(state.username),play=t.status==='playing'&&t.rounds.at(-1).some(m=>!m.winner&&m.players.includes(state.username));if(join||play){const b=document.createElement('button');b.textContent=join?'Katıl':'Maçı oyna';b.onclick=async()=>{try{if(join){await api('/api/tournaments/join',{id:t.id});await refreshCups();}else await emit('tournament:play',{id:t.id});}catch(e){$('#cupStatus').textContent=e.message;}};card.append(b);}return card;}));}catch(e){$('#cupStatus').textContent=e.message;}}
+  async function refreshCups() {
+    try {
+      const cups = await api('/api/tournaments');
+      $('#cups').replaceChildren(...cups.map(cup => {
+        const card = makeEl('article', undefined, 'cup-item');
+        const status = cup.champion ? 'Şampiyon · ' + cup.champion
+          : cup.status === 'open' ? cup.players.length + ' / ' + cup.size + ' oyuncu' : 'Turnuva sürüyor';
+        card.append(makeEl('h3', cup.name), makeEl('p', status, 'muted'));
+        if (cup.rounds.length) {
+          const bracket = makeEl('div', undefined, 'cup-bracket');
+          for (const [i, round] of cup.rounds.entries()) {
+            const column = makeEl('details', undefined, 'cup-round');
+            column.open = i === cup.rounds.length - 1;
+            column.append(makeEl('summary', round.length === 1 ? 'Final' : (i + 1) + '. tur'));
+            for (const match of round) {
+              const box = makeEl('div', undefined, 'cup-match');
+              for (const name of match.players) {
+                box.append(makeEl('div', (match.winner === name ? '✓ ' : '') + name, match.winner === name ? 'champ' : ''));
+              }
+              column.append(box);
+            }
+            bracket.append(column);
+          }
+          card.append(bracket);
+        }
+        const join = cup.status === 'open' && !cup.players.includes(state.username);
+        const play = cup.status === 'playing' && cup.rounds.at(-1).some(match => !match.winner && match.players.includes(state.username));
+        if (join || play) {
+          const button = makeEl('button', join ? 'Katıl' : 'Maçı oyna');
+          button.onclick = async () => {
+            button.disabled = true;
+            $('#cupStatus').textContent = '';
+            try {
+              if (join) {
+                await api('/api/tournaments/join', { id: cup.id });
+                await refreshCups();
+                $('#cupStatus').textContent = 'Turnuvaya katıldın.';
+              } else await emit('tournament:play', { id: cup.id });
+            } catch (error) { $('#cupStatus').textContent = error.message; }
+            finally { button.disabled = false; }
+          };
+          card.append(button);
+        }
+        return card;
+      }));
+    } catch (error) { $('#cupStatus').textContent = error.message; }
+  }
   $('#cupForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);try{await api('/api/tournaments',{name:f.get('name'),size:f.get('size')});e.target.reset();await refreshCups();}catch(err){$('#cupStatus').textContent=err.message;}});
   async function refreshLobby() {
     refreshArena();
@@ -744,7 +797,22 @@
     $('#recentGames').replaceChildren(...p.recent.map(r=>makeEl('span',r.outcome+' · '+r.points+' puan · '+r.variant,'recent-chip')));
     window.ArenaBattle.pass($('#battlePass'),p.pass);
     $('#seasonMissions').replaceChildren(...p.missions.map(m=>{const a=makeEl('div',undefined,'mission');a.append(makeEl('span',m.name+' · '+Math.min(m.value,m.target)+'/'+m.target));const bar=document.createElement('progress');bar.max=m.target;bar.value=m.value;a.append(bar);return a;}));
-    $('#seasonRewards').replaceChildren(...p.rewards.map(r=>{const b=makeEl('button',(r.id===p.equipped?'✓ ':'')+r.name+(r.unlocked?'':' · '+r.points+' puan'),'ghost');b.disabled=!r.unlocked;b.onclick=()=>savePersonal({equipped:r.id});return b;}));
+    const inventory = $('#seasonRewards');
+    const focused = inventory.contains(document.activeElement) ? document.activeElement.dataset.cosmetic : null;
+    $('#rewardInventoryStatus').textContent = p.rewards.filter(item => item.unlocked).length + ' / ' + p.rewards.length + ' görünüm açık';
+    inventory.replaceChildren(...p.rewards.map(item => {
+      const button = makeEl('button', undefined, 'inventory-item');
+      button.type = 'button';
+      button.dataset.cosmetic = item.id;
+      button.disabled = !item.unlocked;
+      const selected = item.id === p.equipped;
+      button.setAttribute('aria-pressed', String(selected));
+      button.append(makeEl('span', undefined, 'inventory-frame'), makeEl('b', item.name),
+        makeEl('small', selected ? 'Kuşanıldı' : item.unlocked ? 'Kuşan' : item.points + ' sezon puanı'));
+      button.onclick = () => savePersonal({ equipped: item.id });
+      return button;
+    }));
+    if (focused) [...inventory.children].find(button => button.dataset.cosmetic === focused)?.focus({ preventScroll: true });
     $('#homeMe').dataset.cosmetic=p.equipped;
   }
   async function savePersonal(data){if(personalBusy)return;personalBusy=true;++personalVersion;try{const p=await api('/api/personalization',data);personalChoices=null;renderPersonal(p);$('#personalStatus').textContent='Kaydedildi.';}catch(e){$('#personalStatus').textContent=e.message;}finally{personalBusy=false;}}
@@ -760,6 +828,7 @@
   function matchPlayer(member, { host, showRecord = false } = {}) {
     const player = makeEl('li', undefined, 'match-player');
     const portrait = makeEl('span', undefined, 'match-portrait');
+    player.dataset.cosmetic = member.card?.cosmetic || 'bronze';
     const identity = makeEl('div', undefined, 'match-player-identity');
     const mine = member.username === state.username;
     player.classList.toggle('is-local', mine);
@@ -823,7 +892,7 @@
   async function uxRoomAction(action){if(uxJoining)return;uxJoining=true;const buttons=[...document.querySelectorAll('.mode,#quickForm button,#joinForm button,#heroPlay')];buttons.forEach(b=>b.disabled=true);$('#lobbyError').textContent='Bağlanıyor…';try{await action();$('#lobbyError').textContent='';}catch(err){$('#lobbyError').textContent=err.message;uxNavigate('playCard');}finally{uxJoining=false;buttons.forEach(b=>b.disabled=false);}}
   document.querySelectorAll('.mode').forEach((b) =>
     b.addEventListener('click', async () => {
-      await uxRoomAction(()=>emit('room:create',{mode:$('#variant').value==='royale'?'royale':b.dataset.mode,variant:$('#variant').value}));
+      await uxRoomAction(()=>emit('room:create',{mode:$('#variant').value==='royale'?'royale':b.dataset.mode,variant:$('#variant').value,bossId:$('#bossChoice').value}));
     })
   );
 
@@ -993,11 +1062,36 @@
   $('#startBtn').addEventListener('click', async () => {
     try { await emit('room:start'); } catch (err) { $('#roomError').textContent = err.message; }
   });
-  $('#leaveBtn').addEventListener('click', async () => {
-    await emit('room:leave').catch(() => {});
-    state.room = null;
-    show('lobby');
-    refreshLobby();
+  async function leaveSession(button, notice) {
+    button.disabled = true;
+    notice.textContent = '';
+    try {
+      if (document.body.dataset.view !== 'daily') await emit('room:leave');
+      cancelAnimationFrame(state.timerRaf);
+      state.room = null;
+      lastScores = null;
+      show('lobby');
+      uxNavigate('lobbyTop', { focus: true });
+      refreshLobby();
+    } catch (error) {
+      notice.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  $('#leaveBtn').addEventListener('click', () => leaveSession($('#leaveBtn'), $('#roomError')));
+  $('#sessionLeave').addEventListener('click', () => {
+    if (document.body.dataset.view === 'daily' || state.lastMode === 'solo') {
+      leaveSession($('#sessionLeave'), $('#sessionNotice'));
+    } else {
+      const dialog = $('#leaveMatchDialog');
+      dialog.returnValue = 'cancel';
+      dialog.showModal();
+    }
+  });
+  $('#leaveMatchDialog').addEventListener('close', (event) => {
+    if (event.target.returnValue === 'leave') leaveSession($('#sessionLeave'), $('#sessionNotice'));
   });
 
   // ---------- Oyun ----------
@@ -1153,7 +1247,7 @@
     $('#royaleWorld').classList.toggle('hidden',!q.royaleScores);
     if(q.royaleScores){lastScores=q.royaleScores;window.ArenaShowcase.royale($('#royaleWorld'),q.royaleScores,state.username);}
     $('#bossWorld').classList.toggle('hidden',!q.boss);
-    if(q.boss)window.ArenaBattle.boss($('#bossWorld'),q.boss,false);
+    if(q.boss){state.lastBoss=q.boss.id;window.ArenaBattle.boss($('#bossWorld'),q.boss,false);}
     $('#empireMap').classList.toggle('hidden',!q.conquest);
     $('#view-game').classList.toggle('empire-mode',!!q.conquest);
     if(q.conquest)renderConquest(q.conquest);
@@ -1217,7 +1311,7 @@
       const stage = arena.querySelector('.boss-stage').getBoundingClientRect();
       if (stage.bottom <= 0 || stage.top >= window.innerHeight) {
         window.ArenaAtmosphere.effect($('#view-game .question-card'), boss.damage ? 'hit' : 'miss',
-          boss.damage ? 'VURUŞ! −' + boss.damage + ' HP' : 'PENÇE!');
+          boss.damage ? 'VURUŞ! −' + boss.damage + ' HP' : 'KARŞI SALDIRI!');
       }
     }
     if(conquest)renderConquest(conquest);
@@ -1293,7 +1387,8 @@
       ? (summary.mode === 'royale' ? 'Arena şampiyonu · ' : 'Kazanan takım · ') + winningTeam.name
       : summary.totalQuestions + ' soru oynandı';
     $('#winnerBanner').dataset.outcome = outcome;
-    $('#rematchBtn').textContent = solo ? 'Tekrar oyna' : 'Rövanş odası aç';
+    state.resultTournament = summary.tournamentId;
+    $('#rematchBtn').textContent = summary.tournamentId ? 'Turnuvaya dön' : solo ? 'Tekrar oyna' : 'Rövanş odası aç';
 
     const everyone = summary.teams.flatMap((team) => team.members.map((member) => ({ ...member, team: team.name })));
     const mvp = everyone.slice().sort((a, b) => b.points - a.points || b.correct - a.correct)[0];
@@ -1349,7 +1444,13 @@
 
   $('#resultImage').addEventListener('click', () => shareImage(state.resultImage));
   $('#rematchBtn').addEventListener('click', async () => {
-    try { await emit('room:create', { mode: state.lastMode || 'solo', variant: state.lastMode==='royale'?'royale':(state.lastVariant||'classic'), topic:state.lastTopic||null }); } catch (err) { $('#resultElo').textContent = err.message; }
+    if (state.resultTournament) {
+      show('lobby');
+      uxNavigate('cupCard', { focus: true });
+      refreshCups();
+      return;
+    }
+    try { await emit('room:create', { mode: state.lastMode || 'solo', variant: state.lastMode==='royale'?'royale':(state.lastVariant||'classic'), topic:state.lastTopic||null, bossId:state.lastBoss }); } catch (err) { $('#resultElo').textContent = err.message; }
   });
   $('#backBtn').addEventListener('click', () => {
     show('lobby');

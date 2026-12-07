@@ -264,11 +264,12 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
         }
       });
 
-    on('room:create', ({ mode, variant='classic', topic=null }) => {
+    on('room:create', ({ mode, variant='classic', topic=null, bossId='flame' }) => {
       if (!parseMode(mode)) throw new Error('Geçersiz oyun modu.');
       if(mode==='royale')variant='royale';
       else if(variant==='royale')throw Error('Battle Royale için bireysel arena oluştur.');
       if(variant==='boss' && mode!=='solo')throw Error('Boss Rush tek oyunculu başlar.');
+      if (variant === 'boss' && (typeof bossId !== 'string' || !Object.hasOwn(require('./arena-progression').BOSSES, bossId))) throw Error('Geçersiz boss.');
       if(topic!==null && (mode!=='solo'||variant!=='classic'||require('./radar-topics').matching(require('./questions').BANK,topic).length<3))throw Error('Geçersiz oyun konusu.');
       leaveCurrent();
       const code = newCode();
@@ -276,7 +277,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
         code,
         mode,
         host: username,
-        config: {...platform.modeConfig(variant),...gameConfig,variant:Object.hasOwn(platform.MODES,variant)?variant:'classic',topic},
+        config: {...platform.modeConfig(variant),...gameConfig,variant:Object.hasOwn(platform.MODES,variant)?variant:'classic',topic,bossId},
         emit: (event, data) => io.to(code).emit(event, data),
         onFinish: (summary) => {
           recordMatch(summary);

@@ -6,7 +6,7 @@ function buildBoss(root){
   root.replaceChildren();
   const heading=make('div','boss-heading',undefined,root);
   make('small','empire-kicker','BOSS RUSH',heading);
-  make('h2','','Alev Muhafızı',heading);
+  const title=make('h2','','',heading);
   const bar=make('div','boss-health',undefined,heading);
   const fill=make('div','boss-fill',undefined,bar);
   const hp=make('strong','boss-hp','',bar);
@@ -14,12 +14,9 @@ function buildBoss(root){
   const stage=make('div','boss-stage',undefined,root);
   const actor=make('div','boss-actor',undefined,stage);
   const creature=make('img','boss-creature',undefined,actor);
-  creature.alt='Volkanik arenadaki zırhlı ejderha Alev Muhafızı';
   creature.width=1440;
   creature.height=900;
   creature.sizes='(min-width: 1100px) 500px, (max-width: 640px) 600px, 1050px';
-  creature.srcset='/arena-6/boss-small.webp 600w, /arena-6/boss.webp 1440w';
-  creature.src='/arena-6/boss.webp';
   const pounce=make('span','boss-pounce',undefined,actor);
   pounce.setAttribute('aria-hidden','true');
   const player=make('span','boss-player-marker','Sen',stage);
@@ -41,7 +38,7 @@ function buildBoss(root){
   const combo=make('span','','',footer);
   const damage=make('p','boss-damage','',root);
   damage.setAttribute('role','status');
-  return {fill,hp,word,damage,phase,combo};
+  return {fill,hp,word,damage,phase,combo,title,creature};
 }
 
 function boss(root,data,feedback){
@@ -50,6 +47,15 @@ function boss(root,data,feedback){
   if(!view){
     view=buildBoss(root);
     cache.set(root,view);
+  }
+  const id=['frost','shadow'].includes(data.id)?data.id:'flame';
+  if(root.dataset.boss!==id){
+    root.dataset.boss=id;
+    const art=id==='flame'?'boss':'boss-'+id;
+    view.title.textContent=data.name;
+    view.creature.alt=data.name;
+    view.creature.srcset='/arena-6/'+art+'-small.webp 600w, /arena-6/'+art+'.webp 1440w';
+    view.creature.src='/arena-6/'+art+'.webp';
   }
   view.fill.style.width=Math.max(0,data.hp/data.maxHP*100)+'%';
   view.hp.textContent=data.hp+' / '+data.maxHP+' HP';
@@ -66,10 +72,10 @@ function boss(root,data,feedback){
   const hit=data.damage>0;
   const critical=hit&&data.streak%3===0;
   root.dataset.exchange=hit?(data.hp===0?'finish':critical?'critical':'strike'):'counter';
-  view.word.textContent=hit?(data.hp===0?'SON DARBE!':critical?'KRİTİK!':'VURUŞ!'):'PENÇE!';
+  view.word.textContent=hit?(data.hp===0?'SON DARBE!':critical?'KRİTİK!':'VURUŞ!'):({frost:'BUZ DALGASI!',shadow:'GÖLGE!',flame:'PENÇE!'})[id];
   view.damage.textContent=hit
     ? (critical?'Kritik vuruş! ':'')+'Bossa '+data.damage+' hasar verdin.'
-    : 'Alev Muhafızı karşı saldırdı. Kombo sıfırlandı.';
+    : data.name+' karşı saldırdı. Kombo sıfırlandı.';
 }
 function pass(root,data){if(!data)return;root.replaceChildren();const header=make('div','pass-heading',undefined,root);make('small','empire-kicker','SEZON YOLCULUĞU',header);make('h2','','Efsaneler Yolu',header);make('p','',data.level+' / 50 seviye · '+data.points+' sezon puanı',header);const bar=make('progress','pass-progress',undefined,header);bar.max=10000;bar.value=Math.min(10000,data.points);const track=make('div','pass-track',undefined,root);track.setAttribute('aria-label','50 sezon başarımı');for(const t of data.tiers){const card=make('button','pass-tier '+(t.unlocked?'unlocked':'locked'),undefined,track);card.type='button';make('small','','SEVİYE '+t.level,card);make('span','pass-icon',t.unlocked?(t.level%10===0?'♛':'✦'):'🔒',card);make('b','',t.name,card);make('small','',t.points+' puan',card);card.onclick=()=>{detail.textContent=t.unlocked?'✓ '+t.name+' açıldı. Bu sezonun başarı göstergesi.':t.name+' için '+Math.max(0,t.points-data.points)+' puan daha gerekli.';};}const detail=make('p','pass-detail',data.level===50?'Tüm sezon başarımları açıldı!':'Bir ödül düğümüne dokunarak ayrıntıları gör.',root);detail.setAttribute('role','status');}
 window.ArenaBattle={boss,pass};
