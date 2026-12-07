@@ -88,6 +88,28 @@ async function load(fetcher,starter){
 
 /* Savaş sahnesi */
 const cache=new WeakMap();
+// Her diyarın kendi düşman çizimi var (/arena-7/enemy-<diyar>.svg). Parçaları canlandırabilmek için
+// SVG sayfaya gömülür; dosya yüklenemezse eski ejderha resmi gösterilir.
+const svgs=new Map();let copies=0;
+function creature(box,e){
+  const realm=e.realm;
+  if(!svgs.has(realm))svgs.set(realm,fetch('/arena-7/enemy-'+encodeURIComponent(realm)+'.svg').then(r=>{if(!r.ok)throw Error(r.status);return r.text();}));
+  svgs.get(realm).then(text=>{
+    if(box.dataset.realm!==realm)return;
+    // Aynı çizim sayfada iki kez bulunabilir (gizli sonuç ekranı gibi). Gizli kopyadaki degradeler
+    // görünmediği için her kopyanın kimlikleri ayrı tutulur.
+    const tag='-'+(++copies);
+    text=text.replace(/id="([\w-]+)"/g,(m,id)=>'id="'+id+tag+'"').replace(/url\(#([\w-]+)\)/g,(m,id)=>'url(#'+id+tag+')');
+    const doc=new DOMParser().parseFromString(text,'image/svg+xml');const svg=doc.documentElement;
+    if(svg.nodeName!=='svg')throw Error('svg');
+    svg.removeAttribute('width');svg.removeAttribute('height');svg.setAttribute('focusable','false');
+    box.replaceChildren(document.importNode(svg,true));box.dataset.art='svg';
+  }).catch(()=>{
+    svgs.delete(realm);if(box.dataset.realm!==realm)return;
+    const img=document.createElement('img');img.alt='';img.decoding='async';img.src='/arena-6/'+(ART[e.art]||'boss')+'-small.webp';
+    box.replaceChildren(img);box.dataset.art='raster';
+  });
+}
 function enemy(root,e,feedback){
   if(!root||!e)return;
   let v=cache.get(root);
@@ -98,7 +120,7 @@ function enemy(root,e,feedback){
     const name=el('h2','','',head);
     const bar=el('div','enemy-health',undefined,head);const fill=el('div','enemy-fill',undefined,bar);const hp=el('strong','enemy-hp','',bar);
     const stage=el('div','enemy-stage',undefined,root);
-    const img=el('img','enemy-creature',undefined,stage);img.alt='';img.decoding='async';
+    const img=el('div','enemy-creature',undefined,stage);img.setAttribute('aria-hidden','true');
     const word=el('strong','enemy-word','',stage);word.setAttribute('aria-hidden','true');
     const dmg=el('span','enemy-dmg','',stage);dmg.setAttribute('aria-hidden','true');
     const line=el('p','enemy-line','',root);line.setAttribute('role','status');
@@ -106,8 +128,8 @@ function enemy(root,e,feedback){
   }
   root.dataset.realm=e.realm;root.style.setProperty('--realm',e.color);root.style.setProperty('--size',String(0.6+0.07*(e.stage||0)));
   v.stage.style.setProperty('--backdrop','url(/arena-6/'+e.backdrop+'-small.webp)');
-  const src='/arena-6/'+(ART[e.art]||'boss')+'-small.webp';
-  if(!v.img.src.endsWith(src))v.img.src=src;
+  root.dataset.tier=String(e.stage||0);
+  if(v.img.dataset.realm!==e.realm){v.img.dataset.realm=e.realm;creature(v.img,e);}
   v.name.textContent=e.name;
   v.fill.style.width=Math.max(0,100*e.hp/e.maxHP)+'%';
   v.hp.textContent=e.hp+' / '+e.maxHP+' Can';

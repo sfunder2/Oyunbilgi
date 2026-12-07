@@ -122,7 +122,7 @@ async function run() {
     if (screenshots) await fs.mkdir(screenshots, { recursive: true });
     browser = await chromium.launch({ executablePath: process.env.ARENA_CHROMIUM });
     const release = await fetch(origin + '/api/version').then(response => response.json());
-    assert.equal(release.release, 'arena-6.4');
+    assert.equal(release.release, 'arena-6.5');
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: 'dark' });
     const mobile = await browser.newPage({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
@@ -510,7 +510,9 @@ async function run() {
     assert.equal(await hub.locator('[data-stage="1"]').isDisabled(), true);
     await capture(desktop, 'macera-haritasi', '#campaignHub');
     await hub.locator('#campaignStart').click();
-    await desktop.locator('#enemyWorld:not(.hidden) .enemy-creature').waitFor();
+    await desktop.locator('#enemyWorld:not(.hidden) .enemy-creature[data-art=svg] svg').waitFor();
+    assert.equal(await desktop.locator('#enemyWorld').getAttribute('data-tier'), '0');
+    assert.equal(await desktop.locator('#enemyWorld .enemy-creature .tier-3').first().isVisible(), false);
     const advRoom = [...rooms.values()].filter(active => active.config.variant === 'campaign' && active.players.has('desktop')).pop();
     assert.equal(advRoom.enemy.name, 'Kırağı Yavrusu');
     for (let i = 0; i < 5 && advRoom.status === 'playing'; i++) {
@@ -527,6 +529,25 @@ async function run() {
     await desktop.locator('#view-result:not(.hidden)').waitFor();
     assert.match(await desktop.locator('#campaignVerdict').textContent(), /★/);
     assert.equal(await desktop.locator('#rematchBtn').textContent(), 'Macera haritasına dön');
+    // Altı diyarın düşmanları, ilk ve son kademe süsleriyle aynı sahnede çizilir.
+    await desktop.evaluate(async () => {
+      const wall = document.createElement('div');
+      wall.id = 'enemyGallery';
+      wall.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:1100px;background:#090b14;padding:8px';
+      document.body.append(wall);
+      const realms = [['buz', '#7fd3ff', 'arena-frost'], ['ejder', '#ff7a4d', 'boss-cavern'], ['golge', '#b48cff', 'arena-shadow'], ['ates', '#ff5d5d', 'boss-cavern'], ['altin', '#ffd166', 'expedition-road'], ['kristal', '#5ef2c4', 'arena-frost']];
+      for (const [realm, color, backdrop] of realms) for (const stage of [0, 3]) {
+        const box = document.createElement('section');
+        box.className = 'enemy-world';
+        wall.append(box);
+        window.ArenaCampaign.enemy(box, { name: realm + ' ' + stage, realm, color, backdrop, art: 'flame', stage, hp: 100, maxHP: 100 });
+      }
+      await new Promise(r => setTimeout(r, 50));
+    });
+    assert.equal(await desktop.locator('#enemyGallery .enemy-creature[data-art=svg] svg').count(), 12);
+    assert.equal(await desktop.locator('#enemyGallery .enemy-world[data-tier="3"] .tier-3').first().isVisible(), true);
+    await capture(desktop, 'macera-dusmanlar', '#enemyGallery', 'disabled');
+    await desktop.evaluate(() => document.getElementById('enemyGallery').remove());
     await desktop.locator('#rematchBtn').click();
     await hub.locator('[data-stage="1"]:not([disabled])').waitFor();
     assert.ok(auth.getUser('desktop').campaign.stars['0:0'] >= 1);

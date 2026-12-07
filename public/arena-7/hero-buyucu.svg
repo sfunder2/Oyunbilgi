@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320">
+  <defs>
+    <radialGradient id="hb-aura" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#ff5d5d" stop-opacity=".5"/><stop offset="1" stop-color="#3d0a0a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hb-robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b0283a"/><stop offset=".6" stop-color="#5e1020"/><stop offset="1" stop-color="#2a0610"/></linearGradient>
+    <linearGradient id="hb-inner" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1630"/><stop offset="1" stop-color="#150612"/></linearGradient>
+    <linearGradient id="hb-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".5" stop-color="#d89a2a"/><stop offset="1" stop-color="#6a3f08"/></linearGradient>
+    <linearGradient id="hb-wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a4a26"/><stop offset="1" stop-color="#3a1f0c"/></linearGradient>
+    <radialGradient id="hb-orb" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#ffd0a0"/><stop offset=".7" stop-color="#ff5d3d"/><stop offset="1" stop-color="#7a0a1a"/></radialGradient>
+    <radialGradient id="hb-hood" cx="50%" cy="65%" r="60%"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="#1a0610"/><stop offset="1" stop-color="#5e1020"/></radialGradient>
+    <filter id="hb-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="hb-soft"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <circle cx="120" cy="150" r="118" fill="url(#hb-aura)"/>
+  <ellipse cx="120" cy="306" rx="72" ry="9" fill="#000" opacity=".5" filter="url(#hb-soft)"/>
+  <g class="h-body">
+    <!-- asa -->
+    <g class="h-weapon">
+      <path d="M178 54 L186 54 L184 304 L178 304 Z" fill="url(#hb-wood)"/>
+      <path d="M170 60 C166 40 176 26 182 22 C188 26 198 40 194 60 C188 52 176 52 170 60 Z" fill="url(#hb-gold)"/>
+      <circle cx="182" cy="40" r="26" fill="#ff5d3d" opacity=".35" filter="url(#hb-soft)"/>
+      <circle class="h-orb" cx="182" cy="40" r="12" fill="url(#hb-orb)" filter="url(#hb-glow)"/>
+      <g fill="#ffb27a" filter="url(#hb-glow)" class="h-sparks"><circle cx="160" cy="24" r="2"/><circle cx="206" cy="30" r="1.6"/><circle cx="196" cy="8" r="1.4"/><circle cx="166" cy="58" r="1.4"/></g>
+    </g>
+    <!-- cüppe -->
+    <path d="M90 104 C80 160 66 240 56 300 L184 300 C174 240 160 160 150 104 Z" fill="url(#hb-robe)"/>
+    <path d="M110 120 L104 300 L136 300 L130 120 Z" fill="url(#hb-inner)"/>
+    <path d="M56 300 L184 300 L180 290 L60 290 Z" fill="url(#hb-gold)"/>
+    <path d="M106 128 L104 290 M134 128 L136 290" stroke="url(#hb-gold)" stroke-width="3"/>
+    <g fill="#ffd36e" opacity=".8"><path d="M120 200 l6 10 l-6 10 l-6 -10z"/><path d="M120 240 l4 7 l-4 7 l-4 -7z"/></g>
+    <path d="M92 170 L148 170 L150 180 L90 180 Z" fill="url(#hb-gold)"/><circle cx="120" cy="175" r="7" fill="url(#hb-orb)" stroke="#fff1b8" stroke-width="1.5"/>
+    <!-- kollar -->
+    <path d="M90 108 C72 128 66 160 70 196 L92 200 C92 170 96 146 104 130 Z" fill="url(#hb-robe)"/>
+    <path d="M150 108 C166 120 176 140 178 162 L164 172 C158 156 150 142 140 134 Z" fill="url(#hb-robe)"/>
+    <path d="M66 190 L94 194 L92 206 L64 202 Z" fill="url(#hb-gold)"/><path d="M162 160 L180 152 L184 164 L168 172 Z" fill="url(#hb-gold)"/>
+    <circle cx="80" cy="208" r="8" fill="#e8b89a"/><circle cx="180" cy="168" r="8" fill="#e8b89a"/>
+    <g class="h-spell" filter="url(#hb-glow)"><circle cx="80" cy="222" r="10" fill="none" stroke="#ff8a5a" stroke-width="2" stroke-dasharray="4 4"/><circle cx="80" cy="222" r="4" fill="#ffd0a0"/></g>
+    <!-- başlık -->
+    <path d="M120 20 C156 36 164 70 160 96 C156 116 140 128 120 128 C100 128 84 116 80 96 C76 70 90 40 120 20 Z" fill="url(#hb-robe)"/>
+    <path d="M120 20 C156 36 164 70 160 96" fill="none" stroke="#ff8a8a" stroke-width="1.5" opacity=".6"/>
+    <path d="M120 54 C142 56 150 74 146 94 C142 110 132 118 120 118 C108 118 98 110 94 94 C90 74 98 56 120 54 Z" fill="url(#hb-hood)"/>
+    <g class="h-eyes" filter="url(#hb-glow)"><ellipse cx="110" cy="88" rx="5" ry="3" fill="#ffd0a0"/><ellipse cx="130" cy="88" rx="5" ry="3" fill="#ffd0a0"/></g>
+    <path d="M104 104 C110 116 130 116 136 104 C134 122 126 132 120 136 C114 132 106 122 104 104 Z" fill="#e8e0e8"/>
+    <path d="M82 100 C90 120 100 128 120 130 C140 128 150 120 158 100 L154 116 C146 128 134 134 120 134 C106 134 94 128 86 116 Z" fill="url(#hb-gold)"/>
+  </g>
+</svg>

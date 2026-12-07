@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -10 400 350">
+  <defs>
+    <radialGradient id="gl-aura" cx="50%" cy="42%" r="55%"><stop offset="0" stop-color="#a77bff" stop-opacity=".5"/><stop offset=".6" stop-color="#4a1f8a" stop-opacity=".18"/><stop offset="1" stop-color="#1a0833" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gl-robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3678"/><stop offset=".45" stop-color="#241640"/><stop offset=".85" stop-color="#150c28" stop-opacity=".85"/><stop offset="1" stop-color="#150c28" stop-opacity="0"/></linearGradient>
+    <linearGradient id="gl-robe2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2050"/><stop offset=".7" stop-color="#0f0820"/><stop offset="1" stop-color="#0f0820" stop-opacity="0"/></linearGradient>
+    <linearGradient id="gl-rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9a8ff"/><stop offset=".25" stop-color="#6b47b8" stop-opacity=".2"/><stop offset=".75" stop-color="#6b47b8" stop-opacity=".2"/><stop offset="1" stop-color="#c9a8ff"/></linearGradient>
+    <radialGradient id="gl-hood" cx="50%" cy="62%" r="62%"><stop offset="0" stop-color="#000"/><stop offset=".6" stop-color="#0c061a"/><stop offset="1" stop-color="#3b2a66"/></radialGradient>
+    <radialGradient id="gl-eye" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#e4d2ff"/><stop offset="1" stop-color="#8a4dff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gl-flame" cx="50%" cy="65%" r="60%"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#9ef0ff"/><stop offset=".7" stop-color="#5a6bff" stop-opacity=".7"/><stop offset="1" stop-color="#3a1f9a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gl-bone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe6ff"/><stop offset="1" stop-color="#9c8cc0"/></linearGradient>
+    <linearGradient id="gl-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfc4e8"/><stop offset=".5" stop-color="#5b4f78"/><stop offset="1" stop-color="#2a2340"/></linearGradient>
+    <filter id="gl-f-ragged" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035 .06" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="16"/></filter>
+    <filter id="gl-f-mist" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".02 .05" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="30"/><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="gl-f-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="gl-f-soft"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <ellipse cx="200" cy="322" rx="120" ry="12" fill="#000" opacity=".5" filter="url(#gl-f-soft)"/>
+  <circle cx="200" cy="150" r="165" fill="url(#gl-aura)"/>
+  <g class="e-mist" filter="url(#gl-f-mist)" opacity=".55"><ellipse cx="200" cy="300" rx="130" ry="22" fill="#6c4bb3"/><ellipse cx="140" cy="285" rx="50" ry="14" fill="#8c6bd6"/><ellipse cx="270" cy="290" rx="55" ry="14" fill="#8c6bd6"/></g>
+  <g class="e-float">
+    <!-- arka pelerin katmanı -->
+    <path filter="url(#gl-f-ragged)" d="M200 78 C268 80 300 130 304 180 C310 230 336 270 352 318 C330 300 316 322 296 304 C282 326 262 304 246 322 C230 304 214 326 200 310 C186 326 170 304 154 322 C138 304 118 326 104 304 C84 322 70 300 48 318 C64 270 90 230 96 180 C100 130 132 80 200 78 Z" fill="url(#gl-robe2)"/>
+    <!-- sol kol: fener -->
+    <g class="e-arm-l">
+      <path filter="url(#gl-f-ragged)" d="M140 132 C104 140 80 168 66 204 C78 202 90 206 98 214 C104 190 120 174 146 164 Z" fill="url(#gl-robe)"/>
+      <path d="M70 206 c-4 8 -4 14 -2 20 M78 208 c-2 8 0 16 2 20 M88 210 c2 8 4 12 8 16" stroke="url(#gl-bone)" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <g class="e-lantern">
+        <path d="M80 226 L80 240" stroke="#7c6aa6" stroke-width="2"/>
+        <path d="M66 244 h28 l-4 -6 h-20 z" fill="url(#gl-metal)"/>
+        <path d="M68 246 h24 v30 h-24 z" fill="#1c1236" stroke="url(#gl-metal)" stroke-width="2.5"/>
+        <path d="M74 246 v30 M86 246 v30" stroke="#5b4f78" stroke-width="1.5"/>
+        <circle cx="80" cy="262" r="22" fill="url(#gl-flame)" opacity=".7" filter="url(#gl-f-soft)"/>
+        <path class="e-flame" d="M80 252 c6 6 7 12 3 18 c-1 -5 -4 -6 -4 -6 c0 4 -3 6 -5 6 c-3 -6 1 -12 6 -18 z" fill="#d8faff" filter="url(#gl-f-glow)"/>
+        <path d="M66 276 h28 l-4 6 h-20 z" fill="url(#gl-metal)"/>
+      </g>
+    </g>
+    <!-- sağ kol: pençe -->
+    <g class="e-arm-r">
+      <path filter="url(#gl-f-ragged)" d="M260 132 C300 142 326 172 338 212 C326 206 312 208 302 216 C296 192 282 176 254 164 Z" fill="url(#gl-robe)"/>
+      <g fill="none" stroke="url(#gl-bone)" stroke-width="7" stroke-linecap="round">
+        <path d="M330 210 c10 6 16 16 16 30 l-6 8"/>
+        <path d="M320 214 c6 10 8 20 4 32 l-6 6"/>
+        <path d="M308 216 c2 10 0 20 -6 28 l-7 3"/>
+      </g>
+      <g fill="#f3ecff"><path d="M340 248 l-4 10 l-2 -9z"/><path d="M318 252 l-6 9 l0 -9z"/><path d="M295 247 l-9 5 l3 -8z"/></g>
+    </g>
+    <!-- ön pelerin -->
+    <path class="e-cloak" filter="url(#gl-f-ragged)" d="M200 88 C252 90 274 128 278 170 C284 218 300 256 320 306 C300 294 288 312 270 298 C258 316 242 300 228 314 C216 300 208 318 200 306 C192 318 184 300 172 314 C158 300 142 316 130 298 C112 312 100 294 80 306 C100 256 116 218 122 170 C126 128 148 90 200 88 Z" fill="url(#gl-robe)"/>
+    <path filter="url(#gl-f-ragged)" d="M200 88 C252 90 274 128 278 170 C284 218 300 256 320 306 M200 88 C148 90 126 128 122 170 C116 218 100 256 80 306" fill="none" stroke="url(#gl-rim)" stroke-width="2.5"/>
+    <g stroke="#0a0516" fill="none" opacity=".75" stroke-width="3" filter="url(#gl-f-ragged)"><path d="M190 170 C186 220 176 260 160 300"/><path d="M212 176 C218 226 230 262 246 300"/><path d="M168 200 C160 240 146 270 128 296"/><path d="M236 204 C244 244 258 270 276 296"/></g>
+    <!-- zincir -->
+    <g class="tier-2" fill="none" stroke="url(#gl-metal)" stroke-width="3"><ellipse cx="150" cy="186" rx="7" ry="4" transform="rotate(20 150 186)"/><ellipse cx="163" cy="192" rx="7" ry="4" transform="rotate(20 163 192)"/><ellipse cx="176" cy="197" rx="7" ry="4" transform="rotate(14 176 197)"/><ellipse cx="190" cy="200" rx="7" ry="4" transform="rotate(6 190 200)"/><ellipse cx="210" cy="200" rx="7" ry="4" transform="rotate(-6 210 200)"/><ellipse cx="224" cy="197" rx="7" ry="4" transform="rotate(-14 224 197)"/><ellipse cx="237" cy="192" rx="7" ry="4" transform="rotate(-20 237 192)"/><ellipse cx="250" cy="186" rx="7" ry="4" transform="rotate(-20 250 186)"/></g>
+    <!-- muska -->
+    <g filter="url(#gl-f-glow)"><path d="M200 196 l12 16 l-12 18 l-12 -18 z" fill="#7d3cff" stroke="#efe2ff" stroke-width="2"/><path d="M200 204 l5 8 l-5 9 l-5 -9z" fill="#e8dbff"/></g>
+    <g class="tier-3" filter="url(#gl-f-glow)" fill="#7d3cff" stroke="#d9c2ff" stroke-width="1.5" opacity=".9"><path d="M200 -4 l7 34 l-14 0z"/><path d="M150 10 l18 30 l-12 6z"/><path d="M250 10 l-18 30 l12 6z"/><path d="M112 44 l28 22 l-9 10z"/><path d="M288 44 l-28 22 l9 10z"/></g>
+    <!-- başlık -->
+    <path d="M206 14 C226 40 270 70 268 124 C262 160 236 178 200 180 C164 178 138 160 132 124 C130 80 160 50 206 14 Z" fill="#2c1e4c"/>
+    <path d="M206 14 C226 40 270 70 268 124 C262 160 236 178 200 180" fill="none" stroke="#b897ff" stroke-width="2.5" opacity=".8"/>
+    <path d="M206 14 C160 50 130 80 132 124" fill="none" stroke="#8d6bd8" stroke-width="2" opacity=".6"/>
+    <path d="M200 30 C214 60 232 80 252 92" stroke="#1a1130" stroke-width="3" fill="none" opacity=".7"/>
+    <path d="M200 30 C186 60 168 80 148 92" stroke="#1a1130" stroke-width="3" fill="none" opacity=".7"/>
+    <path d="M200 70 C238 72 250 100 246 128 C240 154 224 168 200 170 C176 168 160 154 154 128 C150 100 162 72 200 70 Z" fill="url(#gl-hood)"/>
+    <!-- gözler -->
+    <g class="e-eyes" filter="url(#gl-f-glow)">
+      <path d="M170 120 q12 -10 24 2 q-12 6 -24 -2z" fill="url(#gl-eye)"/>
+      <path d="M230 120 q-12 -10 -24 2 q12 6 24 -2z" fill="url(#gl-eye)"/>
+      <circle cx="183" cy="120" r="2.6" fill="#fff"/><circle cx="217" cy="120" r="2.6" fill="#fff"/>
+    </g>
+        <g class="e-wisps" fill="#d6c2ff" filter="url(#gl-f-glow)"><circle cx="112" cy="250" r="2.5"/><circle cx="292" cy="236" r="2"/><circle cx="160" cy="300" r="2"/><circle cx="252" cy="306" r="2.5"/><circle cx="98" cy="160" r="1.8"/><circle cx="312" cy="150" r="2"/><circle cx="200" cy="18" r="1.6"/></g>
+  </g>
+</svg>

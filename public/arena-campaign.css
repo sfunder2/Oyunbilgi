@@ -47,9 +47,28 @@
 .enemy-stage{position:relative;height:clamp(180px,26vw,280px);overflow:hidden;background:#0b1020 var(--backdrop) center/cover}
 .enemy-stage::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 80%,transparent 30%,#060814cc);pointer-events:none}
 .enemy-creature{position:absolute;left:50%;bottom:-6%;width:min(78%,460px);transform:translateX(-50%) scale(var(--size,.82));transform-origin:50% 100%;filter:drop-shadow(0 0 18px var(--realm));animation:enemy-idle 3.2s ease-in-out infinite;z-index:1}
-.enemy-world[data-realm=ates] .enemy-creature{filter:hue-rotate(-20deg) saturate(1.3) drop-shadow(0 0 18px var(--realm))}
-.enemy-world[data-realm=altin] .enemy-creature{filter:sepia(.6) saturate(1.6) hue-rotate(5deg) drop-shadow(0 0 18px var(--realm))}
-.enemy-world[data-realm=kristal] .enemy-creature{filter:hue-rotate(110deg) saturate(1.2) drop-shadow(0 0 18px var(--realm))}
+.enemy-world[data-realm=ates] .enemy-creature[data-art=raster]{filter:hue-rotate(-20deg) saturate(1.3) drop-shadow(0 0 18px var(--realm))}
+.enemy-world[data-realm=altin] .enemy-creature[data-art=raster]{filter:sepia(.6) saturate(1.6) hue-rotate(5deg) drop-shadow(0 0 18px var(--realm))}
+.enemy-world[data-realm=kristal] .enemy-creature[data-art=raster]{filter:hue-rotate(110deg) saturate(1.2) drop-shadow(0 0 18px var(--realm))}
+.enemy-creature img{display:block;width:100%;height:auto}
+/* Vektör düşmanlar: yükseklik sahneye göre, parlama SVG'nin içinde */
+.enemy-creature[data-art=svg]{width:auto;height:112%;aspect-ratio:400/350;bottom:-3%;filter:none}
+.enemy-creature svg{display:block;width:100%;height:100%;overflow:visible}
+.enemy-creature :is(.tier-2,.tier-3){display:none}
+.enemy-world:is([data-tier="2"],[data-tier="3"]) .enemy-creature .tier-2,.enemy-world[data-tier="3"] .enemy-creature .tier-3{display:inline}
+.enemy-creature :is(.e-eyes,.e-wisps,.e-flame,.e-core,.e-cracks,.e-venom,.e-arm-l,.e-arm-r,.e-tail,.e-lantern,.e-mist,.e-breath){transform-box:fill-box}
+.enemy-creature .e-eyes{animation:e-blink 5s infinite}
+.enemy-creature .e-wisps{animation:e-twinkle 2.6s ease-in-out infinite}
+.enemy-creature :is(.e-flame,.e-core,.e-cracks,.e-venom){animation:e-pulse 1.4s ease-in-out infinite alternate}
+html:is([data-graphics=high],[data-graphics=ultra]) .enemy-creature .e-arm-l{transform-origin:100% 0;animation:e-sway 3.2s ease-in-out infinite}
+html:is([data-graphics=high],[data-graphics=ultra]) .enemy-creature .e-arm-r{transform-origin:0 0;animation:e-sway 3.2s ease-in-out infinite reverse}
+html:is([data-graphics=high],[data-graphics=ultra]) .enemy-creature .e-tail{transform-origin:50% 100%;animation:e-sway 2.4s ease-in-out infinite}
+.enemy-world[data-exchange=counter] .enemy-creature .e-eyes{animation:e-rage .6s ease-out}
+@keyframes e-blink{0%,92%,100%{opacity:1}95%{opacity:.1}}
+@keyframes e-twinkle{50%{opacity:.35}}
+@keyframes e-pulse{to{opacity:.6}}
+@keyframes e-sway{50%{transform:rotate(3deg)}}
+@keyframes e-rage{30%{opacity:1;filter:brightness(2.2)}}
 .enemy-word{position:absolute;left:50%;top:22%;z-index:3;transform:translate(-50%,-50%);font:900 clamp(1.4rem,4vw,2.6rem)/1 system-ui;color:#fff1bd;-webkit-text-stroke:2px #3b1208;text-shadow:0 4px 0 #3b1208,0 0 16px #ff9b3d;opacity:0;pointer-events:none;white-space:nowrap}
 .enemy-dmg{position:absolute;left:62%;top:40%;z-index:3;font:900 1.6rem/1 system-ui;color:#ff5b5b;text-shadow:0 2px 0 #3b0a0a;opacity:0;pointer-events:none}
 .enemy-line{margin:0;padding:10px 18px;font-size:.88rem;background:#14192c}
@@ -68,7 +87,7 @@
 @keyframes enemy-word{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
 @keyframes enemy-dmg{0%{opacity:0;transform:translateY(10px)}20%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
 @keyframes enemy-fall{to{opacity:.15;transform:translateX(-50%) scale(.7) translateY(12%);filter:grayscale(1)}}
-html[data-graphics=low] .enemy-creature{animation:none}
+html[data-graphics=low] :is(.enemy-creature,.enemy-creature *){animation:none!important}
 html[data-graphics=low] .path-done{animation:none;filter:none}
-@media(prefers-reduced-motion:reduce){.enemy-creature,.path-done,.realm-node.selected .realm-gem,.enemy-world[data-exchange] .enemy-creature,.enemy-world[data-exchange] .enemy-stage{animation:none!important}.enemy-world[data-exchange] .enemy-word{animation:enemy-word 1.1s steps(1)}.enemy-fill{transition:none}}
+@media(prefers-reduced-motion:reduce){.enemy-creature,.enemy-creature *,.path-done,.realm-node.selected .realm-gem,.enemy-world[data-exchange] .enemy-creature,.enemy-world[data-exchange] .enemy-stage{animation:none!important}.enemy-world[data-exchange] .enemy-word{animation:enemy-word 1.1s steps(1)}.enemy-fill{transition:none}}
 .campaign-verdict{margin:6px 0 0;font-weight:800;color:#ffd77a;letter-spacing:.04em}
