@@ -62,6 +62,36 @@
     document.body.dataset.view = view;
     window.ArenaAtmosphere.scene(view,view==='lobby'?'classic':undefined);
     window.scrollTo({ top: 0 });
+    fitStage();
+  }
+
+  // ---------- Oyun sahnesi: soru paneli sahnenin içinde, ekranı dolduran tek bir oyun ekranı ----------
+  function fitStage() {
+    const view = document.querySelector('#view-game:not(.hidden), #view-daily:not(.hidden)');
+    if (!view) return;
+    const top = Math.max(0, view.getBoundingClientRect().top + window.scrollY);
+    document.documentElement.style.setProperty('--stage-top', `${Math.round(top)}px`);
+  }
+  window.addEventListener('resize', fitStage);
+  if (window.ResizeObserver) {
+    const panelObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) entry.target.closest('.view')?.style.setProperty('--panel-h', `${Math.round(entry.target.getBoundingClientRect().height)}px`);
+    });
+    document.querySelectorAll('#view-game .question-card, #view-daily .question-card').forEach((card) => panelObserver.observe(card));
+  }
+  function stagePips(root, total, current, marks) {
+    if (!root) return;
+    if (root.childElementCount !== total) root.replaceChildren(...Array.from({ length: total }, () => document.createElement('i')));
+    [...root.children].forEach((pip, i) => {
+      pip.className = marks[i] === true ? 'hit' : marks[i] === false ? 'miss' : i === current ? 'now' : '';
+    });
+  }
+  function stageFx(root, correct, label) {
+    if (!root || root.classList.contains('hidden')) return;
+    root.dataset.fx = '';
+    void root.offsetWidth;
+    root.dataset.fx = correct ? 'hit' : 'miss';
+    window.ArenaAtmosphere?.effect(root, correct ? 'hit' : 'miss', label);
   }
 
   // ---------- Ana sayfa özeti ----------
@@ -391,6 +421,11 @@
     show('daily');
     state.answered = false;
     state.dailyNumber = q.number; // cevapta gönderilecek soru numarası (metinden ayrıştırma 10. soruda "0" okuyordu)
+    if (q.number === 1 || !state.dailyMarks) state.dailyMarks = [];
+    stagePips($('#dPips'), q.total, q.number - 1, state.dailyMarks);
+    $('#dStageTitle').textContent = q.category;
+    $('#dStageRound').textContent = `Soru ${q.number} / ${q.total}`;
+    delete $('#dStage').dataset.fx;
     $('#dCategory').textContent = q.category;
     $('#dProgress').textContent = `Günlük soru ${q.number}/${q.total}`;
     $('#dText').textContent = q.text;
@@ -421,6 +456,9 @@
       $('#dFeedback').textContent = '';
       const correctBtn = document.querySelector(`#dOptions [data-choice="${r.correctAnswer}"]`);
       answerFx({ correct: r.correct, points: r.points, timedOut: r.timedOut, picked: document.querySelector(`#dOptions [data-choice="${choice}"]`) || correctBtn, answerText: optText(correctBtn), cardSel: '#dAnswerCard', boxSel: '.daily-q', comboSel: '#dCombo' });
+      if (number) state.dailyMarks[number - 1] = r.correct;
+      stagePips($('#dPips'), $('#dPips').childElementCount || 10, -1, state.dailyMarks);
+      stageFx($('#dStage'), r.correct, r.correct ? `+${r.points}` : r.timedOut ? 'SÜRE DOLDU' : 'YANLIŞ');
       await new Promise((res) => setTimeout(res, 1600));
       if (r.done) return showDailyResult(r.result);
       showDailyQuestion(r.next);
@@ -949,6 +987,7 @@
   function paintHaptic(){const b=$('#hapticToggle');b.textContent=haptic?'Titreşim açık':'Titreşim kapalı';b.setAttribute('aria-pressed',String(haptic));}
   function vibrate(pattern){if(haptic&&navigator.vibrate)navigator.vibrate(pattern);}
   $('#hapticToggle').addEventListener('click',()=>{haptic=!haptic;localStorage.setItem('oyunbilgi.haptic',haptic?'1':'0');paintHaptic();vibrate(25);});paintHaptic();
+  $('#sessionLeave').before(document.querySelector('.mobile-game-tools')); // oyun kontrolleri sahnenin üstündeki HUD şeridinde
   function matchPlayer(member, { host, showRecord = false } = {}) {
     const player = makeEl('li', undefined, 'match-player');
     const portrait = makeEl('span', undefined, 'match-portrait');
@@ -1416,6 +1455,24 @@
     $('#empireMap').classList.toggle('hidden',!q.conquest);
     $('#view-game').classList.toggle('empire-mode',!!q.conquest);
     if(q.conquest)renderConquest(q.conquest);
+    const stage = q.conquest ? '' : q.boss ? 'boss' : q.enemy ? 'enemy' : q.duel ? 'duel' : q.royaleScores ? 'royale' : 'arena';
+    $('#view-game').dataset.stage = stage;
+    $('#view-game').dataset.solo = String(state.lastMode === 'solo');
+    if (q.enemy) $('#sessionMode').textContent = 'Macera';
+    $('#arenaStage').classList.toggle('hidden', stage !== 'arena');
+    if (stage === 'arena') {
+      delete $('#arenaStage').dataset.fx;
+      $('#asMode').textContent = (modeNames.get(variant) || 'Arena').toLocaleUpperCase('tr');
+      $('#asCategory').textContent = q.category;
+      $('#asRound').textContent = `Tur ${q.round} / ${q.roundCount}`;
+      if (q.question === 1) state.roundMarks = [];
+      stagePips($('#asPips'), q.perRound, q.question - 1, state.roundMarks || []);
+    }
+    // Görsel/sesli soru: sahne modunda görsel sahnenin ortasında, panelde değil.
+    const imageHome = stage === 'arena' ? $('#asCenter') : $('#qText');
+    if (stage === 'arena') { if ($('#qImageBox').parentElement !== imageHome) imageHome.prepend($('#qImageBox')); }
+    else if ($('#qImageBox').previousElementSibling !== imageHome) imageHome.after($('#qImageBox'));
+    requestAnimationFrame(fitStage);
     state.answeredBy = new Set(q.answered || []);
     state.myChoice = null;
     state.answered = state.answeredBy.has(state.username);
@@ -1505,7 +1562,15 @@
       else if (i === state.myChoice) b.classList.add('wrong');
     });
     const mine = results.find((r) => r.username === state.username);
-    if(mine&&!mine.skipped){vibrate(mine.correct?35:[35,45,35]);if(conquest||!$('#royaleWorld').classList.contains('hidden'))window.ArenaAtmosphere.effect(document.querySelector('.question-card'),mine.correct?'hit':'miss',mine.correct?'+'+mine.points+' PUAN':'SAVUNMA BAŞARISIZ');}
+    const stage = $('#view-game').dataset.stage;
+    if (stage === 'arena' && mine) {
+      const qn = $('#asPips').querySelector('.now');
+      const idx = qn ? [...qn.parentElement.children].indexOf(qn) : -1;
+      if (idx >= 0) (state.roundMarks ||= [])[idx] = !!mine.correct;
+      stagePips($('#asPips'), $('#asPips').childElementCount, -1, state.roundMarks || []);
+      stageFx($('#arenaStage'), mine.correct || mine.skipped, mine.skipped ? `PAS +${mine.points}` : mine.correct ? `+${mine.points} PUAN` : mine.choice === null ? 'SÜRE DOLDU' : 'YANLIŞ');
+    }
+    if(mine&&!mine.skipped){vibrate(mine.correct?35:[35,45,35]);if(stage==='royale')window.ArenaAtmosphere.effect($('#royaleWorld'),mine.correct?'hit':'miss',mine.correct?'+'+mine.points+' PUAN':'CAN KAYBI');else if(conquest)window.ArenaAtmosphere.effect(document.querySelector('.question-card'),mine.correct?'hit':'miss',mine.correct?'+'+mine.points+' PUAN':'SAVUNMA BAŞARISIZ');}
     state.answered = true;
     renderJokers();
     if (mine && mine.correct) { sfx.play('correct'); bump(); } else if (mine && !mine.skipped) sfx.play('wrong');

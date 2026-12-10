@@ -1,0 +1,393 @@
+/* Arena sahnesi: maç ve günlük soru ekranı tek bir oyun ekranıdır.
+   Dünya (boss, macera, düello, royale ya da arena salonu) ekranı doldurur;
+   soru paneli sahnenin alt kısmına, sahnenin üstüne bindirilmiş bir komut paneli olarak oturur.
+   Böylece doğru/yanlış cevap efektleri her zaman cevap verilen yerle aynı ekranda görünür. */
+
+:root { --stage-top: 140px; }
+.view[data-stage] { --overlap: calc(var(--panel-h, 300px) + 14px); }
+
+.view[data-stage]:not([data-stage=""]):not(.hidden) {
+  position: relative;
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 0 !important;
+  height: calc(100dvh - var(--stage-top) - 10px);
+  min-height: 560px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #070a15;
+  border: 2px solid var(--arena-metal, #b48a5a);
+  border-radius: 16px;
+  box-shadow: 0 0 0 3px #151522, 0 0 0 4px #715734, 0 20px 50px #000a;
+}
+
+/* Dünya katmanı: kalan tüm yüksekliği alır. */
+.view[data-stage]:not([data-stage=""]) > :is(.boss-world, .enemy-world, .duel-world, .royale-world, .arena-stage):not(.hidden) {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Komut paneli: sahnenin altına bindirilmiş soru kartı. */
+.view[data-stage]:not([data-stage=""]) > .game {
+  position: relative;
+  z-index: 6;
+  flex: 0 0 auto;
+  display: block !important;
+  width: 100%;
+  max-width: none !important;
+  margin: auto 0 0 !important;
+  padding: 0 clamp(8px, 2vw, 22px) clamp(8px, 1.4vw, 14px);
+}
+#view-game[data-stage]:not([data-stage=""]) .game > .card:not(.question-card) { display: none; }
+
+.view[data-stage]:not([data-stage=""]) .question-card {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 10px clamp(12px, 2vw, 20px) 12px;
+  background: linear-gradient(180deg, #10152bdd, #070a17f4 55%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid #d6ad6a8c;
+  border-radius: 16px;
+  box-shadow: 0 -12px 40px #000b, inset 0 1px #ffe1a040;
+  animation: panel-rise .32s ease-out both;
+}
+.view[data-stage]:not([data-stage=""]) .question-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px 18% auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ffd77a, transparent);
+  pointer-events: none;
+}
+.view[data-stage]:not([data-stage=""]) .question-card > .row.between { gap: 8px; margin: 0; min-height: 0; }
+.view[data-stage]:not([data-stage=""]) .question-card .pill { font-size: .78rem; padding: 3px 10px; }
+.view[data-stage]:not([data-stage=""]) .question-card .ring { width: 42px; height: 42px; }
+.view[data-stage]:not([data-stage=""]) .question-card .timer { height: 5px; margin: 6px 0 8px; }
+.view[data-stage]:not([data-stage=""]) .question-card h2 {
+  margin: 4px 0 10px;
+  font-size: clamp(1.02rem, 1.1rem + .6vw, 1.55rem);
+  line-height: 1.28;
+  text-shadow: 0 2px 6px #000;
+}
+.view[data-stage]:not([data-stage=""]) .question-card .options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.view[data-stage]:not([data-stage=""]) .question-card .option {
+  min-height: 52px;
+  padding: 8px 12px;
+  margin: 0;
+  font-size: clamp(.9rem, .85rem + .25vw, 1.05rem);
+  background: linear-gradient(180deg, #1d2440f0, #121729f0);
+  border: 1px solid #7d6a4c;
+  box-shadow: inset 0 1px #ffffff14, 0 4px 0 #05070e;
+  transition: transform .12s ease, border-color .12s, box-shadow .12s;
+}
+.view[data-stage]:not([data-stage=""]) .question-card .option:not(:disabled):hover {
+  transform: translateY(-2px);
+  border-color: #ffd77a;
+  box-shadow: inset 0 1px #ffffff1f, 0 6px 0 #05070e, 0 0 18px #ffd77a40;
+}
+.view[data-stage]:not([data-stage=""]) .question-card .option:not(:disabled):active { transform: translateY(2px); box-shadow: inset 0 1px #ffffff14, 0 1px 0 #05070e; }
+.view[data-stage]:not([data-stage=""]) .question-card .option.correct { background: linear-gradient(180deg, #17865a, #0d5a3c); border-color: #9ff2c4; box-shadow: 0 0 22px #3fd68a80; }
+.view[data-stage]:not([data-stage=""]) .question-card .option.wrong { background: linear-gradient(180deg, #8a2238, #5a1123); border-color: #ff9aa8; box-shadow: 0 0 22px #e0475f80; }
+.view[data-stage]:not([data-stage=""]) .question-card :is(.jokers, .skill-bar) { margin-top: 8px; gap: 6px; }
+.view[data-stage]:not([data-stage=""]) .question-card .joker { min-height: 34px; padding: 4px 10px; font-size: .8rem; }
+.view[data-stage]:not([data-stage=""]) .question-card .feedback { margin: 6px 0 0; min-height: 0; font-size: .9rem; }
+.view[data-stage]:not([data-stage=""]) .question-card .feedback:empty { display: none; }
+.view[data-stage]:not([data-stage=""]) .question-card .answer-card { margin: 8px 0 0; padding: 6px 12px; font-size: .9rem; }
+/* Boss hedefi zaten sahnenin can barında; panelde tekrar etme. */
+#view-game[data-stage="boss"] #arenaObjective { display: none; }
+#view-game[data-stage="royale"] #arenaObjective { margin: 0 0 8px; padding: 4px 10px; font-size: .85rem; }
+
+/* Çok oyunculu maçta skor tablosu sahnenin sağ üstünde yüzen bir panel. */
+@media (min-width: 900px) {
+  #view-game[data-stage]:not([data-stage=""]):not([data-solo="true"]):not([data-stage="duel"]):not([data-stage="royale"]) .game > .card:not(.question-card) {
+    display: block;
+    position: absolute;
+    z-index: 7;
+    right: 14px;
+    bottom: calc(100% + 14px);
+    width: 250px;
+    max-height: 34vh;
+    overflow: auto;
+    margin: 0;
+    padding: 10px 12px;
+    background: #0b1022d9;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    border: 1px solid #c9a46a77;
+    border-radius: 12px;
+    font-size: .85rem;
+  }
+  #view-game[data-stage]:not([data-stage=""]) .game > .card:not(.question-card) h3 { margin: 0 0 6px; font-size: .9rem; color: #ffe1a0; }
+}
+
+/* ---- Boss Rush: boss tüm sahneyi kaplar, HUD üstte ---- */
+#view-game[data-stage="boss"]:not(.hidden) { display: flex !important; }
+#view-game[data-stage="boss"] .boss-heading {
+  border: 0;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  padding: 10px clamp(12px, 2vw, 22px) 22px;
+  background: linear-gradient(180deg, #0a0c18f2, #0a0c18a6 60%, transparent);
+}
+#view-game[data-stage="boss"] .boss-heading h2 { margin: 0 0 6px; font-size: clamp(1.2rem, 1rem + 1.2vw, 2rem); text-shadow: 0 2px 10px #000; }
+#view-game[data-stage="boss"] .boss-heading .empire-kicker { display: none; }
+#view-game[data-stage="boss"] .boss-health { height: 22px; max-width: 760px; box-shadow: 0 0 16px #0009; }
+#view-game[data-stage="boss"] .boss-stage { flex: 1 1 auto; min-height: 0; display: flex; }
+#view-game[data-stage="boss"] .boss-actor { flex: 1; min-height: 0; display: flex; }
+#view-game[data-stage="boss"] .boss-stage .boss-creature {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  padding: 64px 4% var(--overlap);
+  object-fit: contain;
+  object-position: center bottom;
+}
+#view-game[data-stage="boss"] .boss-pounce { inset: 64px 4% var(--overlap); }
+#view-game[data-stage="boss"] .boss-comic-word { top: 40%; z-index: 6; }
+#view-game[data-stage="boss"] .boss-player-marker { bottom: calc(var(--overlap) + 10px); }
+#view-game[data-stage="boss"] .boss-footer {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  right: clamp(12px, 2vw, 22px);
+  display: flex;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  font-size: .8rem;
+}
+#view-game[data-stage="boss"] .boss-footer span:not(:empty) { padding: 3px 9px; border: 1px solid #a68157; border-radius: 999px; background: #120f1ccc; }
+#view-game[data-stage="boss"] .boss-damage {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 92px;
+  translate: -50%;
+  max-width: min(92%, 560px);
+  margin: 0;
+  padding: 5px 14px;
+  border: 1px solid #a6815799;
+  border-radius: 999px;
+  background: #0b0e1ccc;
+  font-size: .85rem;
+  text-align: center;
+}
+#view-game[data-stage="boss"] .boss-damage:empty { display: none; }
+#view-game[data-stage="boss"] .boss-shield-meter { max-width: 760px; margin-top: 6px; }
+
+/* ---- Macera: kahraman ve düşman sahnenin tamamında ---- */
+#view-game[data-stage="enemy"] .enemy-head {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  padding: 10px clamp(12px, 2vw, 22px) 22px;
+  background: linear-gradient(180deg, #0a0c18f2, #0a0c18a6 60%, transparent);
+}
+#view-game[data-stage="enemy"] .enemy-head h2 { margin: 0 0 6px; text-shadow: 0 2px 10px #000; }
+#view-game[data-stage="enemy"] .enemy-head .empire-kicker { display: none; }
+#view-game[data-stage="enemy"] .enemy-health { max-width: 760px; }
+#view-game[data-stage="enemy"] .enemy-stage { flex: 1 1 auto; height: auto; min-height: 0; }
+#view-game[data-stage="enemy"] .enemy-creature { bottom: calc(var(--overlap) - 4%); width: min(62%, 520px, 62vh); }
+#view-game[data-stage="enemy"] .enemy-hero { bottom: calc(var(--overlap) - 2px); height: min(70%, 420px); }
+#view-game[data-stage="enemy"] .enemy-word { top: 34%; font-size: clamp(1.8rem, 5vw, 3.6rem); }
+#view-game[data-stage="enemy"] .enemy-dmg { top: 46%; font-size: clamp(1.6rem, 3.6vw, 2.6rem); }
+#view-game[data-stage="enemy"] .enemy-line {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(var(--overlap) + 12px);
+  translate: -50%;
+  max-width: min(92%, 560px);
+  padding: 5px 14px;
+  border: 1px solid #a6815799;
+  border-radius: 999px;
+  background: #0b0e1ccc;
+  font-size: .85rem;
+  text-align: center;
+}
+
+/* ---- Düello: iki savaşçı büyük, can barları üstte ---- */
+#view-game[data-stage="duel"] .duel-head { position: relative; z-index: 2; padding: 12px clamp(12px, 2vw, 22px) 0; }
+#view-game[data-stage="duel"] .duel-stage { flex: 1 1 auto; min-height: 0; align-items: center; padding: 8px clamp(12px, 3vw, 40px) calc(var(--overlap) + 12px); }
+#view-game[data-stage="duel"] .duel-figure { width: clamp(96px, min(24vh, 22vw), 230px); }
+#view-game[data-stage="duel"] .duel-vs { font-size: clamp(1.8rem, 5vw, 3.4rem); }
+#view-game[data-stage="duel"] .duel-hit { font-size: clamp(1.6rem, 4vw, 2.6rem); }
+#view-game[data-stage="duel"] .duel-status { font-size: .9rem; }
+
+/* ---- Battle Royale: oyuncu halkası sahnede ---- */
+#view-game[data-stage="royale"] .royale-ring { flex: 1 1 auto; min-height: 0; overflow: auto; padding-bottom: calc(var(--overlap) + 12px); display: grid; align-content: center; }
+#view-game[data-stage="royale"] .royale-head { padding: 10px clamp(12px, 2vw, 22px); }
+#view-game[data-stage="royale"] .royale-note { display: none; }
+
+/* ---- Arena salonu (klasik, sprint, maraton, multimedya) ve günlük sorular ---- */
+.arena-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #f1ecff;
+  background: linear-gradient(180deg, #090c1ab3, #0b0e1a33 40%, #0b0e1acc 88%), url('/arena-6/match-hall.webp') center 40% / cover no-repeat, #0d1122;
+}
+.daily-stage { background: linear-gradient(180deg, #090c1ab3, #0b0e1a33 40%, #0b0e1acc 88%), url('/arena-6/hall.webp') center 45% / cover no-repeat, #0d1122; }
+@media (max-width: 700px) {
+  .arena-stage { background-image: linear-gradient(180deg, #090c1ab3, #0b0e1a33 40%, #0b0e1acc 88%), url('/arena-6/match-hall-small.webp'); }
+  .daily-stage { background-image: linear-gradient(180deg, #090c1ab3, #0b0e1a33 40%, #0b0e1acc 88%), url('/arena-6/hall.webp'); }
+}
+.arena-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, #ffcf7a22, transparent 55%);
+  animation: stage-breathe 5s ease-in-out infinite alternate;
+}
+.as-hud { position: relative; z-index: 2; padding: clamp(12px, 3vh, 30px) 16px 6px; text-align: center; }
+.as-hud .empire-kicker { letter-spacing: .22em; color: #e8c27a; }
+.as-hud h2 {
+  margin: 6px 0 4px;
+  font: 700 clamp(1.5rem, 1rem + 2.4vw, 3rem)/1.1 Georgia, serif;
+  color: #ffe1a0;
+  text-shadow: 0 2px 0 #5a2c10, 0 0 24px #ff9b3d66, 0 4px 18px #000;
+  overflow-wrap: anywhere;
+  animation: title-in .45s cubic-bezier(.2, .8, .3, 1.2) both;
+}
+.as-round { margin: 0; color: #d9cfee; font-weight: 700; font-size: .9rem; text-shadow: 0 1px 4px #000; }
+.as-center {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 16px calc(var(--overlap) + 12px);
+}
+.as-pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.as-pips i {
+  width: 16px;
+  height: 16px;
+  transform: rotate(45deg);
+  border: 2px solid #e8c27a;
+  background: #1a1730cc;
+  box-shadow: 0 0 0 2px #0008;
+  transition: background .3s, border-color .3s;
+}
+.as-pips i.now { background: #ffe1a0; box-shadow: 0 0 14px #ffd77a; animation: pip-pulse 1.2s ease-in-out infinite; }
+.as-pips i.hit { background: #3fd68a; border-color: #b6f7d4; box-shadow: 0 0 10px #3fd68a99; }
+.as-pips i.miss { background: #e0475f; border-color: #ffb3bf; box-shadow: 0 0 10px #e0475f99; }
+.as-center .q-image { margin: 0; max-width: min(100%, 720px); flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; }
+.as-center .q-image img { max-width: 100%; max-height: 100%; object-fit: contain; border: 2px solid #c9a46a; border-radius: 10px; box-shadow: 0 10px 30px #000b; }
+.arena-stage[data-fx]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+}
+.arena-stage[data-fx="hit"]::after { background: radial-gradient(ellipse at 50% 45%, #3fd68a66, transparent 62%); animation: stage-flash .9s ease-out; }
+.arena-stage[data-fx="miss"]::after { background: radial-gradient(ellipse at 50% 45%, #e0475f70, transparent 62%); animation: stage-flash .9s ease-out; }
+.arena-stage[data-fx="miss"] { animation: stage-shake .45s ease-out; }
+.arena-stage .arena-impact span { font-size: clamp(2rem, 6vw, 4.4rem); }
+.arena-stage .arena-impact { bottom: var(--overlap); }
+
+/* Oturum çubuğu: oyun HUD'u gibi ince bir şerit; tam ekran/titreşim düğmeleri burada. */
+body:is([data-view="game"], [data-view="daily"]) .session-hud { margin-bottom: 8px; padding-block: 4px; background: linear-gradient(90deg, #121c2b, #24192e, #121c2b); }
+.session-hud .mobile-game-tools { display: flex; gap: 6px; margin: 0 0 0 auto; }
+.session-hud .mobile-game-tools button { min-height: 38px; padding: 4px 10px; font-size: .8rem; }
+body:not([data-view="game"]):not([data-view="daily"]) .session-hud .mobile-game-tools { display: none; }
+
+@keyframes panel-rise { from { transform: translateY(18px); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes title-in { from { transform: scale(.82); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pip-pulse { 50% { box-shadow: 0 0 22px #ffd77a; } }
+@keyframes stage-flash { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes stage-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes stage-breathe { from { opacity: .5; } to { opacity: 1; } }
+
+/* ---- Telefon: üst çubuk gizlenir, sahne tüm ekranı alır ---- */
+@media (max-width: 700px) {
+  body:is([data-view="game"], [data-view="daily"]) .topbar { display: none; }
+  body:is([data-view="game"], [data-view="daily"]) main { padding-top: 6px; }
+  .view[data-stage]:not([data-stage=""]):not(.hidden) {
+    height: calc(100dvh - var(--stage-top) - 6px);
+    min-height: 600px;
+    margin-inline: -6px;
+    border-radius: 12px;
+    border-width: 1px;
+    box-shadow: 0 0 0 2px #151522;
+  }
+  .view[data-stage]:not([data-stage=""]) > .game { padding: 0 6px 6px; }
+  .view[data-stage]:not([data-stage=""]) .question-card { padding: 8px 10px 10px; border-radius: 14px; }
+  .view[data-stage]:not([data-stage=""]) .question-card .option { min-height: 50px; padding: 6px 8px; gap: 6px; font-size: .88rem; line-height: 1.2; }
+  .view[data-stage]:not([data-stage=""]) .question-card .option .key { width: 24px; height: 24px; font-size: .75rem; }
+  .view[data-stage]:not([data-stage=""]) .question-card h2 { font-size: 1.02rem; margin: 2px 0 8px; }
+  .view[data-stage]:not([data-stage=""]) .question-card .ring { width: 36px; height: 36px; }
+  .view[data-stage]:not([data-stage=""]) .question-card .joker { min-height: 40px; flex: 1; }
+  #view-game[data-stage="boss"] .boss-heading { padding-bottom: 14px; }
+  #view-game[data-stage="boss"] .boss-footer { top: 80px; left: 10px; right: auto; font-size: .72rem; }
+  #view-game[data-stage="boss"] .boss-stage .boss-creature { padding: 104px 0 var(--overlap); object-fit: cover; object-position: center 70%; }
+  #view-game[data-stage="boss"] .boss-pounce { inset: 104px 0 var(--overlap); }
+  #view-game[data-stage="boss"] .boss-damage { top: 108px; font-size: .78rem; }
+  #view-game[data-stage="enemy"] .enemy-creature { width: min(70%, 46vh); }
+  #view-game[data-stage="enemy"] .enemy-stage { --hero-x: 2%; --enemy-x: 58%; }
+  #view-game[data-stage="enemy"] .enemy-hero { height: min(52%, 260px); }
+  #view-game[data-stage="duel"] .duel-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+  #view-game[data-stage="duel"] .duel-status { text-align: left; }
+  #view-game[data-stage="duel"] .duel-stage { gap: 6px; padding-inline: 10px; }
+  body:is([data-view="game"], [data-view="daily"]) .session-hud { flex-wrap: nowrap; gap: 4px; padding-inline: 6px; }
+  body:is([data-view="game"], [data-view="daily"]) #sessionMode { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; }
+  body:is([data-view="game"], [data-view="daily"]) #sessionLeave { min-height: 36px; padding: 2px 8px; font-size: .74rem; white-space: nowrap; }
+  .session-hud .mobile-game-tools { gap: 4px; }
+  .session-hud .mobile-game-tools button { min-height: 36px; padding: 2px 7px; font-size: .72rem; white-space: nowrap; }
+}
+
+@media (max-height: 620px) and (min-width: 701px) {
+  .view[data-stage]:not([data-stage=""]):not(.hidden) { min-height: 520px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view[data-stage] .question-card,
+  .as-hud h2,
+  .as-pips i.now,
+  .arena-stage,
+  .arena-stage::before,
+  .arena-stage::after { animation: none !important; }
+}
+html[data-graphics="low"] .arena-stage::before { animation: none; }
+
+/* Günlük sorular: kart doğrudan sahnenin çocuğu; aynı komut paneli yerleşimi. */
+#view-daily[data-stage]:not(.hidden) > .question-card {
+  z-index: 6;
+  flex: 0 0 auto;
+  align-self: center;
+  width: min(1080px, calc(100% - 20px));
+  margin: auto 0 10px !important;
+}
+
+/* Çok oyunculu sohbet paneli açıkken komut paneli onun altında kalmasın. */
+@media (min-width: 1000px) {
+  body:has(#chatPanel:not(.hidden):not(.collapsed)) #view-game[data-stage]:not([data-stage=""]) > .game { padding-right: 330px; }
+}
