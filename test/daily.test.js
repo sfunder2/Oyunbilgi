@@ -258,3 +258,35 @@ test('düello: eşit olmayan kişi sayısı reddedilir, oynayan varsa yarına er
     assert.strictEqual((await s.call(red.tokens[0], 'GET', '/api/teams/mine')).body.duels[0].status, 'declined');
   } finally { s.close(); }
 });
+
+test('10. soru: numarayla gönderilen cevap doğru işlenir ve oturum biter', async () => {
+  const s = await setup();
+  try {
+    const t = await s.user('onuncu');
+    await s.call(t, 'POST', '/api/daily/start');
+    const qs = s.srv.daily.questionsFor(s.today());
+    let res;
+    for (let i = 0; i < 10; i++) {
+      s.clock.t += 1000;
+      res = await s.call(t, 'POST', '/api/daily/answer', { choice: qs[i].answer, number: i + 1 });
+      assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+      assert.strictEqual(res.body.correct, true, `soru ${i + 1}`);
+      assert.ok(!res.body.timedOut);
+    }
+    assert.strictEqual(res.body.done, true);
+    assert.strictEqual(res.body.result.correct, 10);
+  } finally { s.close(); }
+});
+
+test('henüz sorulmamış ya da geçersiz soru numarası reddedilir, oturum bozulmaz', async () => {
+  const s = await setup();
+  try {
+    const t = await s.user('numara');
+    await s.call(t, 'POST', '/api/daily/start');
+    const bad = await s.call(t, 'POST', '/api/daily/answer', { choice: 0, number: 0 });
+    assert.strictEqual(bad.status, 400);
+    const st = await s.call(t, 'GET', '/api/daily');
+    assert.strictEqual(st.body.question.number, 1);
+    assert.strictEqual(st.body.state, 'inProgress');
+  } finally { s.close(); }
+});

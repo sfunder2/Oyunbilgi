@@ -390,6 +390,7 @@
     clearTimeout(dailyTimeout);
     show('daily');
     state.answered = false;
+    state.dailyNumber = q.number; // cevapta gönderilecek soru numarası (metinden ayrıştırma 10. soruda "0" okuyordu)
     $('#dCategory').textContent = q.category;
     $('#dProgress').textContent = `Günlük soru ${q.number}/${q.total}`;
     $('#dText').textContent = q.text;
@@ -425,6 +426,13 @@
       showDailyQuestion(r.next);
     } catch (err) {
       $('#dFeedback').textContent = err.message;
+      // Oturum sunucuda ilerlediyse ekranı oradaki duruma eşitle (takılı kalmasın).
+      try {
+        const st = await api('/api/daily');
+        await new Promise((res) => setTimeout(res, 1200));
+        if (st.state === 'done') return showDailyResult(st.result);
+        if (st.question) showDailyQuestion(st.question);
+      } catch {}
     }
   }
 
@@ -432,7 +440,7 @@
     const btn = e.target.closest('[data-choice]');
     if (!btn || btn.disabled) return;
     sfx.play('click');
-    submitDaily(Number(btn.dataset.choice), Number($('#dProgress').textContent.match(/(\d)\//)[1]));
+    submitDaily(Number(btn.dataset.choice), state.dailyNumber);
   });
 
   // ---------- Sonuç ekranı yardımcıları ----------

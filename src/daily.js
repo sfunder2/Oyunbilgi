@@ -172,8 +172,11 @@ function createDaily({ store, auth, now = Date.now }) {
     const before = s.index;
     settle(username, day, s, now());
     if (s.index !== before || s.done || (number !== undefined && number !== s.index + 1)) {
+      // Eski (bayat) bir sorunun cevabı: o sorunun kaydını döndür. Henüz sorulmamış bir numara geçersizdir.
+      const idx = number !== undefined && number >= 1 && number <= s.answers.length ? number - 1 : before;
+      const missed = s.answers[idx];
       store.save();
-      const missed = s.answers[before] || s.answers[s.answers.length - 1];
+      if (!missed) throw new DomainError('Geçersiz soru numarası.');
       return {
         correct: false,
         timedOut: true,
