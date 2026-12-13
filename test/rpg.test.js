@@ -19,8 +19,8 @@ test('RPG prototipi sayfası ve modülleri yayınlanır', async () => {
     // Ana menüde Hikâye modu girişi RPG sayfasına götürür
     const index = await (await fetch(url + '/')).text();
     assert.match(index, /data-story-mode[^>]*>.*Hikâye/);
-    const shell = await (await fetch(url + '/arena-shell.js')).text();
-    assert.match(shell, /\[data-story-mode\][\s\S]*location\.href='\/rpg\.html'/);
+    // Düğme JavaScript yüklenmeden de çalışsın: tıklama doğrudan HTML'de
+    assert.strictEqual((index.match(/data-story-mode onclick="location\.href='\/rpg\.html'"/g) || []).length, 2);
     for (const f of ['/rpg/rpg.js', '/rpg/rpg-data.js', '/rpg/rpg.css']) {
       const r = await fetch(url + f);
       assert.strictEqual(r.status, 200, f);
