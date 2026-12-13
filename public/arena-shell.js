@@ -24,6 +24,7 @@ const P={
   shield:'M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z',
   key:'M14.5 9.5a4.5 4.5 0 1 1-1.3-3.2M13.2 6.3 21 14v3h-3v-2h-2v-2l-2.8-2.8',
   plus:'M12 4v16M4 12h16',
+  book:'M4 4.5c3-1 5.5-.5 8 1.5v14c-2.5-2-5-2.5-8-1.5zM20 4.5c-3-1-5.5-.5-8 1.5v14c2.5-2 5-2.5 8-1.5z',
   target:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 12.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z',
   coin:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v10M9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2',
 };
@@ -47,6 +48,8 @@ function swapIcon(btn,name){
 function decorateNav(){
   for(const b of document.querySelectorAll('#sideNav [data-goto],#bottomNav [data-goto],.ux-mobile-more [data-ux-go]'))swapIcon(b,NAV_ICON[b.dataset.goto||b.dataset.uxGo]);
   for(const b of document.querySelectorAll('.ux-home-actions [data-ux-go]'))swapIcon(b,NAV_ICON[b.dataset.uxGo]==='hero'?'target':NAV_ICON[b.dataset.uxGo]);
+  // Hikâye modu: gezilebilir 2D RPG ayrı sayfada açılır
+  for(const b of document.querySelectorAll('[data-story-mode]')){swapIcon(b,'book');if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{location.href='/rpg.html';});}}
   const qa={daily:'daily',quick:'bolt',rival:'target',team:'shield'};
   for(const b of document.querySelectorAll('#quickActions [data-qa]'))swapIcon(b,qa[b.dataset.qa]);
   const join=$('#joinToggle'),create=$('#createToggle');
