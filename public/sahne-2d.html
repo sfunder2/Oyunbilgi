@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>2D Savaş Sahnesi Prototipi · Oyunbilgi</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="stylesheet" href="sahne-2d/sahne-2d.css?v=1">
+</head>
+<body>
+  <main class="s2d" id="s2d">
+    <header class="s2d-top">
+      <a class="s2d-back" href="/">‹ Lobi</a>
+      <span class="s2d-tag">PROTOTİP · PixiJS 2D sahne</span>
+    </header>
+
+    <section class="s2d-stage" id="stage" aria-label="Savaş sahnesi">
+      <div class="s2d-hud" aria-hidden="true">
+        <div class="hud-unit hud-hero">
+          <b>Avcı</b>
+          <span class="hud-hearts" id="heroHearts"></span>
+        </div>
+        <div class="hud-unit hud-enemy">
+          <b id="enemyName">Kırağı Yavrusu</b>
+          <div class="hud-bar"><i id="enemyFill"></i><span id="enemyHP"></span></div>
+        </div>
+      </div>
+      <p class="s2d-loading" id="loading">Sahne yükleniyor…</p>
+    </section>
+
+    <section class="s2d-quiz" aria-live="polite">
+      <div class="quiz-meta"><span id="qCount">Soru 1/5</span><span id="combo"></span></div>
+      <div class="quiz-timer"><i id="timerFill"></i></div>
+      <h1 class="quiz-q" id="question"></h1>
+      <div class="quiz-answers" id="answers"></div>
+      <p class="quiz-line" id="line" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="sahne-2d/sahne-2d.js?v=1"></script>
+</body>
+</html>
