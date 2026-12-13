@@ -1,5 +1,28 @@
 # Oyunbilgi'yi 2D oyun grafiğine taşıma planı
 
+## 1. Sitenin tamamı: oyun kabuğu (yapıldı, `arena-shell.css` + `arena-shell.js`)
+Sorun: savaş sahneleri oyun gibiydi ama giriş ve lobi bir web sitesi gibiydi. Sistem açık temadaysa sayfa beyaza dönüyor,
+solda emojili menü, "Ana sayfa" başlığı, alt alta kartlar vardı.
+
+Bu adımda:
+- **Hep gece teması**: sistem açık temada da oyun renkleri. Tema düğmesi kaldırıldı.
+- **Yaşayan dünya**: tüm ekranların arkasında tam ekran boyalı sahne. Bölüme göre değişiyor ve yumuşak geçişle değişiyor
+  (ana menü kale, Oyna arena salonu, Macera görev yolu, Rekabet eleme arenası, Kahramanım salon). Üstünde sis, kıvılcımlar,
+  yavaş kamera kayması ve masaüstünde imleçle hafif derinlik var.
+- **Oyuncu HUD'u**: kullanıcı adı ve "Çıkış" yazısı yerine portre, seviye rozeti, XP çubuğu, altın ve Elo göstergesi.
+  Değerler değişince sayarak artıyor. Ayarlar dişli simgesinin altında, çıkış da orada.
+- **Oyun menüsü**: emojiler yerine çizilmiş simgeler. Masaüstünde altın çerçeveli dikey menü, telefonda ortada büyük yuvarlak OYNA düğmesi olan alt bar.
+- **Ana menü bir başlık ekranı**: kahraman resmi artık kartın içinde değil, dünyanın kendisi. Büyük başlık ve parlayan "Hemen oyna" düğmesi var.
+- **Paneller ve düğmeler**: altın kenarlı oyun pencereleri, basınca çöken düğmeler, parlayan ilerleme çubukları, bölüm başlığı yerine sancak.
+- **Ekran geçişleri**: bölüm değişince içerik kayarak ve netleşerek giriyor.
+- **Giriş ekranı**: büyük OYUNBİLGİ logosu, tam ekran dünya, "OYUNA KATIL" şeritli giriş paneli.
+- Oyun mantığına dokunulmadı. Kabuk mevcut DOM'u süslüyor, `/api/profile` ve `/api/shop`'tan okuyor.
+
+Sıradaki site geneli adımlar: menü sesleri (hover/tık, sayfa geçişi), seviye atlama ve altın kazanma kutlaması,
+oda/sonuç ekranlarının aynı panel diline geçmesi, kartlardaki kalan emojilerin simgeyle değişmesi, açılışta yükleme ekranı.
+
+## 2. Savaş sahneleri: PixiJS
+
 Durum: Aralık 2026. Prototip: `/sahne-2d.html` (PixiJS 8.23, MIT, `public/vendor/`).
 
 ## Bugün nerede duruyoruz
