@@ -4,7 +4,9 @@
 // Bu sayfa yalnızca bir denemedir: sorular yerel, ödül sunucuya gitmez.
 import { TILE, MAP, SOLID, START, ENTITIES, DIALOG, BATTLES, ITEMS, PLAYER } from './rpg-data.js';
 
-const VW = 320, VH = 240;
+// Sanal ekran boyutu (VW×VH) ekranın şekline göre değişir: masaüstünde ~320×240,
+// telefonda dikeyde ~190 genişlik (yaklaşık 12 döşeme) ve ekranın tamamı.
+let VW = 320, VH = 240;
 const SAVE_KEY = 'oyunbilgi-rpg-prototip';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = document.getElementById('rpg');
@@ -15,15 +17,21 @@ let S = 3;
 
 /* ---------------- Ekran boyutu ---------------- */
 function resize() {
-  const box = canvas.parentElement.getBoundingClientRect();
-  const css = Math.max(1, Math.min(box.width / VW, box.height / VH));
+  const el = canvas.parentElement, cs = getComputedStyle(el);
+  const w = Math.max(160, el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+  const h = Math.max(160, el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
+  // Küçük ekranda yakınlaştır: kısa kenarda ~190 sanal piksel görünsün. Büyük ekranda 320×240'ı sığdır.
+  const unit = Math.min(w, h) < 640 ? Math.min(w, h) / 190 : Math.min(w / 320, h / 240);
+  VW = Math.min(w / unit, 480); VH = Math.min(h / unit, 360);
   const dpr = Math.min(devicePixelRatio || 1, 3);
-  S = Math.max(1, Math.round(css * dpr));
-  canvas.width = VW * S; canvas.height = VH * S;
-  canvas.style.width = Math.floor(VW * css) + 'px';
-  canvas.style.height = Math.floor(VH * css) + 'px';
+  S = Math.max(1, Math.round(unit * dpr));
+  canvas.width = Math.round(VW * S); canvas.height = Math.round(VH * S);
+  canvas.style.width = Math.round(VW * unit) + 'px';
+  canvas.style.height = Math.round(VH * unit) + 'px';
 }
 addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 200));
+if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(canvas.parentElement);
 resize();
 
 /* ---------------- Piksel çizimler ---------------- */
@@ -166,19 +174,19 @@ function updateDialog(dt) {
 }
 function drawDialog(top) {
   const p = dlg.pages[dlg.i]; if (!p) return;
-  const y = top ? 8 : 164, h = 68;
-  box(8, y, 304, h);
+  const h = VW < 260 ? 80 : 68, y = top ? 8 : VH - h - 8;
+  box(8, y, VW - 16, h);
   let ty = y + 14;
   if (p.who) { text(p.who, 18, ty, 8, '#ffc93c', 'bold'); ty += 12; }
-  wrap(p.text.slice(0, Math.floor(dlg.shown)), 18, ty, 284, 9, '#fff', 11);
+  wrap(p.text.slice(0, Math.floor(dlg.shown)), 18, ty, VW - 36, 9, '#fff', 11);
   if (p.choices && dlg.shown >= p.text.length) {
     p.choices.forEach((c, i) => {
-      const cx = 40 + i * 120, cy = y + h - 12;
+      const cx = 30 + i * (VW - 40) / p.choices.length, cy = y + h - 12;
       if (i === dlg.choice) star(cx - 10, cy - 3);
       text(c, cx, cy, 9, i === dlg.choice ? '#ffc93c' : '#fff', 'bold');
       zones.push({ x: cx - 14, y: cy - 10, w: 100, h: 16, fn: () => { dlg.choice = i; pageDone(); } });
     });
-  } else if (dlg.shown >= p.text.length && Math.floor(game.t * 2) % 2) text('▼', 296, y + h - 8, 8, '#fff');
+  } else if (dlg.shown >= p.text.length && Math.floor(game.t * 2) % 2) text('▼', VW - 24, y + h - 8, 8, '#fff');
 }
 
 /* ---------------- Dünya ---------------- */
@@ -205,15 +213,15 @@ function updateWorld(dt) {
   }
 }
 function camera() {
-  const cx = Math.round(Math.min(Math.max(P.x + 8 - VW / 2, 0), MW * TILE - VW));
-  const cy = Math.round(Math.min(Math.max(P.y + 8 - VH / 2, 0), MH * TILE - VH));
+  const fit = (p, view, size) => (view >= size ? (size - view) / 2 : Math.min(Math.max(p - view / 2, 0), size - view));
+  const cx = Math.round(fit(P.x + 8, VW, MW * TILE)), cy = Math.round(fit(P.y + 8, VH, MH * TILE));
   return { cx, cy };
 }
 function drawWorld() {
   const { cx, cy } = camera();
   ctx.save(); ctx.setTransform(S, 0, 0, S, -cx * S, -cy * S);
   const x0 = Math.floor(cx / TILE), y0 = Math.floor(cy / TILE);
-  for (let ty = y0; ty <= y0 + VH / TILE + 1; ty++) for (let tx = x0; tx <= x0 + VW / TILE + 1; tx++) {
+  for (let ty = y0 - 1; ty <= y0 + VH / TILE + 1; ty++) for (let tx = x0 - 1; tx <= x0 + VW / TILE + 1; tx++) {
     const t = TILES[tileAt(tx, ty)]; if (t) ctx.drawImage(t, tx * TILE, ty * TILE);
   }
   // Kişiler ve oyuncu y'ye göre sıralanır: öndeki arkadakini örter.
@@ -298,8 +306,9 @@ function answer(i) {
 function enemyTurn() {
   // Kaçınma sırası: kutunun içinde yıldızı hareket ettirip soru işaretlerinden kaç.
   B.phase = 'dodge';
-  B.box = { x: 100, y: 112, w: 120, h: 76 };
-  B.token = { x: 160, y: 150 };
+  const L = battleLayout(), bw = Math.min(120, VW - 30), bh = Math.min(76, L.boxH - 8);
+  B.box = { x: Math.round((VW - bw) / 2), y: Math.round(L.boxTop + (L.boxH - bh) / 2), w: bw, h: bh };
+  B.token = { x: B.box.x + bw / 2, y: B.box.y + bh / 2 };
   B.bullets = []; B.spawn = 0; B.inv = 0;
   B.timer = B.hard ? 6.5 : 4.5;
   say('Kaçın! Yön tuşlarıyla yıldızı hareket ettir.');
@@ -330,6 +339,7 @@ function updateBattle(dt) {
   }
   if (B.phase === 'menu') {
     if (hit('left')) B.sel = (B.sel + 3) % 4; if (hit('right')) B.sel = (B.sel + 1) % 4;
+    if (battleLayout().narrow && (hit('up') || hit('down'))) B.sel ^= 2;
     if (hit('ok')) chooseMenu(B.sel);
     return;
   }
@@ -344,8 +354,8 @@ function updateBattle(dt) {
     const qz = B.quiz;
     if (qz.answered === null) {
       qz.left -= dt;
-      if (hit('left') || hit('right')) qz.sel ^= 1;
-      if (hit('up') || hit('down')) qz.sel ^= 2;
+      if (battleLayout().narrow) { if (hit('up') || hit('left')) qz.sel = (qz.sel + 3) % 4; if (hit('down') || hit('right')) qz.sel = (qz.sel + 1) % 4; }
+      else { if (hit('left') || hit('right')) qz.sel ^= 1; if (hit('up') || hit('down')) qz.sel ^= 2; }
       if (hit('ok')) answer(qz.sel);
       if (qz.left <= 0) answer(-1);
     }
@@ -407,27 +417,42 @@ function updateDodge(dt) {
   B.bullets = B.bullets.filter((bl) => !bl.dead && bl.y < b.y + b.h + 10 && bl.x > b.x - 12 && bl.x < b.x + b.w + 12);
   if (B.timer <= 0) endDodge();
 }
+// Savaş ekranı yerleşimi: geniş ekranda tek sıra menü, dar (telefon dikey) ekranda 2×2 menü ve küçük düşman.
+function battleLayout() {
+  // narrow: dikey telefon (2×2 menü, tek sütun şık). compact: kısa ya da dar ekran (küçük düşman, soru kutusu tam boy).
+  const narrow = VW < 240, compact = narrow || VW < 300 || VH < 230, btnH = narrow ? 22 : 20, rows = narrow ? 2 : 1;
+  const menuTop = VH - 6 - rows * btnH - (rows - 1) * 4;
+  const statY = menuTop - 8;
+  const k = compact ? (VH < 230 ? .75 : .8) : 1;
+  const boxTop = Math.round(108 * k);
+  return { narrow, compact, btnH, menuTop, statY, k, boxTop, boxH: statY - 14 - boxTop };
+}
 function drawBattle() {
+  const L = battleLayout(), cx = VW / 2, k = L.k;
   ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0);
   R(ctx, '#000', 0, 0, VW, VH);
   // Arka plan: siyah sahne üstünde hafif bahçe rengi ızgara
   ctx.strokeStyle = '#1f3a2266'; ctx.lineWidth = 1;
-  for (let x = 0; x < VW; x += 20) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, 104); ctx.stroke(); }
+  for (let x = (cx % 20); x < VW; x += 20) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, L.boxTop - 4); ctx.stroke(); }
   const sx = B.shake && !REDUCED ? (Math.random() - .5) * 6 : 0;
   // Düşman
-  const ey = 28 + Math.sin(game.t * 2.5) * 2;
+  const ew = 64 * k, eh = 52 * k, ey = 26 * k + Math.sin(game.t * 2.5) * 2;
   ctx.globalAlpha = B.enemyHit ? (Math.floor(B.enemyHit * 20) % 2 ? .3 : 1) : 1;
-  if (!(B.hp <= 0 && B.phase === 'text')) ctx.drawImage(FROG, 160 - 32 + sx, ey, 64, 52);
+  if (!(B.hp <= 0 && B.phase === 'text')) ctx.drawImage(FROG, cx - ew / 2 + sx, ey, ew, eh);
   ctx.globalAlpha = 1;
-  const nameCol = B.mercy >= 100 ? '#ffc93c' : '#fff';
-  text(B.def.name, 160, 18, 9, nameCol, 'bold', null, 'center');
-  // Can ve merhamet göstergeleri
-  bar(110, 86, 100, 5, B.hp / B.def.hp, '#58d26a', '#5a1a1a');
-  bar(110, 94, 100, 3, B.mercy / 100, '#ffc93c', '#332a10');
-  text('CAN', 104, 91, 6, '#aaa', 'bold', null, 'right'); text('BARIŞ', 104, 98, 6, '#aaa', 'bold', null, 'right');
-  if (B.dmgText) text(String(B.dmgText.v), 205, 40 - (1 - B.dmgText.t) * 14, 14, '#ff5b6e', 'bold', '#000');
+  text(B.def.name, cx, 16, 9, B.mercy >= 100 ? '#ffc93c' : '#fff', 'bold', null, 'center');
+  // Can ve barış göstergeleri
+  const by = Math.round(86 * k), bw = Math.min(100, VW - 80), bx = cx - bw / 2 + 10;
+  bar(bx, by, bw, 5, B.hp / B.def.hp, '#58d26a', '#5a1a1a');
+  bar(bx, by + 8, bw, 3, B.mercy / 100, '#ffc93c', '#332a10');
+  text('CAN', bx - 6, by + 5, 6, '#aaa', 'bold', null, 'right'); text('BARIŞ', bx - 6, by + 12, 6, '#aaa', 'bold', null, 'right');
+  if (B.dmgText) text(String(B.dmgText.v), cx + ew / 2 + 12, 40 * k - (1 - B.dmgText.t) * 14, 14, '#ff5b6e', 'bold', '#000');
 
   // Orta kutu
+  const top = L.boxTop, bx2 = 8, bw2 = VW - 16;
+  // Dar ekranda soru ve alt menü açıkken kutu aşağıya kadar uzar, düğmeler gizlenir: şıklar sığsın.
+  const tall = L.compact && (B.phase === 'question' || B.phase === 'sub');
+  if (tall) L.boxH = VH - 8 - top;
   if (B.phase === 'dodge') {
     const b = B.box; box(b.x, b.y, b.w, b.h);
     for (const bl of B.bullets) {
@@ -437,49 +462,54 @@ function drawBattle() {
     if (!(B.inv && Math.floor(B.inv * 12) % 2)) starPath(B.token.x, B.token.y, 4, '#ffe58a');
     bar(b.x, b.y + b.h + 3, b.w, 2, Math.max(0, B.timer) / (B.hard ? 6.5 : 4.5), '#ffffff88', '#ffffff11');
   } else {
-    box(10, 108, 300, 84);
-    if (B.phase === 'question') drawQuestion();
+    box(bx2, top, bw2, L.boxH);
+    if (B.phase === 'question') drawQuestion(L);
     else if (B.phase === 'sub') {
-      B.subList.forEach((s, i) => {
-        const y = 126 + i * 16;
-        if (i === B.sub) starPath(28, y - 3, 3, '#ffe58a');
-        text(s.label, 38, y, 9, i === B.sub ? '#ffc93c' : '#fff', 'bold');
-        zones.push({ x: 20, y: y - 11, w: 200, h: 15, fn: () => { B.sub = i; s.fn(); } });
+      B.subList.forEach((it, i) => {
+        const y = top + 18 + i * 16;
+        if (i === B.sub) starPath(bx2 + 16, y - 3, 3, '#ffe58a');
+        text(it.label, bx2 + 26, y, 9, i === B.sub ? '#ffc93c' : '#fff', 'bold');
+        zones.push({ x: bx2 + 6, y: y - 11, w: bw2 - 12, h: 15, fn: () => { B.sub = i; it.fn(); } });
       });
-      text('X / B: geri', 300, 186, 7, '#888', '', null, 'right');
+      text('X / B: geri', bx2 + bw2 - 8, top + L.boxH - 6, 7, '#888', '', null, 'right');
     } else {
       const msg = B.phase === 'menu' ? (B.mercy >= 100 ? B.def.calm : 'Ne yapacaksın?') : B.msg;
-      wrap('• ' + msg.slice(0, B.phase === 'menu' ? 999 : Math.floor(B.shown)), 22, 128, 276, 9, '#fff', 12);
+      wrap('• ' + msg.slice(0, B.phase === 'menu' ? 999 : Math.floor(B.shown)), bx2 + 12, top + 20, bw2 - 24, 9, '#fff', 12);
     }
   }
+  if (tall) { if (B.flash && !REDUCED) { ctx.globalAlpha = B.flash * .35; R(ctx, '#ff3040', 0, 0, VW, VH); ctx.globalAlpha = 1; } ctx.restore(); return; }
   // Oyuncu satırı
-  text(`${PLAYER.name}  SV ${P.lv}`, 14, 206, 8, '#fff', 'bold');
-  text('CAN', 110, 206, 7, '#fff', 'bold');
-  bar(130, 199, 60, 8, P.hp / P.maxHp, '#ffc93c', '#7a1a1a');
-  text(`${P.hp} / ${P.maxHp}`, 196, 206, 8, '#fff', 'bold');
+  const sy = L.statY, hpW = L.narrow ? Math.max(30, VW - 168) : 60;
+  text(L.narrow ? `SV ${P.lv}` : `${PLAYER.name}  SV ${P.lv}`, 12, sy, 8, '#fff', 'bold');
+  const hx = L.narrow ? 70 : 130;
+  text('CAN', hx - 4, sy, 7, '#fff', 'bold', null, 'right');
+  bar(hx, sy - 7, hpW, 8, P.hp / P.maxHp, '#ffc93c', '#7a1a1a');
+  text(`${P.hp}/${P.maxHp}`, hx + hpW + 6, sy, 8, '#fff', 'bold');
   // Menü düğmeleri
+  const cols = L.narrow ? 2 : 4, gap = L.narrow ? 6 : 8, w = (VW - 16 - gap * (cols - 1)) / cols;
   MENU.forEach((m, i) => {
-    const x = 12 + i * 76, y = 214, on = B.phase === 'menu' && B.sel === i;
-    ctx.strokeStyle = on ? '#ffc93c' : '#e07b39'; ctx.lineWidth = 1.5; ctx.strokeRect(x + .5, y + .5, 68, 20);
-    if (on) starPath(x + 10, y + 11, 3.5, '#ffe58a');
-    text(m, x + 40, y + 14, 9, on ? '#ffc93c' : '#e07b39', 'bold', null, 'center');
-    zones.push({ x, y, w: 68, h: 20, fn: () => { if (B.phase === 'menu') chooseMenu(i); } });
+    const x = 8 + (i % cols) * (w + gap), y = L.menuTop + Math.floor(i / cols) * (L.btnH + 4), on = B.phase === 'menu' && B.sel === i;
+    ctx.strokeStyle = on ? '#ffc93c' : '#e07b39'; ctx.lineWidth = 1.5; ctx.strokeRect(x + .5, y + .5, w - 1, L.btnH - 1);
+    if (on) starPath(x + 10, y + L.btnH / 2, 3.5, '#ffe58a');
+    text(m, x + w / 2 + 4, y + L.btnH / 2 + 3.5, 9, on ? '#ffc93c' : '#e07b39', 'bold', null, 'center');
+    zones.push({ x, y, w, h: L.btnH, fn: () => { if (B.phase === 'menu') chooseMenu(i); } });
   });
   if (B.flash && !REDUCED) { ctx.globalAlpha = B.flash * .35; R(ctx, '#ff3040', 0, 0, VW, VH); ctx.globalAlpha = 1; }
   ctx.restore();
 }
-function drawQuestion() {
-  const qz = B.quiz;
-  bar(14, 111, 292, 2, Math.max(0, qz.left) / 15, qz.left < 5 ? '#ff5b6e' : '#58d26a', '#ffffff11');
-  const lines = wrap(qz.q, 20, 126, 280, 9, '#fff', 11);
-  const top = 126 + lines * 11;
+function drawQuestion(L) {
+  const qz = B.quiz, x0 = 8, w0 = VW - 16, top = L.boxTop;
+  bar(x0 + 4, top + 3, w0 - 8, 2, Math.max(0, qz.left) / 15, qz.left < 5 ? '#ff5b6e' : '#58d26a', '#ffffff11');
+  const lines = wrap(qz.q, x0 + 10, top + 18, w0 - 20, 9, '#fff', 11);
+  const oy = top + 18 + lines * 11 + 6;
+  const two = !L.narrow, colW = two ? (w0 - 28) / 2 : w0 - 28;
   qz.opts.forEach((o, i) => {
-    const x = 24 + (i % 2) * 140, y = top + 6 + Math.floor(i / 2) * 18;
+    const x = x0 + 18 + (two ? (i % 2) * (colW + 4) : 0), y = oy + (two ? Math.floor(i / 2) * 18 : i * 15);
     let col = i === qz.sel ? '#ffc93c' : '#fff';
     if (qz.answered !== null) { if (i === qz.right) col = '#58d26a'; else if (i === qz.answered) col = '#ff5b6e'; }
     if (i === qz.sel && qz.answered === null) starPath(x - 7, y - 3, 3, '#ffe58a');
-    wrap(o, x, y, 128, 8.5, col, 10, 'bold');
-    zones.push({ x: x - 12, y: y - 11, w: 138, h: 17, fn: () => { if (qz.answered === null) { qz.sel = i; answer(i); } } });
+    wrap(o, x, y, colW - 6, 8.5, col, 10, 'bold');
+    zones.push({ x: x - 12, y: y - 11, w: colW + 6, h: two ? 17 : 14, fn: () => { if (qz.answered === null) { qz.sel = i; answer(i); } } });
   });
 }
 
