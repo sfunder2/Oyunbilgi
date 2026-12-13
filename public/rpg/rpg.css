@@ -1,0 +1,21 @@
+/* Gezilebilir 2D RPG prototipi: oyun tuvalde, dokunmatik kontroller DOM'da. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#eee;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.rpg{display:flex;flex-direction:column;height:100%;max-width:1100px;margin:0 auto;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+.rpg-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.rpg-back,.rpg-reset{color:#ffc93c;text-decoration:none;font:700 .85rem system-ui;padding:5px 12px;border:1px solid #6b5420;border-radius:8px;background:#111;cursor:pointer}
+.rpg-tag{flex:1;font-size:.72rem;letter-spacing:.08em;color:#999}
+.rpg-screen{position:relative;flex:1;min-height:0;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.rpg-screen canvas{display:block;image-rendering:pixelated;border:2px solid #222}
+.rpg-loading{position:absolute;margin:0;color:#888}
+.rpg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.rpg-help{margin:6px 0 0;text-align:center;font-size:.75rem;color:#777}
+.rpg-pad{display:none;justify-content:space-between;align-items:center;padding:8px 6px 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.rpg-pad button{font:700 1.1rem system-ui;color:#fff;background:#1b1b1b;border:2px solid #444;border-radius:12px;-webkit-tap-highlight-color:transparent}
+.rpg-pad button.on{background:#ffc93c;color:#000;border-color:#ffc93c}
+.dpad{display:grid;grid-template:repeat(3,52px)/repeat(3,52px);gap:2px}
+.dpad [data-key=up]{grid-area:1/2}.dpad [data-key=left]{grid-area:2/1}.dpad [data-key=right]{grid-area:2/3}.dpad [data-key=down]{grid-area:3/2}
+.ab{display:flex;gap:14px;align-items:center}
+.ab button{width:64px;height:64px;border-radius:50%}
+.ab [data-key=ok]{transform:translateY(-14px);border-color:#ffc93c}
+@media (pointer:coarse){.rpg-pad{display:flex}.rpg-help{display:none}.rpg-screen{place-items:start center;padding-top:8px}}
