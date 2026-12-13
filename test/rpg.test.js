@@ -16,6 +16,11 @@ test('RPG prototipi sayfası ve modülleri yayınlanır', async () => {
     const html = await page.text();
     assert.match(html, /noindex/);
     assert.match(html, /type="module" src="rpg\/rpg\.js/);
+    // Ana menüde Hikâye modu girişi RPG sayfasına götürür
+    const index = await (await fetch(url + '/')).text();
+    assert.match(index, /data-story-mode[^>]*>.*Hikâye/);
+    const shell = await (await fetch(url + '/arena-shell.js')).text();
+    assert.match(shell, /\[data-story-mode\][\s\S]*location\.href='\/rpg\.html'/);
     for (const f of ['/rpg/rpg.js', '/rpg/rpg-data.js', '/rpg/rpg.css']) {
       const r = await fetch(url + f);
       assert.strictEqual(r.status, 200, f);
