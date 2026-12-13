@@ -20,10 +20,15 @@ test('2D sahne prototipi ve PixiJS modülü yayınlanır', async () => {
     const lib = await fetch(url + '/' + vendor[1]);
     assert.strictEqual(lib.status, 200);
     assert.match(lib.headers.get('content-type'), /javascript/);
+    await lib.arrayBuffer();
     for (const asset of ['/arena-7/hero-avci.svg', '/arena-7/enemy-buz.svg', '/arena-6/arena-frost.webp', '/arena-6/arena-frost-small.webp']) {
-      assert.strictEqual((await fetch(url + asset)).status, 200, asset);
+      const r = await fetch(url + asset);
+      assert.strictEqual(r.status, 200, asset);
+      await r.arrayBuffer();
     }
   } finally {
+    // Okunmamış yanıtlar bağlantıyı açık tutup close'u sonsuza dek bekletebilir.
+    ctx.server.closeAllConnections?.();
     await new Promise((r) => ctx.server.close(r));
     ctx.io?.close?.();
   }
