@@ -49,7 +49,7 @@ function decorateNav(){
   for(const b of document.querySelectorAll('#sideNav [data-goto],#bottomNav [data-goto],.ux-mobile-more [data-ux-go]'))swapIcon(b,NAV_ICON[b.dataset.goto||b.dataset.uxGo]);
   for(const b of document.querySelectorAll('.ux-home-actions [data-ux-go]'))swapIcon(b,NAV_ICON[b.dataset.uxGo]==='hero'?'target':NAV_ICON[b.dataset.uxGo]);
   // Hikâye modu: gezilebilir 2D RPG ayrı sayfada açılır
-  for(const b of document.querySelectorAll('[data-story-mode]')){swapIcon(b,'book');if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{location.href='/rpg.html';});}}
+  for(const b of document.querySelectorAll('[data-story-mode]'))swapIcon(b,'book'); // tıklama index.html'de, JS'e bağlı değil
   const qa={daily:'daily',quick:'bolt',rival:'target',team:'shield'};
   for(const b of document.querySelectorAll('#quickActions [data-qa]'))swapIcon(b,qa[b.dataset.qa]);
   const join=$('#joinToggle'),create=$('#createToggle');
