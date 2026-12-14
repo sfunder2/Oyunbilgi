@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>2D RPG Prototipi · Oyunbilgi</title>
+  <title>Hikâye Modu: Unutuş Gölgesi · Oyunbilgi</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#000000">
-  <link rel="stylesheet" href="rpg/rpg.css?v=2">
+  <link rel="stylesheet" href="rpg/rpg.css?v=3">
 </head>
 <body>
   <main class="rpg">
     <header class="rpg-top">
       <a class="rpg-back" href="/">‹ Lobi</a>
-      <span class="rpg-tag">PROTOTİP · gezilebilir 2D RPG</span>
+      <span class="rpg-tag">HİKÂYE MODU · Unutuş Gölgesi</span>
       <button class="rpg-reset" id="reset" type="button">Kaydı sil</button>
     </header>
     <section class="rpg-screen" aria-label="Oyun ekranı">
@@ -21,19 +21,14 @@
     </section>
     <p class="rpg-sr" id="live" role="status" aria-live="polite"></p>
     <nav class="rpg-pad" aria-label="Dokunmatik kontroller">
-      <div class="dpad">
-        <button type="button" data-key="up" aria-label="Yukarı">▲</button>
-        <button type="button" data-key="left" aria-label="Sol">◀</button>
-        <button type="button" data-key="right" aria-label="Sağ">▶</button>
-        <button type="button" data-key="down" aria-label="Aşağı">▼</button>
-      </div>
+      <div class="stick" data-stick aria-label="Yön joystick'i" role="application"><i></i></div>
       <div class="ab">
         <button type="button" data-key="back" aria-label="Geri ya da koş">B</button>
         <button type="button" data-key="ok" aria-label="Onayla ya da konuş">A</button>
       </div>
     </nav>
-    <p class="rpg-help">Yön tuşları / WASD: yürü · Z, Enter: konuş ve onayla · X, Shift: geri ve koş</p>
+    <p class="rpg-help">Yön tuşları / WASD: yürü · Z, Enter: konuş ve onayla · X, Shift: geri ve koş · Fareyle bir yere tıklayınca oraya yürür</p>
   </main>
-  <script type="module" src="rpg/rpg.js?v=2"></script>
+  <script type="module" src="rpg/rpg.js?v=4"></script>
 </body>
 </html>
