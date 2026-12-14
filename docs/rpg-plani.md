@@ -20,16 +20,24 @@ Böylece bilgi hem saldırıyı hem de hayatta kalmayı belirler.
 Dövüşmek ya da affetmek kalıcı bir bayrak (`flags.kurbaga = 'yenildi' | 'affedildi'`) bırakır; Baykuş'un sözleri,
 haritada kurbağanın durup durmaması buna göre değişir. Hikâye bu bayraklarla dallanır.
 
-## Prototipte ne var (çalışıyor)
-- Kütüphane + bahçe haritası (32×17 döşeme), çarpışma, oyuncuyu izleyen ve kenarda duran kamera, y'ye göre sıralama.
-- Klavye (yön/WASD, Z/Enter, X/Shift ile koşma) ve telefonda ekran yön tuşları + A/B; savaş menüsü ve şıklara dokunarak da seçilir.
-- NPC (Baykuş Bilge), daktilo efektli diyalog kutusu, seçimli diyalog (kitabı al / alma), tabela.
-- Kayıt yıldızı: canı doldurur, `localStorage`'a kaydeder; ölünce son kayda dönülür.
-- Hafız Kurbağa savaşı: BİL / KONUŞ / ÇANTA / AFFET, 15 sn soru süresi, kaçınma sırası, hasar/barış çubukları, XP ve altın, seviye atlama.
-- Ekran okuyucu için durum metni (`aria-live`), `prefers-reduced-motion`.
-- Piksel çizimler ve döşemeler koddan üretiliyor (dosya yok). Hepsi geçici, gerçek çizimle değişecek.
+## Oyunda şu an ne var (Hikâye modu, `/rpg.html`)
+- **Hikâye: Unutuş Gölgesi.** Oyun tarihini silen bir gölge; Baykuş Bilge seni yola çıkarır. Üç Bilgi Taşı'nı toplayıp Gölge'nin salonuna girersin.
+- **Dört bölge:** Kütüphane ve Bahçe, Retro Köyü (akşam ışığı, ateş böcekleri), Yankı Mağarası (karanlık, meşale ve kristal ışıkları), Unutuş Salonu.
+  Kapılar, kilitli geçitler, bölge adı afişi ve kararma geçişleri.
+- **Karakterler:** Baykuş Bilge, Muhtar Pikselbey, dükkâncı Nergis (çay ve simit satar), Ece (ipuçları), köyün kedisi; bekçiler Hafız Kurbağa,
+  Kartuş Böceği, Pikselli Yarasa; boss Unutuş Gölgesi. Konuşmalar ilerlemeye göre değişir, konuşan kişinin portresi görünür.
+- **Savaş:** BİL (doğru cevap hasar verir, hızlı cevap daha çok), KONUŞ (her düşmana özel 3 seçenek, biri soruyla barış), ÇANTA, AFFET.
+  Düşman sırası 6 farklı kaçınma deseni: yağan soru işaretleri, uçan sinekler, uyarılı halka patlaması, seken kartuşlar, uyarılı lazerler, sarmal.
+  Boss yarı canın altında iki deseni birleştirir. Yanlış cevap sonraki saldırıyı uzatır ve hızlandırır.
+- **Üç son:** herkesi affedersen Barış, karışık seçimde Denge, Gölge'yi yenersen Sessiz son; ardından jenerik, Baykuş'un sözleri de buna göre değişir.
+- **İlerleme:** XP ile seviye (her seviye +4 can), altın, çanta, kayıt yıldızları (`localStorage`). Giriş yapmış oyuncunun kahraman sınıfı rengi atkıya,
+  sınıf bonusu (+%20 hasar) savaşa gelir.
+- **Dokunmatik:** sanal joystick, A/B düğmeleri, haritada bir yere ya da kişiye dokununca oraya yürüyüp konuşma, ekranda parmak sürükleyerek yürüme,
+  kaçınmada parmak sürükleyerek yıldızı taşıma, savaşta büyük dokunma hedefleri, titreşim. Telefon dikey ve yatay düzen.
+- **Grafik:** koddan üretilen piksel sanat; 4 yön × 4 kare yürüme, döşeme türevleri, akan su, karanlık haritalarda gerçek zamanlı ışık,
+  bölgeye göre parçacıklar ve renk tonu, her bölgeye özel savaş arka planı, karşılaşma geçişi, isabet parçacıkları.
 
-Bilerek yapılmayanlar: sunucu bağlantısı (sorular yerel, ödül kaydedilmiyor), ses, birden çok oda, gerçek piksel sanat.
+Bilerek yapılmayanlar: sunucu bağlantısı (sorular yerel, ödül kaydedilmiyor), ses ve müzik, çizerden gelen gerçek piksel sanat.
 
 ## Mevcut yapıdan neyi yeniden kullanırız
 - **Soru bankası** (`src/questions*.js`, 1.400+ soru, aynı `[soru, doğru, yanlış×3]` biçimi): düşman türüne göre kategori
