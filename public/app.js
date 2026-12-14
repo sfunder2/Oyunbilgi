@@ -359,6 +359,7 @@
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'İstek başarısız.');
+    if (data && data.xpGrant) window.OyunXP?.show(data.xpGrant); // her eylemin XP ödülü
     return data;
   }
 
@@ -1656,7 +1657,8 @@
       loot.firstVictory ? 'İlk zafer yaratık günlüğüne işlendi.' : '',
       loot.rewards.length ? 'Yeni unvan ve sancak · ' + loot.rewards.join(', ') : '',
     ].filter(Boolean).join(' ');
-    const xpGain = meNow ? 10 + meNow.correct * 10 : 0;
+    const xpGain = meNow?.xp?.xp ?? 0; // sunucunun verdiği gerçek XP (azalan getiri dahil)
+    if (meNow?.xp) window.OyunXP?.show(meNow.xp);
     $('#resultPoints').textContent = meNow?.points ?? 0;
     $('#resultCorrect').textContent = (meNow?.correct ?? 0) + '/' + summary.totalQuestions;
     $('#xpNum').textContent = '+' + xpGain;
