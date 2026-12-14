@@ -77,7 +77,10 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
     const user = auth.userFromToken(bearer(req));
     if (!user) return res.status(401).json({ error: 'Oturum bulunamadı.' });
     const league = leagueOf(user.stats.elo);
-    res.json({ username: user.username, stats: user.stats, league: league.name, leagueIcon: league.icon });
+    // İlk açılış her gün küçük bir giriş ödülü verir (günde bir kez).
+    const xpGrant = require('./xp').grant(user, 'daily_login', {}, now());
+    if (xpGrant) store.save();
+    res.json({ username: user.username, stats: user.stats, league: league.name, leagueIcon: league.icon, xpGrant });
   });
   app.get('/api/profile', (req, res) => {
     const user = auth.userFromToken(bearer(req));
@@ -126,14 +129,16 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.get('/api/shop', arenaRoute(user => require('./shop').snapshot(user)));
   app.post('/api/shop/buy', arenaRoute((user, req) => require('./shop').buy(store, user, String(req.body?.id || ''))));
   app.post('/api/shop/equip', arenaRoute((user, req) => require('./shop').equip(store, user, String(req.body?.slot || ''), req.body?.id === null ? null : String(req.body?.id || ''))));
-  app.post('/api/shop/chest', arenaRoute(user => require('./shop').openChest(store, user)));
+  app.post('/api/shop/chest', arenaRoute(user => { const out = require('./shop').openChest(store, user); const xpGrant = require('./xp').grant(user, 'chest', {}, now()); if (xpGrant) store.save(); return { ...out, xpGrant }; }));
   app.get('/api/hero', arenaRoute(user => require('./hero').sheet(user)));
-  app.post('/api/hero', arenaRoute((user, req) => require('./hero').save(store, user, req.body || {})));
+  app.post('/api/hero', arenaRoute((user, req) => { const out = require('./hero').save(store, user, req.body || {}); const xpGrant = out.class ? require('./xp').grant(user, 'hero_class', { key: 'first' }, now()) : null; if (xpGrant) store.save(); return { ...out, xpGrant }; }));
   app.get('/api/expedition', arenaRoute(user => expedition.snapshot(store, user)));
   app.post('/api/expedition', arenaRoute((user, req) => expedition.save(store, user, req.body?.equipped)));
   app.get('/api/arena',arenaRoute(u=>{const p=platform.profile(u);return {profile:p,coaching:platform.recommend(p),requests:(store.data.friendRequests||[]).filter(r=>r.to===u.username)};}));
   app.post('/api/arena/friends',arenaRoute((u,req)=>{const other=auth.getUser(String(req.body.username||''));if(!other)throw Error('Oyuncu bulunamadı.');if(platform.profile(u).friends.includes(other.username))throw Error('Zaten arkadaşsınız.');platform.friendRequest(store,u.username,other.username);return {ok:true};}));
-  app.post('/api/arena/accept',arenaRoute((u,req)=>{platform.acceptFriend(store,u,req.body.id,auth.getUser);return {ok:true};}));
+  app.post('/api/arena/accept',arenaRoute((u,req)=>({ok:true,xpGrant:platform.acceptFriend(store,u,req.body.id,auth.getUser)})));
+  app.get('/api/xp', arenaRoute(user => require('./xp').today(user, now())));
+  app.post('/api/xp/rpg', arenaRoute((user, req) => { const xpGrant = require('./xp').rpg(user, req.body || {}, now()); if (xpGrant) store.save(); return { xpGrant }; }));
   app.get('/api/personalization',arenaRoute(u=>require('./personalization').snapshot(store,u,now())));
   app.post('/api/personalization',arenaRoute((u,req)=>require('./personalization').save(store,u,req.body,now())));
   app.get('/api/season',arenaRoute(u=>require('./season').snapshot(store,u.username,now())));
@@ -180,7 +185,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
         m.reward = require('./shop').award(u, { correct: m.correct, won, bossDefeated: summary.bossDefeated === true, variant: summary.variant }, now());
       }
     }
-    platform.recordProgress(summary,auth.getUser);
+    platform.recordProgress(summary,auth.getUser,now());
     require('./season').record(store,summary,now());
     store.data.matches.push(summary);
     if (store.data.matches.length > 500) store.data.matches.splice(0, store.data.matches.length - 500);

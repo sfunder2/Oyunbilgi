@@ -178,6 +178,7 @@ function init(){
   // Ödül, satın alma ve maç sonrası altın/XP güncellensin
   document.addEventListener('click',e=>{if(e.target.closest('.shop-buy, [data-chest], .chest-open, #shopRoot button'))setTimeout(refreshHud,600);});
   setInterval(()=>{if(document.body.dataset.view==='lobby'&&!document.hidden)refreshHud();},30000);
+  window.addEventListener('oyun:xp',()=>setTimeout(refreshHud,300)); // XP kazanılınca seviye çubuğu tazelenir
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 window.ArenaShell={refresh:refreshHud,scene};

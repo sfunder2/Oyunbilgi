@@ -143,6 +143,13 @@ const M = () => MAPS[P.map];
   } catch { /* çevrimdışı: varsayılan kahraman */ }
 })();
 
+// Hikâye eylemleri hesabın XP'sine yazılır. Miktarı ve sınırları sunucu belirler; giriş yoksa sessizce geçer.
+function reportXp(body) {
+  const token = localStorage.getItem('oyunbilgi.token'); if (!token) return;
+  fetch('/api/xp/rpg', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) })
+    .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.xpGrant) window.OyunXP?.show(d.xpGrant); }).catch(() => {});
+}
+
 /* ================= Harita, çarpışma, kapılar ================= */
 const tileAt = (tx, ty, m = M()) => (tx < 0 || ty < 0 || tx >= m.rows[0].length || ty >= m.rows.length ? '#' : m.rows[ty][tx]);
 const entities = (m = M()) => m.entities.filter((e) => !(e.hideIf && e.hideIf(P.flags)));
@@ -187,6 +194,7 @@ function travel(map, tx, ty, dir) {
   game.after = () => {
     P.map = map; P.x = tx * TILE; P.y = ty * TILE - 6; P.dir = dir || P.dir; doorLock = doorAt(tx, ty) || null;
     game.fadeTo = 0; game.banner = { text: M().name, t: 2.6 }; say(M().name);
+    if (map !== START.map) reportXp({ event: 'region', id: map });
     resetParticles();
   };
 }
@@ -487,6 +495,7 @@ function answer(i) {
   const qz = B.quiz; if (qz.answered !== null) return;
   qz.answered = i;
   const ok = i === qz.right, L = battleLayout();
+  if (ok) reportXp({ event: 'answer' });
   setTimeout(() => {
     if (qz.purpose === 'attack') {
       if (ok) {
@@ -522,6 +531,7 @@ function endDodge() {
 }
 function endBattle(result) {
   P.flags[B.def.flag] = result;
+  reportXp({ event: 'battle', id: B.id, result });
   const r = result === 'affedildi' ? B.def.spare : B.def.win;
   P.gold += r.gold; P.xp += r.xp;
   let up = false;
@@ -531,7 +541,7 @@ function endBattle(result) {
   battleText(`Kazandın! ${r.xp} XP ve ${r.gold} altın.${stone}${up ? ` Seviye ${P.lv}!` : ''}`, () => leaveBattle(boss ? playEnding : null));
 }
 function leaveBattle(then) { game.fadeTo = 1; game.after = () => { game.mode = 'world'; game.fadeTo = 0; save(); then?.(); }; }
-function playEnding() { openDialog(ENDING(P), () => { game.mode = 'credits'; game.credits = 0; save(); }); }
+function playEnding() { reportXp({ event: 'ending' }); openDialog(ENDING(P), () => { game.mode = 'credits'; game.credits = 0; save(); }); }
 
 // Savaş ekranı yerleşimi: geniş ekranda tek sıra menü, dar ekranda 2×2 menü; kısa ekranda küçük düşman.
 function battleLayout() {

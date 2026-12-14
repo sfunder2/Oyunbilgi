@@ -49,6 +49,7 @@ function createTeams({ store, daily, auth, now = Date.now }) {
     while (store.data.teams[id]);
     store.data.teams[id] = { id, name, owner: username, members: [username], joinMode: 'request', description: '', elo: START_ELO, wins: 0, losses: 0, draws: 0, createdAt: new Date(now()).toISOString() };
     closeRequestsOf(username);
+    require('./xp').grant(auth && auth.getUser(username), 'team_join', { key: 'first' }, now());
     store.save();
     return view(username);
   }
@@ -63,6 +64,7 @@ function createTeams({ store, daily, auth, now = Date.now }) {
     if (team.members.length >= MAX_SIZE) throw new DomainError(`Takım dolu (en fazla ${MAX_SIZE} kişi).`);
     team.members.push(username);
     closeRequestsOf(username);
+    require('./xp').grant(auth && auth.getUser(username), 'team_join', { key: 'first' }, now());
     pushChat(team.id, username, `${username} takıma katıldı.`, true);
   }
 
@@ -372,6 +374,12 @@ function createTeams({ store, daily, auth, now = Date.now }) {
         if (winner === 'draw') { ta.draws += 1; tb.draws += 1; }
         else if (winner === ta.id) { ta.wins += 1; tb.losses += 1; }
         else { tb.wins += 1; ta.losses += 1; }
+      }
+      // Düelloda oynayan herkes XP alır; kazanan taraf daha çok.
+      for (const side of [d.a, d.b]) for (const name of side.roster) {
+        if (!daily.pointsOn(d.day, name).played) continue;
+        const result = winner === 'draw' ? 'draw' : winner === side.teamId ? 'win' : 'loss';
+        require('./xp').grant(auth && auth.getUser(name), 'duel', { result }, now());
       }
       changed = true;
     }

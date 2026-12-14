@@ -92,6 +92,9 @@ function createDaily({ store, auth, now = Date.now }) {
       d.best = Math.max(d.best, d.streak);
       d.lastDay = day;
     }
+    // Günün sorularını bitirmek XP verir: doğru sayısı, kusursuz bonusu ve seri bonusu.
+    const g = require('./xp').grant(u, 'daily_quiz', { correct: s.correct, streak: d.streak }, at);
+    if (g) s.xp = g;
   }
 
   function record(s, q, choice, elapsed) {
@@ -198,6 +201,7 @@ function createDaily({ store, auth, now = Date.now }) {
       correctAnswer: last.correctAnswer,
       points: last.points,
       done: s.done,
+      xpGrant: s.done ? s.xp || null : null,
       result: s.done ? result(s, day) : null,
       next: s.done ? null : { ...pub(day, s.index), remainingMs: QUESTION_MS, durationMs: QUESTION_MS },
     };
