@@ -7,6 +7,7 @@
 //  2. Bir kez verilen ödüller (once): aynı anahtar ikinci kez ödül vermez.
 //  3. Azalan getiri: gün içinde toplam XP SOFT_CAP'i geçince kazanç yarıya, HARD_CAP'i geçince dörtte bire iner.
 const hero = require('./hero');
+const avciData = () => require('./avci');
 
 const SOFT_CAP = 1500;
 const HARD_CAP = 3000;
@@ -21,6 +22,9 @@ const RULES = Object.freeze({
   rpg_battle: { label: 'Hikâye: savaş', once: true, amount: ({ id, result }) => (RPG_BATTLES[id] ? RPG_BATTLES[id][result === 'affedildi' ? 'spare' : 'win'] : 0) },
   rpg_region: { label: 'Hikâye: yeni bölge', xp: 25, once: true },
   rpg_ending: { label: 'Hikâye: final', xp: 150, once: true },
+  avci_answer: { label: 'Gölge Avcısı: doğru cevap', xp: 5, dailyCap: 120, cooldownMs: 2000 },
+  avci_quest: { label: 'Gölge Avcısı: görev', once: true, amount: ({ id }) => (Object.hasOwn(avciData().QUESTS, id) ? avciData().QUESTS[id] : 0) },
+  avci_stone: { label: 'Gölge Avcısı: bilgi taşı', xp: 20, once: true },
   hero_class: { label: 'Sınıf seçimi', xp: 25, once: true },
   team_join: { label: 'Takıma katıldın', xp: 25, once: true },
   friend: { label: 'Yeni arkadaş', xp: 10, perDay: 3 },
@@ -131,4 +135,20 @@ function rpg(user, body = {}, now = Date.now()) {
   throw Error('Geçersiz olay.');
 }
 
-module.exports = { RULES, RPG_BATTLES, RPG_REGIONS, SOFT_CAP, HARD_CAP, grant, today, rpg, dayKey };
+/** Gölge Avcısı (3D RPG) olayları: görev bitişi ve bilgi taşı. Kimlikler sunucudaki listeden doğrulanır. */
+function avci(user, body = {}, now = Date.now()) {
+  const event = String(body.event || '');
+  const id = String(body.id || '');
+  const data = avciData();
+  if (event === 'quest') {
+    if (!Object.hasOwn(data.QUESTS, id)) throw Error('Geçersiz görev.');
+    return grant(user, 'avci_quest', { key: id, id }, now);
+  }
+  if (event === 'stone') {
+    if (!data.STONES.includes(id)) throw Error('Geçersiz bilgi taşı.');
+    return grant(user, 'avci_stone', { key: id }, now);
+  }
+  throw Error('Geçersiz olay.');
+}
+
+module.exports = { avci, RULES, RPG_BATTLES, RPG_REGIONS, SOFT_CAP, HARD_CAP, grant, today, rpg, dayKey };

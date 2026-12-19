@@ -26,6 +26,7 @@ const P={
   plus:'M12 4v16M4 12h16',
   book:'M4 4.5c3-1 5.5-.5 8 1.5v14c-2.5-2-5-2.5-8-1.5zM20 4.5c-3-1-5.5-.5-8 1.5v14c2.5-2 5-2.5 8-1.5z',
   target:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 12.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z',
+  sword:'M20.5 3.5 10 14M20.5 3.5h-4L7.5 12.5M20.5 3.5v4L11.5 16.5M6 13l5 5M8.5 15.5 4 20M3.5 19l1.5 1.5',
   coin:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v10M9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2',
 };
 function icon(name,cls='gs-icon'){
@@ -50,6 +51,7 @@ function decorateNav(){
   for(const b of document.querySelectorAll('.ux-home-actions [data-ux-go]'))swapIcon(b,NAV_ICON[b.dataset.uxGo]==='hero'?'target':NAV_ICON[b.dataset.uxGo]);
   // Hikâye modu: gezilebilir 2D RPG ayrı sayfada açılır
   for(const b of document.querySelectorAll('[data-story-mode]'))swapIcon(b,'book'); // tıklama index.html'de, JS'e bağlı değil
+  for(const b of document.querySelectorAll('[data-avci-mode]'))swapIcon(b,'sword'); // 3D RPG: Gölge Avcısı
   const qa={daily:'daily',quick:'bolt',rival:'target',team:'shield'};
   for(const b of document.querySelectorAll('#quickActions [data-qa]'))swapIcon(b,qa[b.dataset.qa]);
   const join=$('#joinToggle'),create=$('#createToggle');

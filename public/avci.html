@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Gölge Avcısı: Albastı'nın Sisi · Oyunbilgi 3D RPG</title>
+  <meta name="description" content="Oyunbilgi'nin 3D açık dünya RPG'si: kılıcın ve oyun bilginle canavar avla.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#120e0a">
+  <link rel="stylesheet" href="avci/avci.css?v=1">
+</head>
+<body class="avci">
+  <canvas id="view" aria-hidden="true"></canvas>
+  <div id="touchZone" class="touch-zone" aria-hidden="true"></div>
+  <div class="letterbox" aria-hidden="true"><i></i><i></i></div>
+  <p id="loading" class="loading">Dünya yükleniyor…</p>
+
+  <!-- HUD -->
+  <div class="hud" id="hud">
+    <section class="vitals" aria-label="Durum">
+      <div class="who"><span class="lvl" title="Seviye"><b id="lv">1</b></span><span id="nm">Avcı</span></div>
+      <div class="bar hp" id="hp" title="Can"><i></i><em id="hpTxt"></em></div>
+      <div class="bar sta" id="sta" title="Dayanıklılık"><i></i></div>
+      <div class="bar foc" id="foc" title="Odak: dolunca Bilgi Vuruşu hazır"><i></i><em>ODAK</em></div>
+      <div class="inv"><span title="Şifalı çay (H)">🍵 <b id="pot">3</b></span><span title="Altın">◉ <b id="gold">0</b></span></div>
+    </section>
+    <section class="nav" aria-label="Harita ve görev">
+      <canvas id="map" width="164" height="164" aria-label="Mini harita"></canvas>
+      <div class="tracker"><small id="trTitle"></small><p id="trText"></p></div>
+    </section>
+    <div class="enemy" id="enemyBar" hidden><span id="ebName"></span><div class="ebar"><i id="ebFill"></i></div></div>
+    <div class="prompt" id="prompt" hidden><kbd class="k-desk">E</kbd><span id="promptTxt"></span></div>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="banner" id="banner"><b></b><small></small></div>
+    <div class="topbtns">
+      <button type="button" data-act="journal" title="Görevler (J)">📜<span>Görevler</span></button>
+      <button type="button" data-act="menu" title="Menü (Esc)">☰<span>Menü</span></button>
+    </div>
+    <p class="keys k-desk">Sol tık kılıç · Boşluk takla · Q işaret · F Bilgi Vuruşu · E konuş · R Sezgi · H iksir · Shift koş</p>
+  </div>
+  <div id="floaters" class="floaters" aria-hidden="true"></div>
+
+  <!-- Dokunmatik kontroller -->
+  <div class="stick" id="stick" aria-hidden="true"><i></i></div>
+  <nav class="pad" aria-label="Dokunmatik kontroller">
+    <button type="button" class="b-attack" data-act="attack" aria-label="Kılıç">⚔</button>
+    <button type="button" class="b-dodge" data-act="dodge" aria-label="Takla">⤿</button>
+    <button type="button" class="b-sign" data-act="sign" aria-label="Alev İşareti">🔥</button>
+    <button type="button" class="b-strike" data-act="strike" aria-label="Bilgi Vuruşu">?</button>
+    <button type="button" class="b-use" data-act="use" aria-label="Etkileşim">E</button>
+    <button type="button" class="b-sezgi" data-act="sezgi" aria-label="Sezgi">👁</button>
+    <button type="button" class="b-potion" data-act="potion" aria-label="İksir">🍵</button>
+    <button type="button" class="b-sprint" data-act="sprint" aria-label="Koş">»</button>
+  </nav>
+
+  <!-- Diyalog -->
+  <section class="ov dialog" id="dialog" hidden aria-live="polite">
+    <div class="dlg-box">
+      <h2 id="dlgWho"></h2>
+      <p id="dlgText"></p>
+      <div class="dlg-opts" id="dlgOpts"></div>
+      <button type="button" class="dlg-next" id="dlgNext">Devam ▸</button>
+    </div>
+  </section>
+
+  <!-- Soru -->
+  <section class="ov quiz" id="quiz" hidden role="dialog" aria-modal="true" aria-labelledby="qzTitle">
+    <div class="qz-box">
+      <header><h2 id="qzTitle">Bilgi</h2><small id="qzCat"></small></header>
+      <div class="qz-timer"><i id="qzBar"></i></div>
+      <p id="qzText"></p>
+      <div class="qz-opts" id="qzOpts"></div>
+    </div>
+  </section>
+
+  <!-- Görev günlüğü -->
+  <section class="ov journal" id="journal" hidden role="dialog" aria-modal="true" aria-labelledby="jrH">
+    <div class="paper">
+      <h2 id="jrH">Avcının Günlüğü</h2>
+      <div class="stats" id="jrStats"></div>
+      <div id="jrList"></div>
+      <button type="button" id="jrClose">Kapat</button>
+    </div>
+  </section>
+
+  <!-- Menü -->
+  <section class="ov menu" id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="mnH">
+    <div class="mn-box">
+      <p class="eyebrow">OYUNBİLGİ · 3D RPG</p>
+      <h1 id="mnH">Gölge Avcısı<small>Albastı'nın Sisi</small></h1>
+      <p class="pitch">Sisli bir vadide canavar avcısısın. Kılıcınla dövüş, izleri sür, köylülere yardım et. Her Bilgi Vuruşu, her mühür ve her ikna bir oyun bilgisi sorusu.</p>
+      <div class="mn-btns">
+        <button type="button" id="mnContinue" class="primary">Oyna</button>
+        <button type="button" id="mnNew" hidden>Yeni oyun</button>
+      </div>
+      <div class="mn-opts">
+        <label>Grafik <select id="mnQuality"><option value="oto">Otomatik</option><option value="dusuk">Düşük</option><option value="orta">Orta</option><option value="yuksek">Yüksek</option></select></label>
+        <small>Şu an: <span id="qualityNow"></span></small>
+        <button type="button" id="mnSound">Ses: Açık</button>
+        <a href="/">‹ Lobiye dön</a>
+      </div>
+      <p class="mn-help k-desk">WASD yürü · Fare bak · Sol tık kılıç (3'lü kombo) · Boşluk takla · Q Alev İşareti · F Bilgi Vuruşu · E konuş · R Sezgi · H iksir · J görevler</p>
+      <p class="mn-help k-touch">Solda yürü, sağda kaydırarak bak. Sağdaki düğmeler: kılıç, takla, işaret, Bilgi Vuruşu.</p>
+    </div>
+  </section>
+
+  <section class="ov dead" id="dead" hidden role="dialog" aria-modal="true">
+    <div class="mn-box"><h1>Yenildin</h1><p>Avcılar düşer ama yeniden kalkar. Son dinlendiğin kamp ateşinde uyanacaksın; görevlerin yerinde.</p><button type="button" id="deadBtn" class="primary">Kamp ateşinde uyan</button></div>
+  </section>
+  <section class="ov end" id="end" hidden role="dialog" aria-modal="true">
+    <div class="mn-box"><p class="eyebrow">SÖZLEŞME TAMAMLANDI</p><h1>Sis Dağıldı</h1><p>Albastı yenildi, Kırkpınar yeniden güneşe kavuştu. Ama vadide hâlâ bulunmayı bekleyen Bilgi Taşları var.</p><div class="stats" id="endStats"></div><button type="button" id="endBtn" class="primary">Keşfe devam et</button></div>
+  </section>
+
+  <p class="sr" id="live" role="status" aria-live="polite"></p>
+  <script src="xp-toast.js?v=1"></script>
+  <script type="module" src="avci/avci.js?v=1"></script>
+  <noscript><p class="loading">Gölge Avcısı için JavaScript ve WebGL gerekir.</p></noscript>
+</body>
+</html>
