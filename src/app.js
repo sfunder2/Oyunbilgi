@@ -139,6 +139,18 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.post('/api/arena/accept',arenaRoute((u,req)=>({ok:true,xpGrant:platform.acceptFriend(store,u,req.body.id,auth.getUser)})));
   app.get('/api/xp', arenaRoute(user => require('./xp').today(user, now())));
   app.post('/api/xp/rpg', arenaRoute((user, req) => { const xpGrant = require('./xp').rpg(user, req.body || {}, now()); if (xpGrant) store.save(); return { xpGrant }; }));
+  // Gölge Avcısı (3D RPG): soru sunucudan gelir, cevap sunucuda kontrol edilir; giriş varsa doğru cevap XP verir.
+  app.get('/api/avci/soru', (req, res) => res.json(require('./avci').ask(String(req.query.tema || 'genel'), now())));
+  app.post('/api/avci/cevap', (req, res) => {
+    try {
+      const out = require('./avci').check(req.body?.id, req.body?.choice, now());
+      const u = auth.userFromToken(bearer(req));
+      const xpGrant = u && out.correct ? require('./xp').grant(u, 'avci_answer', {}, now()) : null;
+      if (xpGrant) store.save();
+      res.json({ ...out, xpGrant });
+    } catch (e) { res.status(400).json({ error: e.message }); }
+  });
+  app.post('/api/xp/avci', arenaRoute((user, req) => { const xpGrant = require('./xp').avci(user, req.body || {}, now()); if (xpGrant) store.save(); return { xpGrant }; }));
   app.get('/api/personalization',arenaRoute(u=>require('./personalization').snapshot(store,u,now())));
   app.post('/api/personalization',arenaRoute((u,req)=>require('./personalization').save(store,u,req.body,now())));
   app.get('/api/season',arenaRoute(u=>require('./season').snapshot(store,u.username,now())));
