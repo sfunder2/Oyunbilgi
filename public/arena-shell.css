@@ -113,7 +113,9 @@ body.game-shell[data-view=auth] #userbox{display:none}
     background:radial-gradient(circle at 40% 30%,#fff1c2,#ffcf6b 40%,#c98a22)!important;border:3px solid #2a1c08!important;box-shadow:0 0 0 3px var(--gs-gold),0 0 22px #ffb347aa,0 6px 0 #6b4510!important}
   body.game-shell .bottomnav .gs-dock-play .gs-icon{width:30px;height:30px;fill:currentColor}
   body.game-shell[data-view=lobby] main{padding-bottom:110px}
-  body.game-shell .ux-mobile-more{gap:6px}
+  body.game-shell .ux-mobile-more{gap:6px;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  body.game-shell .ux-mobile-more::-webkit-scrollbar{display:none}
+  body.game-shell .ux-mobile-more button{flex:0 0 auto;white-space:nowrap}
   body.game-shell .ux-mobile-more button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:20px;font-size:.8rem;font-weight:800;background:linear-gradient(180deg,#1f2340,#12152a);border:2px solid #3a2f22;color:#e8dcc2}
   body.game-shell .ux-mobile-more button .gs-icon{width:18px;height:18px}
   body.game-shell .ux-mobile-more [data-ux-go=campaignHub]{color:#2a1700!important;background:linear-gradient(180deg,#ffe08a,#d79a2b)!important;border-color:#fff1c2!important}
