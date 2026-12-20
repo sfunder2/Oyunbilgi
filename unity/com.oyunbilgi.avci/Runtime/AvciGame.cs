@@ -199,7 +199,7 @@ namespace Oyunbilgi.Avci
             if (Paused || over || Hunter.Dead) return;
             if (Hunter.focus < 100f) { bridge.Event("odak-az", ""); return; }
             quizOpen = true; Time.timeScale = 0f;
-            Cursor.lockState = CursorLockMode.None;
+            if (!Hunter.TouchMode) Cursor.lockState = CursorLockMode.None;
             bridge.Ask(wave % 3 == 0 ? "boss" : "savas");
         }
 

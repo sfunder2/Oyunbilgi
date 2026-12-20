@@ -18,6 +18,10 @@ namespace Oyunbilgi.Avci
         float rollT = -1, hurtT, castT;
         Vector3 rollDir;
         // Dokunmatik
+        // Dokunmatik cihazda fare yolu hiç kullanılmaz: dokunuşlar fare tıkı gibi de gelir ve fare kilidi
+        // (Cursor.lockState) dokunma olayının içinde istenince Unity WebGL "SuspendError" ile çöküyor.
+        public static bool TouchMode;
+        bool htmlAttack;
         int stickId = -1, lookId = -1; Vector2 stickOrigin, stickNow, lookLast, lookStart; float lookStartT;
 
         public void Init(AvciGame g, GameObject model, OrbitCamera c) { game = g; anim = new Anim(model); cam = c; anim.Loop("Idle"); }
@@ -115,12 +119,13 @@ namespace Oyunbilgi.Avci
         public void HtmlAction(string a)
         {
             if (a == "iksir") Drink();
+            else if (a == "saldir") htmlAttack = true;
             else if (a == "takla" && !Dead && rollT <= 0) StartRoll(stickId >= 0 ? (stickNow - stickOrigin) / 80f : Vector2.zero);
         }
 
         Vector2 ReadMove(out bool attack, out bool roll, out Vector2 look)
         {
-            attack = false; roll = false; look = Vector2.zero;
+            attack = htmlAttack; htmlAttack = false; roll = false; look = Vector2.zero;
             var m = Vector2.zero;
             var kb = Keyboard.current;
             if (kb != null)
@@ -134,8 +139,8 @@ namespace Oyunbilgi.Avci
             }
             var mouse = Mouse.current;
             var ts = Touchscreen.current;
-            bool touching = ts != null && ts.primaryTouch.isInProgress;
-            if (mouse != null && !touching)
+            if (Application.isMobilePlatform || (ts != null && ts.primaryTouch.isInProgress)) TouchMode = true;
+            if (mouse != null && !TouchMode)
             {
                 if (mouse.leftButton.wasPressedThisFrame)
                 {
