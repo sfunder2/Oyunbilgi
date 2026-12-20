@@ -65,6 +65,9 @@ namespace Oyunbilgi.Avci.Editor
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.None;
             PlayerSettings.WebGL.memorySize = 256;
+            // WebAssembly 2023 hedefi JSPI (WebAssembly.Suspending) kullanıyor; telefonda dokunma olayı içinden
+            // "SuspendError: trying to suspend without WebAssembly.promising" hatasıyla çöküyor. Klasik hedef kullanılır.
+            PlayerSettings.WebGL.wasm2023 = false;
             PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.WebGL, ManagedStrippingLevel.Medium);
             AssetDatabase.SaveAssets();
             Debug.Log("[Oyunbilgi] Avcı sahnesi kuruldu: " + ScenePath);
