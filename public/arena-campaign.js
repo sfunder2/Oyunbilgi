@@ -132,7 +132,7 @@ function enemy(root,e,feedback){
   v.stage.style.setProperty('--backdrop','url(/arena-6/'+e.backdrop+'-small.webp)');
   root.dataset.tier=String(e.stage||0);
   // Oyuncunun sınıf figürü düşmanın karşısında; sınıfa göre saldırı efekti CSS'te.
-  if(e.hero){root.dataset.hero=e.hero;const src='/arena-7/hero-'+encodeURIComponent(e.hero)+'.svg';if(v.hero.getAttribute('src')!==src)v.hero.src=src;}
+  if(e.hero){root.dataset.hero=e.hero;const src='/arena-7/cast-'+encodeURIComponent(e.hero)+'.webp';if(v.hero.getAttribute('src')!==src)v.hero.src=src;}
   else delete root.dataset.hero;
   if(v.img.dataset.realm!==e.realm){v.img.dataset.realm=e.realm;creature(v.img,e);}
   v.name.textContent=e.name;

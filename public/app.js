@@ -1459,6 +1459,28 @@
     return boss.armored ? hp + ' · Zırhlı' : hp;
   }
 
+  const rivals = {classic:'altin',sprint:'buz',marathon:'kristal',media:'golge'};
+  function placeChampion(stage,variant,hasMedia) {
+    const scene=$('#arenaStage .clash');
+    scene.hidden=stage!=='arena'||hasMedia||!Object.hasOwn(rivals,variant);
+    if(scene.hidden && stage!=='boss')return;
+    const id=$('#heroHub').dataset.heroClass || 'nisanci';
+    const source='/arena-7/cast-'+encodeURIComponent(id)+'.webp';
+    if(stage==='boss'){
+      const ground=$('#bossWorld .boss-stage');
+      if(!ground)return;
+      let player=ground.querySelector('.champion');
+      if(!player){
+        player=document.createElement('img');
+        player.className='champion';player.alt='';
+        ground.prepend(player);
+      }
+      player.src=source;
+    }else{
+      scene.querySelector('.champion').src=source;
+      scene.querySelector('.guardian').src='/arena-7/enemy-'+rivals[variant]+'.svg';
+    }
+  }
   function onQuestion(q) {
     window.ArenaMedia?.stop();
     state.questionId=q.questionId;
@@ -1483,6 +1505,8 @@
     if(q.conquest)renderConquest(q.conquest);
     const stage = q.conquest ? '' : q.boss ? 'boss' : q.enemy ? 'enemy' : q.duel ? 'duel' : q.royaleScores ? 'royale' : 'arena';
     $('#view-game').dataset.stage = stage;
+    placeChampion(stage,variant,Boolean(q.image || q.media || q.audio));
+    delete $('#arenaStage').dataset.series;
     $('#view-game').dataset.solo = String(state.lastMode === 'solo');
     if (q.enemy) $('#sessionMode').textContent = 'Macera';
     $('#arenaStage').classList.toggle('hidden', stage !== 'arena');
@@ -1595,6 +1619,7 @@
       const idx = qn ? [...qn.parentElement.children].indexOf(qn) : -1;
       if (idx >= 0) (state.roundMarks ||= [])[idx] = !!mine.correct;
       stagePips($('#asPips'), $('#asPips').childElementCount, -1, state.roundMarks || []);
+      $('#arenaStage').dataset.series=mine.skipped?'skip':mine.correct && combo.n>=1?'combo':'single';
       stageFx($('#arenaStage'), mine.correct || mine.skipped, mine.skipped ? `PAS +${mine.points}` : mine.correct ? `+${mine.points} PUAN` : mine.choice === null ? 'SÜRE DOLDU' : 'YANLIŞ');
     }
     if(mine&&!mine.skipped){vibrate(mine.correct?35:[35,45,35]);if(stage==='royale')window.ArenaAtmosphere.effect($('#royaleWorld'),mine.correct?'hit':'miss',mine.correct?'+'+mine.points+' PUAN':'CAN KAYBI');else if(conquest)window.ArenaAtmosphere.effect(document.querySelector('.question-card'),mine.correct?'hit':'miss',mine.correct?'+'+mine.points+' PUAN':'SAVUNMA BAŞARISIZ');}
@@ -1685,6 +1710,11 @@
     ].filter(Boolean).join(' ');
     const xpGain = meNow?.xp?.xp ?? 0; // sunucunun verdiği gerçek XP (azalan getiri dahil)
     if (meNow?.xp) window.OyunXP?.show(meNow.xp);
+    const correct=meNow?.correct??0;
+    const total=summary.totalQuestions;
+    const hitRate=total?Math.round(100*correct/total):0;
+    $('#resultInsight').textContent=!total?'':hitRate+'% isabet · '+(correct===total?'Kusursuz maç!':(total-correct)+' soruda puan fırsatı kaldı');
+    $('#claimChest').classList.toggle('hidden',!meNow?.reward?.chest);
     $('#resultPoints').textContent = meNow?.points ?? 0;
     $('#resultCorrect').textContent = (meNow?.correct ?? 0) + '/' + summary.totalQuestions;
     $('#xpNum').textContent = '+' + xpGain;
@@ -1740,6 +1770,11 @@
     }
     try { await emit('room:create', { mode: state.lastMode || 'solo', variant: state.lastMode==='royale'?'royale':(state.lastVariant||'classic'), topic:state.lastTopic||null, bossId:state.lastBoss }); } catch (err) { $('#resultElo').textContent = err.message; }
   });
+  $('#claimChest').onclick=()=>{
+    show('lobby');
+    openHeroTab('treasure');
+    refreshLobby();
+  };
   $('#backBtn').addEventListener('click', () => {
     show('lobby');
     uxNavigate('lobbyTop', { focus: true });
@@ -1760,7 +1795,7 @@
     socket.on('chat:message', (m) => { addChat(m); if (m.username !== state.username) sfx.play('chat'); });
     socket.on('emoji:reaction', floatEmoji);
     socket.on('room:countdown', ({ ms }) => { $('#startHint').textContent = `Oda doldu, oyun ${Math.round(ms / 1000)} saniye içinde başlıyor…`; });
-    socket.on('game:start', () => { lastScores = null; state.jokers = { fifty: true, time: true, skip: true }; resetSkills(); });
+    socket.on('game:start', () => { combo.n=0; $('#combo').classList.add('hidden'); lastScores = null; state.jokers = { fifty: true, time: true, skip: true }; resetSkills(); });
     socket.on('game:jokers', ({ jokers, hidden, skills, armed }) => { state.jokers = jokers; if (skills) { resetSkills(); state.skills.available = skills; state.skills.armed = new Set(armed || []); } hideOptions(hidden); renderJokers(); });
     socket.on('game:extended', ({ by, remainingMs, durationMs }) => {
       startTimer(durationMs, remainingMs);
