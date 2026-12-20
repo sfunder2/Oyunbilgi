@@ -376,7 +376,11 @@ async function run() {
       const artPrefix = variant === 'marathon' ? 'mode-' : 'deck-';
       assert.match(await desktop.locator('#view-game .question-card').evaluate(element => getComputedStyle(element).backgroundImage),
         new RegExp(artPrefix + variant + '\\.webp'));
-      if (variant === 'classic') await capture(desktop, name, '#view-game .question-card');
+      assert.ok(await desktop.locator('#arenaStage').evaluate(el=>getComputedStyle(el).backgroundImage.includes('/arena-7/')));
+      if (variant === 'classic') {
+        await desktop.locator('#arenaStage .champion').evaluate(image=>image.decode());
+        await capture(desktop, name, '#view-game .question-card');
+      }
     }
 
     await desktop.reload();
@@ -406,6 +410,7 @@ async function run() {
     assert.equal(await desktop.locator('#winnerBanner').getAttribute('data-outcome'), 'win');
     assert.equal(await mobile.locator('#winnerBanner').getAttribute('data-outcome'), 'loss');
     assert.equal(await desktop.locator('#resultCorrect').textContent(), '2/2');
+    assert.match(await desktop.locator('#resultInsight').textContent(),/100%/);
     assert.equal(await mobile.locator('#resultCorrect').textContent(), '0/2');
     assert.equal(await desktop.locator('#mvpCard b').textContent(), 'desktop');
     await assertFits(mobile);

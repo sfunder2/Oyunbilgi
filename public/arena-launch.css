@@ -57,3 +57,48 @@ body.game-shell #view-lobby #launch #heroPlay{grid-column:2;grid-row:1;letter-sp
   body.game-shell #view-lobby #sideNav{display:flex;flex-direction:column;overflow-x:hidden;align-items:stretch}
   body.game-shell .compact-nav #sideNav .gs-icon-slot{width:24px}
 }
+
+/* Özgün OpenAI sahneleri. Mod ve soru aynı sahneyi paylaşır. */
+#modeStage[data-selected-mode=classic],#view-game[data-variant=classic]{--vista:url('/arena-7/deck-classic.webp')}
+#modeStage[data-selected-mode=sprint],#view-game[data-variant=sprint]{--vista:url('/arena-7/deck-sprint.webp')}
+#modeStage[data-selected-mode=marathon],#view-game[data-variant=marathon]{--vista:url('/arena-7/mode-marathon.webp')}
+#modeStage[data-selected-mode=media],#view-game[data-variant=media]{--vista:url('/arena-7/deck-media.webp')}
+#modeStage .mode-stage-art{background-image:var(--vista,var(--stage-art))}
+#view-game:is([data-variant=classic],[data-variant=sprint],[data-variant=marathon],[data-variant=media]){--round-scene:var(--vista)}
+#arenaStage{
+  background:linear-gradient(#040b1bc9,transparent 42%,#050a17dd),var(--vista,url('/arena-6/match-hall.webp')) center 42%/cover;
+}
+#arenaStage .as-hud{background:radial-gradient(ellipse at 50% 30%,#05101cd6,transparent 70%)}
+#arenaStage .as-hud h2{color:#fff7de;text-shadow:0 2px 8px #000,0 0 20px #10101d}
+#arenaStage .as-pips{max-width:48%;padding:10px 12px;background:#06101eaa;border-radius:8px}
+#arenaStage .clash{position:absolute;inset:0 0 var(--overlap);overflow:hidden;pointer-events:none;--glow:#ffe097}
+#arenaStage .clash img,#bossWorld .champion{
+  position:absolute;bottom:0;width:24%;height:88%;object-fit:contain;object-position:center bottom
+}
+#arenaStage .champion,#bossWorld .champion{left:5%;mask-image:linear-gradient(black 78%,transparent)}
+#arenaStage .guardian{right:5%;bottom:6%;height:68%;object-position:center}
+#view-game #bossWorld .champion{height:clamp(80px,calc(100% - var(--overlap) - 24px),420px);bottom:var(--overlap);z-index:2;pointer-events:none}
+#view-game #enemyWorld .enemy-hero{object-fit:contain;object-position:bottom;mask-image:linear-gradient(black 80%,transparent);height:min(66%,calc(100% - var(--overlap) - 12px))}
+#arenaStage .clash i{position:absolute;top:65%;left:18%;width:16%;height:6px;border-radius:100%;background:linear-gradient(90deg,transparent,var(--glow),white);opacity:0;box-shadow:0 0 13px 4px var(--glow)}
+#arenaStage[data-series=combo] .clash i{--glow:#6deaff;height:13px}
+#arenaStage[data-fx=miss] .clash i{--glow:#ff6c68;rotate:180deg}
+#resultInsight{color:var(--ice);font-weight:650}
+#claimChest{margin:10px auto;min-height:44px}
+@media(max-width:680px){
+  #arenaStage .clash img{width:30%;height:65%}
+  #arenaStage .champion{left:0}
+  #arenaStage .guardian{right:0;bottom:1%}
+  #arenaStage .as-pips{max-width:40%;gap:7px}
+  #arenaStage .as-pips i{width:10px;height:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-graphics=low]) #arenaStage[data-fx=hit]:not([data-series=skip]) .clash i{animation:bolt-cross .54s ease-in both}
+  html:not([data-graphics=low]) #arenaStage[data-fx=miss] .clash i{animation:bolt-cross .54s ease-out reverse both}
+  html:not([data-graphics=low]) #arenaStage[data-fx=hit]:not([data-series=skip]) .guardian,
+  html:not([data-graphics=low]) #arenaStage[data-fx=miss] .champion{animation:clash-flash .38s .4s ease-out}
+  html:not([data-graphics=low]) #bossWorld:is([data-exchange=strike],[data-exchange=critical]) .champion,
+  html:not([data-graphics=low]) #arenaStage[data-fx=hit]:not([data-series=skip]) .champion{animation:clash-step .55s ease-out}
+  @keyframes bolt-cross{0%{opacity:0}18%,80%{opacity:1}100%{transform:translateX(310%);opacity:0}}
+  @keyframes clash-flash{30%{filter:brightness(2);transform:translateY(-8px)}}
+  @keyframes clash-step{35%{transform:translateX(16%)}}
+}
