@@ -66,7 +66,7 @@ function render(root,data){
   let host=card;
   if(cls){
     host=el('div','hero-stage',undefined,card);
-    classArt(host,'hero-figure',cls.id);
+    const figure=el('img','hero-figure',undefined,host);figure.src='/arena-7/cast-'+cls.id+'.webp';figure.alt='';
   }
   const frame=el('div','hero-frame',undefined,host);
   const portrait=el('div','hero-portrait',undefined,frame);
@@ -74,6 +74,21 @@ function render(root,data){
   if(cls){const badge=el('span','hero-badge',undefined,frame);badge.append(icon(cls.id));badge.title=cls.name;}
   const lvl=el('div','hero-level-ring',undefined,frame);el('b','',String(data.level),lvl);el('small','','SEVİYE',lvl);
   el('b','hero-title',data.title,card);
+  if(cls){
+    const tools=el('div','profile-rig-tools',undefined,card);
+    const toggle=el('button','ghost profile-rig-toggle','3D görünüm',tools);toggle.type='button';toggle.onclick=()=>window.ArenaEight.toggle();
+    for(const [txt,angle,label] of [['↶',-Math.PI/5,'Sola döndür'],['↷',Math.PI/5,'Sağa döndür']]){
+      const rotate=el('button','ghost profile-rig-turn',txt,tools);rotate.type='button';rotate.setAttribute('aria-label',label);rotate.onclick=()=>window.ArenaEight.turn(angle);
+    }
+  }
+  if(cls){const notice=el('small','profile-rig-notice','',card);notice.setAttribute('role','status');}
+  const gear=el('div','equipped-kit',undefined,card);
+  el('h3','','Kuşanılan ekipman',gear);
+  for(const [slot,label] of [['weapon','Silah'],['cloak','Zırh'],['ring','Portre'],['fx','Efekt']]){
+    const item=look[slot],part=el('div','kit-slot',undefined,gear);
+    if(item&&['weapon','cloak'].includes(slot)){const img=el('img','kit-art',undefined,part);img.src='/arena-9/'+item.id+'.webp';img.alt='';}
+    el('small','',label,part);el('b','',item?.name||'Varsayılan',part);
+  }
   if(look.title){const t=el('span','hero-equipped-title',look.title.name,card);t.style.setProperty('--title',look.title.color);}
   const xp=el('progress','hero-xp',undefined,card);xp.max=data.max?1:data.needed;xp.value=data.max?1:data.current;xp.setAttribute('aria-label','Seviye ilerlemesi');
   el('small','muted',data.max?'En yüksek seviyedesin.':'Sonraki seviyeye '+(data.needed-data.current)+' XP',card);
@@ -105,6 +120,7 @@ function render(root,data){
   }
   el('p','muted hero-note','Yetenekler yalnızca Boss Rush\'ta, her maç bir kez kullanılır.',side);
   const status=el('p','hero-status','',root);status.id='heroStatus';status.setAttribute('role','status');
+  window.ArenaEight.lobby();
 }
 
 async function save(body){

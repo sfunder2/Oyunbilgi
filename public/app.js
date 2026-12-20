@@ -43,6 +43,7 @@
     const area=id==='lobbyTop'?'home':target.closest('[data-ux-area]')?.dataset.uxArea.split(' ')[0]||uxArea;
     if(!Object.hasOwn(uxPages,area))return;
     uxArea=area;
+    document.querySelector('.ux-mobile-more')?.removeAttribute('open');
     if(area==='compete') refreshClanCup();
     const lobby=$('#view-lobby');lobby.dataset.uxActive=area;
     for(const el of lobby.querySelectorAll('[data-ux-area]'))el.classList.toggle('ux-off',!el.dataset.uxArea.split(' ').includes(area));
@@ -54,6 +55,7 @@
     }
     if(scroll){if(id==='lobbyTop'||['modesSection','dailyCard','seasonCard','teamCard','personalHub','heroTabs','campaignHub','radarCard'].includes(id))window.scrollTo({top:0,behavior:'auto'});else target.scrollIntoView({behavior:'auto',block:'start'});}
     if(focus)$('#uxPageHead').focus({preventScroll:true});
+    window.ArenaEight?.lobby();
   }
   document.addEventListener('click',e=>{const b=e.target.closest('[data-ux-go]');if(b){uxNavigate(b.dataset.uxGo,{focus:true});sfx.play('click');}});
   uxNavigate('lobbyTop',{scroll:false});
@@ -213,6 +215,7 @@
     for (const panel of document.querySelectorAll('[data-hero-panel]')) panel.classList.toggle('tab-off', panel.dataset.heroPanel !== name);
     if (name === 'stats') openProfile();
     if (name === 'treasure') loadShop();
+    window.ArenaEight?.lobby();
   }
   $('#heroTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-hero-tab]'); if (b) { sfx.play('click'); heroTab(b.dataset.heroTab); } });
   $('#heroTabs').addEventListener('keydown', (e) => {
@@ -898,10 +901,12 @@
           const bracket = makeEl('div', undefined, 'cup-bracket');
           for (const [i, round] of cup.rounds.entries()) {
             const column = makeEl('details', undefined, 'cup-round');
-            column.open = i === cup.rounds.length - 1;
+            column.open = true;
             column.append(makeEl('summary', round.length === 1 ? 'Final' : (i + 1) + '. tur'));
+            column.dataset.round=String(i+1);
             for (const match of round) {
               const box = makeEl('div', undefined, 'cup-match');
+              box.dataset.status=match.winner?'complete':'pending';
               for (const name of match.players) {
                 box.append(makeEl('div', (match.winner === name ? '✓ ' : '') + name, match.winner === name ? 'champ' : ''));
               }
@@ -1327,6 +1332,7 @@
 
   // ---------- Oyun ----------
   function renderScores(el, teams, { showAnswered = false } = {}) {
+    if(el.id==='scoreboard'){const player=teams.flatMap(t=>t.members).find(m=>m.username===state.username);$('#qPlayerScore').textContent=player?.points??0;}
     const total = teams.reduce((n, t) => n + (t.score || 0), 0);
     el.innerHTML = teams.map((t) => `<div class="score-team ${t.id}">
       <div class="head"><span>${esc(t.name)}</span><span>${t.territories===undefined?t.score:t.territories+' bölge · '+t.score+' puan'}</span></div>
@@ -1758,6 +1764,7 @@
     const correct=meNow?.correct??0;
     const total=summary.totalQuestions;
     const hitRate=total?Math.round(100*correct/total):0;
+    $('#resultAccuracy').value = hitRate;
     $('#resultInsight').textContent=!total?'':hitRate+'% isabet · '+(correct===total?'Kusursuz maç!':(total-correct)+' soruda puan fırsatı kaldı');
     $('#claimChest').classList.toggle('hidden',!meNow?.reward?.chest);
     $('#resultPoints').textContent = meNow?.points ?? 0;

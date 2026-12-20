@@ -137,6 +137,16 @@ function mastery(root,skills,username){
  const scrollLeft=saved?.viewport.scrollLeft||0;
  const scrollTop=saved?.viewport.scrollTop||0;
  root.replaceChildren();root.classList.add('mastery-world');const head=el('div','mastery-heading',undefined,root);el('small','empire-kicker','OYUNCU USTALIĞI',head);el('h2','','Efsane yolculuğun',head);
+ const overview=el('div','mastery-overview',undefined,root);overview.setAttribute('aria-label','Uzmanlık ilerlemeleri');
+ const branchButtons=new Map();
+ for(const skill of skills.filter(skill=>branches[skill.name])){
+   const button=el('button','mastery-branch',undefined,overview);button.type='button';button.dataset.masteryFocus='overview-'+skill.name;
+   button.style.setProperty('--branch-color',branches[skill.name].c);
+   el('b','',skill.name,button);el('small','',skill.level+' / 10 · '+skill.correct+' doğru',button);
+   const progress=el('progress','',undefined,button);progress.max=10;progress.value=skill.level;progress.setAttribute('aria-label',skill.name+' seviyesi');
+   branchButtons.set(skill.name,button);
+   button.onclick=()=>{branch.value=skill.name;level.value=Math.min(9,Math.max(0,skill.level));selectNode();};
+ }
  const toolbar=el('div','mastery-tools',undefined,root);
  const branch=el('select','',undefined,toolbar);
  branch.setAttribute('aria-label','Ustalık dalı');
@@ -159,7 +169,7 @@ function mastery(root,skills,username){
  for(const r of [80,150,220,285])svg('circle',{cx:450,cy:310,r,fill:'none',stroke:'#bda56b','stroke-opacity':'.16','stroke-dasharray':'4 8'},g);
  for(let i=0;i<65;i++){const x=(i*137.4)%900,y=(i*83.7)%620;svg('circle',{cx:x,cy:y,r:i%7===0?1.7:.8,fill:'#c6d4ff',opacity:.32},g);}
  const detail=el('div','mastery-detail',undefined,root);detail.setAttribute('aria-live','polite');let selected=null;const nodes=[];
- function choose(skill,i,node){if(selected){selected.classList.remove('selected');selected.setAttribute('aria-pressed','false');}selected=node;node.classList.add('selected');node.setAttribute('aria-pressed','true');view.selected=node.dataset.masteryFocus;branch.value=skill.name;level.value=i;const b=branches[skill.name];const req=i*20;detail.replaceChildren();const intro=el('div','mastery-detail-title',undefined,detail);el('span','mastery-detail-icon',b.icon,intro).style.color=b.c;const words=el('div','',undefined,intro);el('small','empire-kicker',skill.name+' · SEVİYE '+(i+1),words);el('h3','',b.names[i],words);el('span','mastery-lock-state',skill.correct>=req?'✓ Açıldı':'🔒 Kilitli',intro);
+ function choose(skill,i,node){if(selected){selected.classList.remove('selected');selected.setAttribute('aria-pressed','false');}selected=node;node.classList.add('selected');node.setAttribute('aria-pressed','true');view.selected=node.dataset.masteryFocus;branch.value=skill.name;level.value=i;for(const [name,button] of branchButtons)button.setAttribute('aria-pressed',String(name===skill.name));const b=branches[skill.name];const req=i*20;detail.replaceChildren();const intro=el('div','mastery-detail-title',undefined,detail);el('span','mastery-detail-icon',b.icon,intro).style.color=b.c;const words=el('div','',undefined,intro);el('small','empire-kicker',skill.name+' · SEVİYE '+(i+1),words);el('h3','',b.names[i],words);el('span','mastery-lock-state',skill.correct>=req?'✓ Açıldı':'🔒 Kilitli',intro);
  el('p','',req===0?'Bu uzmanlık dalının başlangıç yeteneği.':req+' doğru cevap ile açılan ustalık unvanı.',detail);const progress=el('progress','',undefined,detail);progress.max=Math.max(1,req);progress.value=req===0?1:Math.min(req,skill.correct);el('small','',skill.correct+' doğru · '+(skill.accuracy==null?'Henüz isabet verisi yok':'%'+skill.accuracy+' isabet')+' · '+Math.max(0,req-skill.correct)+' doğru kaldı',detail);}
  const angle=[-153,-90,-27,126,54];
  skills.forEach((skill,bidx)=>{const b=branches[skill.name];if(!b)return;const theta=angle[bidx]*Math.PI/180;const cx=450+Math.cos(theta)*270,cy=310+Math.sin(theta)*270;

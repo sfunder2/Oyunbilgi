@@ -1,0 +1,22 @@
+name: Publish Arena 9.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['RELEASE-9.0.0.md']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Publish the approved Arena 9 release once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          if gh release view v9.0.0 >/dev/null 2>&1; then exit 0; fi
+          gh api "repos/$GH_REPO/contents/RELEASE-9.0.0.md?ref=$GITHUB_SHA" --jq .content | base64 -d > "$RUNNER_TEMP/arena-notes.md"
+          test -s "$RUNNER_TEMP/arena-notes.md"
+          gh release create v9.0.0 --target "$GITHUB_SHA" --title "Oyunbilgi Arena 9.0.0" --notes-file "$RUNNER_TEMP/arena-notes.md"

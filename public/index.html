@@ -28,10 +28,11 @@
   <link rel="stylesheet" href="style.css?v=arena-3"><link rel="stylesheet" href="arena3.css?v=1"><link rel="stylesheet" href="arena-ux.css?v=1"><link rel="stylesheet" href="arena-world.css?v=2"><link rel="stylesheet" href="arena-battle.css?v=2"><link rel="stylesheet" href="arena-showcase.css?v=1"><link rel="stylesheet" href="arena-cinematic.css?v=1"><link rel="stylesheet" href="arena-art-pack.css?v=2"><link rel="stylesheet" href="arena-atmosphere.css?v=1"><link rel="stylesheet" href="arena-graphics.css?v=2"><link rel="stylesheet" href="arena-6.css?v=4"><link rel="stylesheet" href="arena-duel.css?v=1"><link rel="stylesheet" href="arena-hero.css?v=3"><link rel="stylesheet" href="arena-shop.css?v=1"><link rel="stylesheet" href="arena-campaign.css?v=3"><link rel="stylesheet" href="arena-match.css?v=1"><link rel="stylesheet" href="arena-combat.css?v=1"><link rel="stylesheet" href="arena-mobile.css?v=1"><link rel="stylesheet" href="arena-deck.css?v=1"><link rel="stylesheet" href="arena-practice.css?v=1"><link rel="stylesheet" href="arena-expedition.css?v=1"><link rel="stylesheet" href="arena-stage.css?v=1"><link rel="stylesheet" href="arena-shell.css?v=4"><link rel="stylesheet" href="arena-launch.css?v=3"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="arena-eight.css?v=8">
+<link rel="stylesheet" href="arena-nine.css?v=9">
 </head>
 <body>
   <header class="topbar">
-    <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA 8.0</small></h1>
+    <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA 9.0</small></h1>
     <div id="userbox" class="hidden">
       <details class="arena-settings">
         <summary>Ayarlar</summary>
@@ -153,17 +154,17 @@
           <div class="brand"><span class="crown">👑</span><b>OYUNBİLGİ</b><em>ARENA</em></div>
           <button data-goto="lobbyTop" class="active"><span aria-hidden="true">⌂</span>Ana sayfa</button>
           <button data-goto="modesSection"><span aria-hidden="true">🎮</span>Oyna</button>
-          <button data-goto="campaignHub"><span aria-hidden="true">🗺️</span>Macera</button>
+          <span class="nav-caption">DÜNYA</span><button data-goto="campaignHub"><span aria-hidden="true">🗺️</span>Macera</button>
           <button type="button" data-story-mode onclick="location.href='/rpg.html'" title="Gezilebilir 2D RPG (deneme)"><span aria-hidden="true">📖</span>Hikâye</button>
           <button type="button" data-avci-mode onclick="location.href='/avci.html'" title="Gölge Avcısı: 3D açık dünya RPG"><span aria-hidden="true">⚔️</span>3D RPG</button>
-          <button data-goto="dailyCard"><span aria-hidden="true">📅</span>Günlük</button>
+          <span class="nav-caption">REKABET</span><button data-goto="dailyCard"><span aria-hidden="true">📅</span>Günlük</button>
           <button data-goto="seasonCard"><span aria-hidden="true">🏆</span>Rekabet</button>
           <button data-goto="teamCard"><span aria-hidden="true">👥</span>Sosyal</button>
-          <button data-goto="heroTabs"><span aria-hidden="true">★</span>Kahramanım</button>
+          <span class="nav-caption">OYUNCU</span><button data-goto="heroTabs"><span aria-hidden="true">★</span>Kahramanım</button>
           <button data-goto="radarCard"><span aria-hidden="true">◈</span>Oyun keşfi</button>
           <div class="sidenav-coach" id="sideCoachSlot"></div>
         </nav>
-        <div class="arena-center" id="lobbyTop"><div class="ux-mobile-more" aria-label="Diğer bölümler"><button data-ux-go="campaignHub" class="ghost">🗺️ Macera</button><button type="button" data-story-mode onclick="location.href='/rpg.html'" class="ghost">📖 Hikâye</button><button type="button" data-avci-mode onclick="location.href='/avci.html'" class="ghost">⚔️ 3D RPG</button><button data-ux-go="teamCard" class="ghost">👥 Sosyal</button><button data-ux-go="radarCard" class="ghost">◈ Oyun keşfi</button></div><div id="uxPageHead" class="ux-page-head" tabindex="-1"><div><span class="eyebrow">OYUNBİLGİ ARENA</span><h2 id="uxPageTitle">Ana sayfa</h2><p id="uxPageHint" class="muted">Oyun bilgini test et, eğlen ve yüksel.</p></div><button class="ghost" id="uxHomeProfile" data-open="profile">Profilim</button></div>
+        <div class="arena-center" id="lobbyTop"><details class="ux-mobile-more" aria-label="Diğer bölümler"><summary>Diğer bölümler <span aria-hidden="true">⌄</span></summary><div class="more-links"><button data-ux-go="campaignHub" class="ghost">🗺️ Macera</button><button type="button" data-story-mode onclick="location.href='/rpg.html'" class="ghost">📖 Hikâye</button><button type="button" data-avci-mode onclick="location.href='/avci.html'" class="ghost">⚔️ 3D RPG</button><button data-ux-go="teamCard" class="ghost">👥 Sosyal</button><button data-ux-go="radarCard" class="ghost">◈ Oyun keşfi</button></div></details><div id="uxPageHead" class="ux-page-head" tabindex="-1"><div><span class="eyebrow">OYUNBİLGİ ARENA</span><h2 id="uxPageTitle">Ana sayfa</h2><p id="uxPageHint" class="muted">Oyun bilgini test et, eğlen ve yüksel.</p></div><button class="ghost" id="uxHomeProfile" data-open="profile">Profilim</button></div>
           <div class="arena-topbar" data-ux-area="play">
             
             <button id="joinToggle" class="ghost">🔑 Oda Koduyla Katıl</button>
@@ -171,7 +172,7 @@
           </div>
           <div class="arena-hero cinematic-hero" id="launch" data-ux-area="home"><div class="rig-tools"><button id="rigToggle" type="button" aria-pressed="false">3D kahraman</button><span hidden id="rigControls"><button id="rigLeft" aria-label="Sola döndür">↶</button> <button id="rigStrike">Vuruş</button> <button id="rigRight" aria-label="Sağa döndür">↷</button></span><span role="status" id="rigNotice"></span></div><div class="cinematic-art" aria-hidden="true"></div><div class="cinematic-mist" aria-hidden="true"></div><div class="cinematic-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="launch-cast" aria-hidden="true"><img id="launchArt" alt="" decoding="async"><i></i></div>
             <div class="hero-text">
-              <span class="ux-hero-kicker">OYUNBİLGİ · ARENA 8.0</span>
+              <span class="ux-hero-kicker">OYUNBİLGİ · ARENA 9.0</span>
               <h2 id="launchName">Kahramanını<br> seç</h2>
               <button id="launchClass" type="button">Sınıfları incele →</button><div class="ux-hero-actions"><button id="heroPlay" class="gold">OYNA</button><button class="ux-hero-secondary" data-ux-go="modesSection">Oyun modları →</button><button type="button" class="ux-hero-secondary" data-expedition-open>Keşif günlüğü</button></div></div>
             <aside id="launchAgenda" aria-label="Görevlerim">
@@ -212,13 +213,13 @@
           <section id="campaignHub" class="card campaign-hub" data-ux-area="adventure" aria-label="Macera haritası"><p class="muted">Macera yükleniyor…</p></section>
           <section id="modesSection" class="mode-deck" data-ux-area="play" aria-label="Oyun modları">
             <div class="mode-cards" id="modeCards" role="group" aria-label="Oyun modu seç">
-              <button type="button" class="mode-card selected" data-variant="classic" aria-pressed="true"><img class="mode-illustration" src="/arena-6/mode-classic.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><b>Klasik</b></button>
-              <button type="button" class="mode-card" data-variant="sprint" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-sprint.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><b>Sprint</b></button>
-              <button type="button" class="mode-card" data-variant="marathon" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-marathon.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><b>Maraton</b></button>
-              <button type="button" class="mode-card" data-variant="conquest" aria-label="Bilgi İmparatorluğu" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-conquest.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><b>Fetih</b></button>
-              <button type="button" class="mode-card" data-variant="royale" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-royale.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><b>Battle Royale</b></button>
-              <button type="button" class="mode-card" data-variant="boss" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-boss.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><b>Boss Rush</b></button>
-              <button type="button" class="mode-card" data-variant="media" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-media.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><b>Multimedya</b></button>
+              <button type="button" class="mode-card selected" data-variant="classic" aria-pressed="true"><img class="mode-illustration" src="/arena-6/mode-classic.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><span class="mode-copy"><b>Klasik</b><small>Bilgi arenası</small></span></button>
+              <button type="button" class="mode-card" data-variant="sprint" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-sprint.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><span class="mode-copy"><b>Sprint</b><small>Hızlı mücadele</small></span></button>
+              <button type="button" class="mode-card" data-variant="marathon" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-marathon.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><span class="mode-copy"><b>Maraton</b><small>Uzun soluklu</small></span></button>
+              <button type="button" class="mode-card" data-variant="conquest" aria-label="Bilgi İmparatorluğu" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-conquest.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><span class="mode-copy"><b>Fetih</b><small>Bölge savaşı</small></span></button>
+              <button type="button" class="mode-card" data-variant="royale" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-royale.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><span class="mode-copy"><b>Battle Royale</b><small>Son ayakta kalan</small></span></button>
+              <button type="button" class="mode-card" data-variant="boss" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-boss.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><span class="mode-copy"><b>Boss Rush</b><small>Muhafızlarla savaş</small></span></button>
+              <button type="button" class="mode-card" data-variant="media" aria-pressed="false"><img class="mode-illustration" src="/arena-6/mode-media.webp" alt="" width="640" height="360" loading="lazy" decoding="async"><span class="mode-copy"><b>Multimedya</b><small>Görsel ve sesli</small></span></button>
             </div>
             <section class="size-row mode-stage" id="modeStage" aria-labelledby="uxSelectedMode" data-selected-mode="classic">
               <div class="mode-stage-art" aria-hidden="true"></div>
@@ -455,10 +456,10 @@
       <section id="royaleWorld" class="royale-world hidden" aria-label="Battle Royale arenası"></section><section id="bossWorld" class="boss-world hidden" aria-label="Boss arenası"></section><section id="duelWorld" class="duel-world hidden" aria-label="Düello arenası"></section><section id="enemyWorld" class="enemy-world hidden" aria-label="Macera savaşı"></section><section id="empireMap" class="empire-world hidden" aria-label="Bilgi İmparatorluğu"></section><section id="arenaStage" class="arena-stage hidden" aria-label="Arena sahnesi">
         <div class="clash" aria-hidden="true"><img class="champion" alt=""><i></i><img class="guardian" alt=""></div><div class="as-hud"><small class="empire-kicker" id="asMode"></small><h2 id="asCategory"></h2><p id="asRound" class="as-round"></p></div><div class="as-center" id="asCenter"><div class="as-pips" id="asPips" aria-hidden="true"></div></div></section><div class="game">
         <div class="card question-card"><div class="mobile-game-tools"><button id="fullGame" class="ghost small" type="button">Tam ekran</button><button id="hapticToggle" class="ghost small" type="button" aria-pressed="false">Titreşim kapalı</button></div>
-          <div class="row between">
+          <div class="row between question-hud">
             <span class="pill" id="qCategory"></span>
             <div class="ring" id="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="16"/><circle class="ring-fg" cx="18" cy="18" r="16"/></svg><b></b></div><span class="pill combo hidden" id="combo" role="status"></span>
-            <div class="round-info"><span class="muted" id="qProgress"></span><span class="round-track" id="qTrack" aria-hidden="true"></span></div>
+            <div class="question-score"><small>PUANIN</small><b id="qPlayerScore">0</b></div><div class="round-info"><span class="muted" id="qProgress"></span><span class="round-track" id="qTrack" aria-hidden="true"></span></div>
           </div>
           <div class="timer"><div id="timerBar"></div></div>
           <h2 id="qText"></h2>
@@ -506,7 +507,7 @@
       </section>
       <div class="result-grid">
         <section class="card result-personal" aria-label="Performansın">
-          <h3>Performansın</h3><p id="resultInsight"></p>
+          <h3>Performansın</h3><p id="resultInsight"></p><progress id="resultAccuracy" max="100" value="0" aria-label="Doğru cevap oranı"></progress>
           <dl>
             <div><dt>Puan</dt><dd id="resultPoints"></dd></div>
             <div><dt>Doğru</dt><dd id="resultCorrect"></dd></div>
@@ -568,6 +569,6 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
   <script src="xp-toast.js?v=1"></script>
-  <script src="arena-media.js?v=1"></script><script src="arena-world.js?v=4"></script><script src="arena-battle.js?v=5"></script><script src="arena-showcase.js?v=5"></script><script src="arena-duel.js?v=1"></script><script src="arena-hero.js?v=9"></script><script src="arena-shop.js?v=8"></script><script src="arena-campaign.js?v=4"></script><script src="arena-graphics.js?v=1"></script><script src="arena-atmosphere.js?v=8"></script><script src="arena-practice.js?v=2"></script><script src="arena-expedition.js?v=1"></script><script src="arena-eight.js?v=8"></script><script src="app.js?v=arena-eight"></script><script src="arena-shell.js?v=7"></script>
+  <script src="arena-media.js?v=1"></script><script src="arena-world.js?v=5"></script><script src="arena-battle.js?v=5"></script><script src="arena-showcase.js?v=5"></script><script src="arena-duel.js?v=1"></script><script src="arena-hero.js?v=10"></script><script src="arena-shop.js?v=9"></script><script src="arena-campaign.js?v=4"></script><script src="arena-graphics.js?v=1"></script><script src="arena-atmosphere.js?v=8"></script><script src="arena-practice.js?v=2"></script><script src="arena-expedition.js?v=1"></script><script src="arena-eight.js?v=9"></script><script src="app.js?v=arena-nine"></script><script src="arena-shell.js?v=7"></script>
 </body>
 </html>
