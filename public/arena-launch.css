@@ -1,0 +1,59 @@
+/* Arena 7 · Karakter sahnesi */
+body.game-shell #view-lobby #launch{
+  --aura:#ff914f;display:grid;grid-template-columns:34% 1fr minmax(206px,23%);
+  min-height:clamp(440px,62svh,710px);align-items:center;gap:0;padding:24px 1.5vw;
+  border-radius:0;overflow:hidden;text-align:left;
+}
+#view-lobby #launch .hero-text{position:static;max-width:none;grid-column:1;z-index:auto;padding:0 0 65px}
+body.game-shell #launch #launchName{font-size:clamp(38px,4.15vw,78px)!important;line-height:1.04!important;color:#fff1d1;text-shadow:0 4px 30px #000;overflow-wrap:anywhere}
+#launch #launchClass{background:none;border:none;box-shadow:none;padding:8px 0;color:#ffda92;text-align:left;font:650 15px system-ui;min-height:44px;text-shadow:0 2px 5px black}
+#launch .ux-hero-kicker{font-size:11px;letter-spacing:.16em}
+#launch .launch-cast{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 28% 57% at 52% 55%,color-mix(in srgb,var(--aura) 33%,transparent),transparent)}
+#launchArt{position:absolute;left:52%;bottom:-22%;height:120%;width:auto;max-width:none;translate:-50% 0;mask-image:linear-gradient(black 52%,transparent 84%);}
+#launch .launch-cast i{position:absolute;inset:0;background:linear-gradient(0deg,#050b14ed,transparent 30%);mask-image:linear-gradient(90deg,transparent,#000 25% 75%,transparent)}
+#launch .ux-hero-actions{position:absolute;bottom:4%;left:50%;translate:-50%;width:min(570px,95%);display:grid;grid-template-columns:1fr 1.35fr 1fr;align-items:center;gap:10px;margin:0}
+body.game-shell #view-lobby #launch #heroPlay{grid-column:2;grid-row:1;letter-spacing:.18em;min-height:64px;font-size:21px;padding:0 16px;box-shadow:0 0 0 3px #231704,0 0 0 4px #e8b86799,0 0 36px #ffb64955!important}
+#launch .ux-hero-secondary{font-size:14px;padding:8px}
+#launchAgenda{grid-column:3;background:linear-gradient(130deg,#121e2ef7,#060e17ed);border:1px solid #ebc38559;border-radius:9px;box-shadow:0 14px 45px #0006;overflow:hidden;margin-bottom:58px}
+#launchAgenda button{display:grid;align-content:center;text-align:left;gap:7px;background:none;border:0;border-radius:0;padding:18px;width:100%;color:#f9f0df;box-shadow:none;min-height:82px}
+#launchAgenda button+button{border-top:1px solid #ffffff20}
+#launchAgenda small{font:700 10px system-ui;letter-spacing:.16em;color:#efc682}
+#launchAgenda b{font:600 14px/1.35 system-ui}
+#launchAgenda progress{width:100%;height:6px}
+#launchAgenda button:is(:hover,:focus-visible){background:#c7944629;outline-offset:-3px}
+@media(min-width:1024px){
+  body.game-shell #sideNav #navFold{order:10;min-height:38px;color:#99acba;border-top:1px solid #ffffff17;border-radius:0;margin-top:6px}
+  body.game-shell #sideNav #navFold .fold-caption{width:auto;font-size:13px}
+  body.game-shell #view-lobby.compact-nav .arena-layout{grid-template-columns:72px minmax(0,1fr)}
+  body.game-shell .compact-nav #sideNav button{font-size:0;gap:0;justify-content:center;padding:8px}
+  .compact-nav #sideNav .brand :is(b,em),.compact-nav #navFold .fold-caption{display:none}
+  #sideNav #navFold span:first-child{font-size:21px}
+  .compact-nav #navFold span:first-child{transform:rotate(180deg)}
+  .compact-nav #sideNav .brand{display:flex;justify-content:center}
+}
+@media(max-width:900px){
+  body.game-shell #view-lobby #launch{grid-template-columns:1fr;align-content:end;padding:0;min-height:clamp(475px,67svh,660px)}
+  #launch .launch-cast{bottom:116px;background-position:center}
+  #launchArt{height:112%;left:63%;bottom:-13%}
+  #view-lobby #launch .hero-text{padding:0 0 16px 10px;width:53%;margin-bottom:76px}
+  body.game-shell #launch #launchName{font-size:clamp(26px,6.3vw,48px)!important}
+  #launch .ux-hero-kicker{font-size:9px;justify-content:flex-start!important;text-shadow:0 1px 4px #000}
+  #launch #launchClass{font-size:13px}
+  #launch .ux-hero-actions{bottom:120px;width:98%;grid-template-columns:1fr 1.12fr 1fr;gap:7px}
+  body.game-shell #view-lobby #launch #heroPlay{min-height:52px;font-size:16px;letter-spacing:.08em;padding:0 3px}
+  #launch #heroPlay:before{display:none}
+  #launch .ux-hero-secondary{padding:6px 3px;font-size:12px}
+  #launchAgenda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-column:1;margin:0;min-height:96px}
+  #launchAgenda button{padding:8px;align-content:start;gap:5px;overflow-wrap:anywhere}
+  #launchAgenda button+button{border:0;border-left:1px solid #ffffff20}
+  #launchAgenda small{font-size:9px;letter-spacing:.04em}
+  #launchAgenda b{font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-graphics=low]) #launchArt{animation:cast-idle 5s ease-in-out infinite}
+  @keyframes cast-idle{50%{transform:translateY(-5px)}}
+}
+@media(min-width:1024px){
+  body.game-shell #view-lobby #sideNav{display:flex;flex-direction:column;overflow-x:hidden;align-items:stretch}
+  body.game-shell .compact-nav #sideNav .gs-icon-slot{width:24px}
+}

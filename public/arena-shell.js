@@ -47,6 +47,22 @@ function swapIcon(btn,name){
   }
 }
 function decorateNav(){
+  const fold=$('#navFold');
+  const menu=$('#view-lobby');
+  const setFold=collapsed=>{
+    menu.classList.toggle('compact-nav',collapsed);
+    fold.setAttribute('aria-expanded',String(!collapsed));
+    fold.setAttribute('aria-label',collapsed?'Menüyü genişlet':'Menüyü daralt');
+  };
+  for(const button of document.querySelectorAll('#sideNav button:not(#navFold)')){
+    button.title ||= button.textContent.trim();
+  }
+  setFold(localStorage.getItem('arena.compact')==='1');
+  fold.onclick=()=>{
+    const compact=!menu.classList.contains('compact-nav');
+    setFold(compact);
+    localStorage.setItem('arena.compact',compact?'1':'0');
+  };
   const tabs={hero:'sword',stats:'target',treasure:'coin',collection:'book'};
   for(const b of document.querySelectorAll('#heroTabs [data-hero-tab]'))swapIcon(b,tabs[b.dataset.heroTab]);
   for(const [id,mark] of Object.entries({dailyCard:'daily',teamCard:'shield',teamDirCard:'compass',friendsCard:'social',cupCard:'cup',roomsCard:'play',playCard:'bolt'})){
@@ -148,7 +164,10 @@ async function refreshHud(){
   try{
     const [p,s]=await Promise.all([get('/api/profile'),get('/api/shop')]);
     if(p)setHud({username:p.username,hero:p.hero,elo:p.elo??p.stats?.elo,league:p.league});
-    if(s&&s.gold!=null)setHud({gold:s.gold});
+    if(s&&s.gold!=null){
+      setHud({gold:s.gold});
+      $('#launchReward').textContent=s.chests?s.chests+' sandık hazır':'Sandığa '+(s.perChest-s.progress)+' maç';
+    }
     const avatar=hud?.querySelector('.gh-portrait');
     if(p&&avatar&&window.ArenaShowcase?.portrait&&!avatar.dataset.drawn){
       const slot=document.createElement('span');slot.className='gh-face';avatar.prepend(slot);
