@@ -66,13 +66,14 @@ function decorateNav(){
 
 /* ---------- Yaşayan dünya ---------- */
 // Her bölüm kendi yerinde geçer: ana menü kale manzarası, macera haritası, arena salonu…
+// dawn ve dawn-small: Oyunbilgi için OpenAI ile üretilen özgün şövalye ve kale resmi, WebP.
 const SCENES={
-  auth:'hero',home:'hero',play:'match-hall',adventure:'expedition-road',daily:'deck-classic',
+  auth:'dawn',home:'hero',play:'match-hall',adventure:'expedition-road',daily:'deck-classic',
   compete:'royale',social:'hall',personal:'hall',discover:'mastery',
   room:'match-hall',result:'match-results',dailyresult:'deck-classic',break:'match-hall',
 };
 const SMALL=matchMedia('(max-width: 720px)').matches;
-const HAS_SMALL=new Set(['hero','match-hall','expedition-road','deck-classic','match-results']);
+const HAS_SMALL=new Set(['dawn','hero','match-hall','expedition-road','deck-classic','match-results']);
 let world,layers=[],front=0,current='';
 function buildWorld(){
   world=document.createElement('div');world.id='gameWorld';world.setAttribute('aria-hidden','true');
@@ -91,7 +92,7 @@ function scene(key){
   const file='/arena-6/'+name+(SMALL&&HAS_SMALL.has(name)?'-small':'')+'.webp';
   const next=layers[1-front];
   const img=new Image();img.decoding='async';img.src=file;
-  const swap=()=>{next.style.backgroundImage='url("'+file+'")';next.classList.add('on');layers[front].classList.remove('on');front=1-front;world.dataset.scene=name;};
+  const swap=()=>{if(current!==name)return;next.style.backgroundImage='url("'+file+'")';next.classList.add('on');layers[front].classList.remove('on');front=1-front;world.dataset.scene=name;};
   (img.decode?img.decode():Promise.resolve()).then(swap,swap);
 }
 

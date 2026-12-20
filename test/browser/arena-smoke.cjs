@@ -135,7 +135,15 @@ async function run() {
     ]) {
       watch(page);
       await page.goto(origin);
+      await page.locator('#gameWorld[data-scene=dawn]').waitFor({state:'attached'});
+      await assertFits(page);
+      assert.ok(await page.locator('#authSubmit').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
       await capture(page, 'giris-' + label);
+      if (page === mobile) {
+        await page.setViewportSize({ width: 844, height: 390 });
+        await page.locator('[data-tab=register]').tap({ trial: true });
+        await page.setViewportSize({ width: 390, height: 844 });
+      }
       await register(page, label);
       const background = await page.locator('.cinematic-art').evaluate(element => getComputedStyle(element).backgroundImage);
       assert.ok(background.includes('/arena-6/' + image));
