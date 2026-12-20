@@ -32,6 +32,9 @@ namespace Oyunbilgi.Avci.Editor
             Directory.CreateDirectory(Dir);
 
             var lit = MakeMaterial("Lit", "Universal Render Pipeline/Lit", m => { m.enableInstancing = true; });
+            var ground = MakeSurface("MezarlikZemin", "cemetery-ground", .10f, .75f);
+            var stone = MakeSurface("EskiTas", "weathered-stone", .17f, .68f);
+            var bark = MakeSurface("AgacKabugu", "ancient-bark", .08f, .80f);
             var particle = MakeMaterial("Parcacik", "Universal Render Pipeline/Particles/Unlit", m =>
             {
                 m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 2f); // saydam, toplamalı
@@ -51,6 +54,7 @@ namespace Oyunbilgi.Avci.Editor
             var go = new GameObject("Avcı Oyunu");
             var game = go.AddComponent<AvciGame>();
             game.litTemplate = lit; game.particleTemplate = particle; game.skybox = sky;
+            game.groundTemplate = ground; game.stoneTemplate = stone; game.barkTemplate = bark;
             var repo = RepoRoot();
             if (repo != null) game.editorModelUrl = new Uri(Path.Combine(repo, "public", "avci", "models") + Path.DirectorySeparatorChar).AbsoluteUri;
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -74,7 +78,7 @@ namespace Oyunbilgi.Avci.Editor
         }
 
         [MenuItem("Oyunbilgi/WebGL derle")]
-        public static void BuildMenu() => Build(null);
+        public static void BuildMenu() { Setup(); Build(null); }
 
         public static void CommandLine()
         {
@@ -105,6 +109,31 @@ namespace Oyunbilgi.Avci.Editor
             foreach (var f in new[] { "index.html" }) { var p = Path.Combine(outDir, f); if (File.Exists(p)) File.Delete(p); }
             var tpl = Path.Combine(outDir, "TemplateData"); if (Directory.Exists(tpl)) Directory.Delete(tpl, true);
             return true;
+        }
+
+        // Material assets reference the imported normal textures before WebGL builds, so URP retains
+        // the normal-map shader variant instead of relying on a runtime keyword after stripping.
+        static Material MakeSurface(string name, string texture, float smoothness, float bump)
+        {
+            const string art = "Packages/com.oyunbilgi.avci/Art/";
+            var colorPath = art + texture + ".png";
+            var normalPath = art + texture + "-normal.png";
+            var color = AssetDatabase.LoadAssetAtPath<Texture2D>(colorPath);
+            var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath);
+            if (!color || !normal || !(AssetImporter.GetAtPath(normalPath) is TextureImporter importer) ||
+                importer.textureType != TextureImporterType.NormalMap)
+                throw new Exception("Mezarlık PBR dokusu eksik veya normal map olarak içe aktarılmadı: " + normalPath);
+            return MakeMaterial(name, "Universal Render Pipeline/Lit", m =>
+            {
+                m.enableInstancing = true;
+                m.SetColor("_BaseColor", Color.white);
+                m.SetTexture("_BaseMap", color);
+                m.SetTexture("_BumpMap", normal);
+                m.EnableKeyword("_NORMALMAP");
+                m.SetFloat("_BumpScale", bump);
+                m.SetFloat("_Metallic", 0f);
+                m.SetFloat("_Smoothness", smoothness);
+            });
         }
 
         static Material MakeMaterial(string name, string shader, Action<Material> init)
