@@ -292,6 +292,7 @@
     $('#bossPicker').classList.toggle('hidden', variant !== 'boss');
     if (variant === 'boss') updateBossRule();
     $('#deckTeamSizes').classList.toggle('hidden', special);
+    $('#customRoomForm').classList.toggle('hidden', special);
     $('.size-row .mode.solo').textContent = variant === 'royale' ? 'Battle Royale odası aç' : variant === 'boss' ? 'Boss Rush başlat' : 'Tek başına oyna';
     $('#uxSelectedMode').textContent = modeNames.get(variant);
     $('#uxModeFacts').textContent = facts;
@@ -390,7 +391,12 @@
     });
   }
 
-  const modeText = (mode) => (mode === 'royale' ? 'Battle Royale' : mode === 'solo' ? 'Tek Başına' : `${mode}vs${mode}`);
+  const modeText = (mode) => {
+    if (mode === 'royale') return 'Battle Royale';
+    if (mode === 'solo') return 'Tek Başına';
+    const custom = /^(\d+)v(\d+)$/.exec(String(mode));
+    return custom ? `${custom[1]}vs${custom[2]}` : `${mode}vs${mode}`;
+  };
 
   // ---------- Günün 10 Sorusu ----------
   const fmtLeft = (ms) => {
@@ -1109,6 +1115,13 @@
     })
   );
 
+  // Özel oda: iki takımın boyutu farklı olabilir (1vs5, 3vs300...). Sınırı sunucu denetler.
+  $('#customRoomForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const a = Math.trunc(Number($('#customA').value)), b = Math.trunc(Number($('#customB').value));
+    await uxRoomAction(() => emit('room:create', { mode: `${a}v${b}`, variant: $('#variant').value }));
+  });
+
   $('#quickForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     await uxRoomAction(()=>emit('room:quick',{mode:$('#quickMode').value,variant:$('#variant').value}));
@@ -1230,11 +1243,15 @@
         const heading = makeEl('h3', team.name);
         heading.tabIndex = -1;
         const header = makeEl('div', undefined, 'match-team-head');
-        header.append(heading, makeEl('span', team.members.length + ' / ' + room.teamSize, 'match-team-count'));
+        const teamSize = team.size ?? room.teamSize;
+        header.append(heading, makeEl('span', team.members.length + ' / ' + teamSize, 'match-team-count'));
         const roster = makeEl('ul');
         roster.append(...team.members.map(member => matchPlayer(member, { host: room.host })));
-        const openSlots = room.teamSize - team.members.length;
-        for (let i = 0; i < openSlots; i++) roster.append(makeEl('li', 'Boş yer', 'slot'));
+        const openSlots = teamSize - team.members.length;
+        // Büyük özel odalarda yüzlerce boş satır çizme: birkaçını göster, kalanını tek satırda say.
+        const shownSlots = openSlots > 6 ? 5 : openSlots;
+        for (let i = 0; i < shownSlots; i++) roster.append(makeEl('li', 'Boş yer', 'slot'));
+        if (openSlots > shownSlots) roster.append(makeEl('li', '+' + (openSlots - shownSlots) + ' boş yer', 'slot slot-more'));
         group.append(header, roster);
         if (room.teams.length === 2) {
           const selected = team.id === selectedTeam?.id;
@@ -1748,7 +1765,7 @@
     const me = mine && mine.members.find((m) => m.username === state.username);
     window.ArenaShop?.rewardLine($('#resultReward'), me?.reward);
     window.ArenaCampaign?.verdict($('#campaignVerdict'), summary.campaign ? me?.campaign : null);
-    if (me && me.elo && summary.winner !== null && summary.mode!=='royale') {
+    if (me && me.elo && summary.winner !== null && summary.mode!=='royale' && !summary.asymmetric) {
       const d = me.elo.after - me.elo.before;
       $('#resultElo').innerHTML = `ELO ${me.elo.before} → <b class="elo-num">${me.elo.after}</b> <span class="${d >= 0 ? 'up' : 'down'}">(${d >= 0 ? '+' : ''}${d})</span> · ${esc(me.elo.league)}`;
       const bar = $('#leagueBar');
@@ -1770,9 +1787,9 @@
     } else {
       $('#leagueBar').classList.add('hidden');
       $('#leagueUp').classList.add('hidden');
-      $('#resultElo').textContent = summary.variant==='boss'?`Boss HP: ${summary.bossHP}/900 · ELO değişmez.`:summary.mode==='royale'?'Battle Royale · sezon puanı kazanılır, ELO değişmez.':summary.winner===null?'Antrenman maçı, ELO değişmez.':'';
+      $('#resultElo').textContent = summary.variant==='boss'?`Boss HP: ${summary.bossHP}/900 · ELO değişmez.`:summary.mode==='royale'?'Battle Royale · sezon puanı kazanılır, ELO değişmez.':summary.asymmetric?'Özel oda (farklı takım boyutları) · ELO değişmez.':summary.winner===null?'Antrenman maçı, ELO değişmez.':'';
     }
-    state.resultImage = { title: title.replace(/ 🏆/, ''), big: String(mine ? mine.score : 0), lines: [me && me.elo && summary.winner !== null ? `ELO ${me.elo.after} · ${me.elo.league}` : 'Antrenman', mine ? mine.name || '' : ''].filter(Boolean) };
+    state.resultImage = { title: title.replace(/ 🏆/, ''), big: String(mine ? mine.score : 0), lines: [me && me.elo && summary.winner !== null && !summary.asymmetric ? `ELO ${me.elo.after} · ${me.elo.league}` : 'Antrenman', mine ? mine.name || '' : ''].filter(Boolean) };
     state.room = null;
     lastScores = null;
     $('#resultTitle').focus({ preventScroll: true });
