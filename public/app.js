@@ -1729,6 +1729,7 @@
   });
   $('#backBtn').addEventListener('click', () => {
     show('lobby');
+    uxNavigate('lobbyTop', { focus: true });
     refreshLobby();
   });
 
