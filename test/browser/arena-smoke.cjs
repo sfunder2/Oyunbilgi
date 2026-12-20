@@ -38,7 +38,7 @@ async function register(page, name) {
 async function assertFits(page) {
   const widths = await page.evaluate(() => ({
     content: document.documentElement.scrollWidth,
-    viewport: window.innerWidth,
+    viewport: document.documentElement.clientWidth,
   }));
   assert.ok(widths.content <= widths.viewport, JSON.stringify(widths));
 }
@@ -281,6 +281,7 @@ async function run() {
     await mobile.locator('.mode.solo').waitFor();
     assert.equal(await mobile.locator('#modeStage').getAttribute('data-selected-mode'), 'classic');
     assert.match(await mobile.locator('.mode-stage-art').evaluate(el => getComputedStyle(el).backgroundImage), /deck-classic-small/);
+    await assertFits(mobile);
     const roomCount = rooms.size;
     await mobile.locator('#practiceOpen').tap();
     const practice = mobile.locator('#practiceDialog');
@@ -303,6 +304,7 @@ async function run() {
     assert.equal(rooms.size, roomCount);
     const rail = mobile.locator('#modeCards');
     assert.ok(await rail.evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.equal(await rail.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 2);
     assert.equal(await rail.locator('.mode-card:visible').count(), 7);
     await mobile.locator('#modeCards [data-variant=boss]').tap();
     await mobile.locator('#bossChoice').waitFor();
