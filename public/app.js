@@ -114,6 +114,7 @@
   }
   function renderHome() {
     const d = home.daily;
+    if(d) $('#launchDaily').textContent = d.state === 'done' ? d.result.points+' puan · Tamamlandı' : d.state === 'inProgress' ? 'Yarışmaya devam et' : '10 soru · Tek hak';
     if (d) {
       const left = Math.max(0, d.resetsInMs - (Date.now() - home.doneAt));
       const fire = d.streak > 0 ? `<span class="flame" aria-hidden="true">🔥</span> <b>${d.streak}</b> günlük seri` : 'Seri başlatmak için bugün oyna';
@@ -355,6 +356,13 @@
     uxSelectMode(button.dataset.variant);
     button.focus({ preventScroll: true });
   });
+  function openHeroTab(tab){
+    uxNavigate('heroTabs');
+    heroTab(tab,{focus:true});
+    sfx.play('click');
+  }
+  $('#launchClass').onclick=()=>openHeroTab('hero');
+  $('#launchChest').onclick=()=>openHeroTab('treasure');
   $('#heroPlay').addEventListener('click', () => { sfx.play('click'); openMode('classic'); });
   $('#createToggle').addEventListener('click', () => {
     $('#modeStage').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'nearest' });
@@ -963,6 +971,11 @@
     try{const p=await api('/api/personalization');if(v!==personalVersion)return;renderPersonal(p);state.avatar=p.profile?.avatar;window.ArenaHero?.load(api,{avatar:p.profile?.avatar,username:state.username});}catch(e){$('#personalStatus').textContent='Kişisel alan yüklenemedi.';}
   }
   function renderPersonal(p){
+    const task=p.missions.find(m=>m.value<m.target);
+    $('#launchMission').textContent=task?task.name+' · '+task.value+'/'+task.target:'Görevler tamamlandı';
+    const bar=$('#launchBar');
+    bar.hidden=!task;
+    if(task){bar.max=task.target;bar.value=task.value;}
     const topics=[...$('#radarTopic').options].filter(o=>o.value);
     const strongest=p.skills.filter(s=>s.total>0).sort((a,b)=>b.correct-a.correct)[0];
     $('#personalTitle').textContent='Hoş geldin, '+state.username;

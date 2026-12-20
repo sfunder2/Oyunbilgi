@@ -122,7 +122,7 @@ async function run() {
     if (screenshots) await fs.mkdir(screenshots, { recursive: true });
     browser = await chromium.launch({ executablePath: process.env.ARENA_CHROMIUM });
     const release = await fetch(origin + '/api/version').then(response => response.json());
-    assert.equal(release.release, 'arena-6.7-kabuk');
+    assert.equal(release.release, 'arena-7.0');
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: 'dark' });
     const mobile = await browser.newPage({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
@@ -148,6 +148,13 @@ async function run() {
       const background = await page.locator('.cinematic-art').evaluate(element => getComputedStyle(element).backgroundImage);
       assert.ok(background.includes('/arena-6/' + image));
       await assertFits(page);
+      await page.locator('#launchArt[data-cast]').evaluate(img=>img.decode());
+      assert.ok(await page.locator('#launchAgenda').isVisible());
+      if(label==='desktop'){
+        await page.locator('#navFold').click();
+        assert.equal(await page.locator('#navFold').getAttribute('aria-expanded'),'false');
+        await page.locator('#navFold').click();
+      }
       await capture(page, 'lobi-' + label);
       await measureLobby(page, label);
     }
@@ -485,6 +492,7 @@ async function run() {
     });
     await heroHub.locator('[data-hero-class=nisanci]').click();
     await heroHub.locator('[data-hero-class=nisanci][aria-pressed=true]').waitFor();
+    assert.equal(await desktop.locator('#launchArt').getAttribute('data-cast'),'nisanci');
     await heroHub.locator('[data-hero-skill=pierce]').click();
     await heroHub.locator('[data-hero-skill=pierce][aria-pressed=true]').waitFor();
     assert.deepEqual(await heroHub.locator('.hero-skill.equipped').evaluateAll(nodes => nodes.map(n => n.dataset.heroSkill)), ['crit', 'pierce']);

@@ -36,6 +36,18 @@ function render(root,data){
   const cls=data.classes.find(c=>c.id===data.class);
   root.style.setProperty('--hero-color',cls?cls.color:'#e8b45a');
   root.dataset.heroClass=data.class||'';
+  // Arena için üretilen beş şeffaf WebP figür. Seçim yapılana kadar büyücü önizlemesi.
+  const art=document.getElementById('launchArt');
+  if(art){
+    const id=cls?.id||'buyucu';
+    if(art.dataset.cast!==id){
+      art.dataset.cast=id;
+      art.src='/arena-7/cast-'+id+'.webp';
+    }
+    document.getElementById('launchName').textContent=cls?.name||'Kahramanını seç';
+    document.getElementById('launchClass').textContent=cls?'Sv. '+data.level+' · '+data.title+'  →':'Sınıfları incele →';
+    document.getElementById('launch').style.setProperty('--aura',cls?.color||'#ff914f');
+  }
   const look=data.cosmetics||{};
   if(look.ring){root.dataset.ring=look.ring.color==='prism'?'prism':'on';root.style.setProperty('--ring',look.ring.color);}else{delete root.dataset.ring;root.style.removeProperty('--ring');}
   const head=el('div','hero-head',undefined,root);
