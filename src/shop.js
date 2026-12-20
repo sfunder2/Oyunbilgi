@@ -9,11 +9,15 @@ const SLOTS = Object.freeze({
   fx: 'Vuruş efekti',
   title: 'Unvan',
   ring: 'Portre halkası',
-  cloak: 'Kostüm renkleri',
-  weapon: 'Silah auraları',
+  cloak: 'Zırh ve pelerin',
+  weapon: 'Silah ve aura',
 });
 
 const ITEMS = Object.freeze([
+  { id: 'cloak-moon', slot: 'cloak', name: 'Ay Muhafızı', price: 310, color: '#7fddfc', rarity: 'nadir' },
+  { id: 'cloak-sun', slot: 'cloak', name: 'Güneş Hükümdarı', price: 480, color: '#ffe28c', rarity: 'destansı' },
+  { id: 'weapon-star', slot: 'weapon', name: 'Yıldız Asası', price: 300, color: '#de82ff', rarity: 'nadir' },
+  { id: 'weapon-thunder', slot: 'weapon', name: 'Fırtına Çekici', price: 430, color: '#82baff', rarity: 'destansı' },
   { id: 'cloak-amber', slot: 'cloak', name: 'Gün Batımı', price: 100, color: '#ff9148', rarity: 'yaygın' },
   { id: 'cloak-violet', slot: 'cloak', name: 'Mor Alacakaranlık', price: 240, color: '#cd94ff', rarity: 'nadir' },
   { id: 'weapon-tide', slot: 'weapon', name: 'Ayaz', price: 160, color: '#56f3ff', rarity: 'nadir' },

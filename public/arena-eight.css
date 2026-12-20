@@ -1,0 +1,36 @@
+#launch .rig-tools{position:absolute;z-index:4;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;white-space:nowrap}
+#launch .rig-tools button{padding:6px 12px;min-width:40px;min-height:40px;background:#061122e6;border:1px solid #ceb37b88;border-radius:8px;color:#ffe6a9;font:600 13px system-ui}
+#launch .rig-tools button:hover,#launch .rig-tools button:focus-visible{background:#2a3e53;border-color:#ffc569}
+#rigNotice:not(:empty){position:absolute;top:100%;background:#101926;padding:6px;white-space:normal;width:205px;left:50%;translate:-50%;font-size:13px}
+[data-cloak=cloak-sun]{--dye:sepia(.8) saturate(1.6)}
+[data-cloak=cloak-moon]{--dye:sepia(.7) hue-rotate(155deg) saturate(2)}
+.rig-view{display:block;position:absolute;pointer-events:none;z-index:2}
+.rig-active>:is(#launchArt,.champion,#endingArt){visibility:hidden}
+.launch-cast .rig-view{width:52%;height:75%;bottom:15%;left:26%}
+.clash .rig-view{width:34%;height:96%;bottom:0;left:0}
+#bossWorld .rig-view{width:36%;height:calc(100% - var(--overlap) - 6px);bottom:var(--overlap);left:0}
+body.game-shell #winnerBanner{isolation:isolate;overflow:hidden;min-height:clamp(265px,34vw,415px);padding-right:42%;background:#091328;justify-content:center}
+#winnerBanner::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#060d1cef,#08112e75 43%,transparent 78%),var(--finish-art) center 60%/cover;z-index:-1}
+#winnerBanner[data-outcome=loss]{--finish-art:url('/arena-8/ruins.webp')}
+#winnerBanner:is([data-outcome=win],[data-outcome=solo],[data-outcome=draw]){--finish-art:url('/arena-8/dawn.webp')}
+#winnerBanner #resultTitle{font-size:clamp(25px,4vw,56px);line-height:1.12;text-wrap:balance;overflow-wrap:anywhere}
+#winnerBanner[data-outcome=loss] #resultTitle{color:#ffd1bd}
+#winnerBanner #winnerLabel{color:#ffdc8c;letter-spacing:.15em}
+#winnerBanner #endingArt,#winnerBanner .rig-view{position:absolute;right:1%;bottom:0;height:99%;width:47%;object-fit:contain;object-position:center bottom;pointer-events:none}
+#winnerBanner #endingArt{mask-image:linear-gradient(black 76%,transparent)}
+@media(max-width:900px){
+  #launch .rig-tools{top:8px}
+  .launch-cast .rig-view{width:78%;left:24%;height:77%;bottom:13%}
+  .clash .rig-view{width:44%;left:-3%;height:74%}
+  #winnerBanner #endingArt,#winnerBanner .rig-view{width:50%;right:-4%}
+  body.game-shell #winnerBanner{padding:20px 44% 20px 15px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #view-result:not(.hidden) #winnerBanner::before{animation:arena-pan 3.2s ease-out both}
+  #view-result:not(.hidden) #resultTitle{animation:arena-rise .7s ease-out both}
+  #view-result:not(.hidden) #endingArt{animation:arena-rise 1s ease-out both}
+  #view-result:not(.hidden) [data-outcome=loss] #endingArt{animation:arena-fall 1.6s both}
+}
+@keyframes arena-pan{from{transform:scale(1.19);filter:brightness(1.65)}to{transform:scale(1)}}
+@keyframes arena-rise{from{transform:translateY(22px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes arena-fall{from{transform:translateY(-8%)}to{transform:translateY(9%);filter:saturate(.55)}}

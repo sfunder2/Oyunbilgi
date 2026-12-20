@@ -72,6 +72,7 @@
     if (inSession) $('#sessionMode').textContent = view === 'daily' ? 'Günün 10 Sorusu' : modeNames.get(state.lastVariant) || 'Arena';
     else if ($('#leaveMatchDialog').open) $('#leaveMatchDialog').close('cancel');
     document.body.dataset.view = view;
+    window.ArenaEight.view(view);
     window.ArenaAtmosphere.scene(view,view==='lobby'?'classic':undefined);
     window.scrollTo({ top: 0 });
     fitStage();
@@ -1547,6 +1548,7 @@
     const stage = q.conquest ? '' : q.boss ? 'boss' : q.enemy ? 'enemy' : q.duel ? 'duel' : q.royaleScores ? 'royale' : 'arena';
     $('#view-game').dataset.stage = stage;
     placeChampion(stage,variant,Boolean(q.image || q.media || q.audio));
+    window.ArenaEight.question(stage,Boolean(q.image || q.media || q.audio));
     delete $('#arenaStage').dataset.series;
     $('#view-game').dataset.solo = String(state.lastMode === 'solo');
     if (q.enemy) $('#sessionMode').textContent = 'Macera';
@@ -1663,6 +1665,7 @@
       $('#arenaStage').dataset.series=mine.skipped?'skip':mine.correct && combo.n>=1?'combo':'single';
       stageFx($('#arenaStage'), mine.correct || mine.skipped, mine.skipped ? `PAS +${mine.points}` : mine.correct ? `+${mine.points} PUAN` : mine.choice === null ? 'SÜRE DOLDU' : 'YANLIŞ');
     }
+    if(mine&&!mine.skipped)window.ArenaEight.answer(mine.correct);
     if(mine&&!mine.skipped){vibrate(mine.correct?35:[35,45,35]);if(stage==='royale')window.ArenaAtmosphere.effect($('#royaleWorld'),mine.correct?'hit':'miss',mine.correct?'+'+mine.points+' PUAN':'CAN KAYBI');else if(conquest)window.ArenaAtmosphere.effect(document.querySelector('.question-card'),mine.correct?'hit':'miss',mine.correct?'+'+mine.points+' PUAN':'SAVUNMA BAŞARISIZ');}
     state.answered = true;
     renderJokers();
@@ -1721,6 +1724,7 @@
       ? (summary.mode === 'royale' ? 'Arena şampiyonu · ' : 'Kazanan takım · ') + winningTeam.name
       : summary.totalQuestions + ' soru oynandı';
     $('#winnerBanner').dataset.outcome = outcome;
+    window.ArenaEight.end(outcome);
     const duelLine = window.ArenaDuel?.verdict(summary.duel, summary.winner) || '';
     $('#duelVerdict').textContent = duelLine;
     $('#duelVerdict').classList.toggle('hidden', !duelLine);

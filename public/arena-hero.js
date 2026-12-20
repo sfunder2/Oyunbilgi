@@ -49,6 +49,7 @@ function render(root,data){
     document.getElementById('launch').style.setProperty('--aura',cls?.color||'#ff914f');
   }
   const look=data.cosmetics||{};
+  window.ArenaEight.dress(cls?.id,look);
   for(const target of [document.getElementById('launch'),document.getElementById('view-game')]){
     target.dataset.cloak=look.cloak?.id||'';
     target.style.setProperty('--weapon',look.weapon?.color||'transparent');
