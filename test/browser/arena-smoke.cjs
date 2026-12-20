@@ -362,6 +362,10 @@ async function run() {
       await desktop.locator('#modeCards [data-variant=' + variant + ']').click();
       await desktop.locator('.mode.solo').click();
       await desktop.locator('#view-game[data-variant=' + variant + '] #options button').first().waitFor();
+      if (variant === 'classic') {
+        assert.equal(await desktop.locator('#qTrack i').count(), gameConfig.questionsPerRound);
+        assert.equal(await desktop.locator('#qTrack i.now').count(), 1);
+      }
       const artPrefix = variant === 'marathon' ? 'mode-' : 'deck-';
       assert.match(await desktop.locator('#view-game .question-card').evaluate(element => getComputedStyle(element).backgroundImage),
         new RegExp(artPrefix + variant + '\\.webp'));
@@ -471,6 +475,14 @@ async function run() {
     await desktop.locator('[data-hero-tab=hero]').click();
     const heroHub = desktop.locator('#heroHub');
     await heroHub.locator('.hero-level-ring b').filter({ hasText: '9' }).waitFor();
+    const panels = heroHub.locator('.hero-class .champion-art');
+    assert.equal(await panels.count(), 5);
+    assert.equal(await panels.evaluateAll(items => new Set(items.map(item => getComputedStyle(item).backgroundPositionX)).size), 5);
+    await desktop.evaluate(async () => {
+      const image = new Image();
+      image.src = '/arena-7/champions.webp';
+      await image.decode();
+    });
     await heroHub.locator('[data-hero-class=nisanci]').click();
     await heroHub.locator('[data-hero-class=nisanci][aria-pressed=true]').waitFor();
     await heroHub.locator('[data-hero-skill=pierce]').click();
@@ -623,7 +635,9 @@ async function run() {
         await desktop.locator('#bossWorld[data-exchange=dispel]').waitFor();
         assert.equal(await encounter.getAttribute('data-marked'), null);
       }
-      await desktop.locator('#sessionLeave').click();
+      // İkinci cevap maçı bitirir. Görsel kaydı sırasında sonuç ekranına geçilebilir.
+      await desktop.locator('#view-result:not(.hidden)').waitFor();
+      await desktop.locator('#backBtn').click();
       await desktop.locator('.cinematic-hero').waitFor();
     }
     // Boss Rush'ta yetenek: Kritik Vuruş hazırlanır, doğru cevapla harcanır.

@@ -27,6 +27,17 @@
     discover:['Oyun keşfi','Oyunradarı ve oyun serisine özel antrenmanlar.']
   };
   let uxArea='home';
+  // Görsel işaretler mevcut turdaki soru sırasını gösterir. Sayısal metin her zaman görünür.
+  function renderTrack(track, current, total) {
+    track.replaceChildren();
+    if (!Number.isInteger(total) || total < 2 || total > 15) return;
+    for (let i = 1; i <= total; i++) {
+      const mark = document.createElement('i');
+      mark.className = i === current ? 'now' : i < current ? 'past' : '';
+      track.append(mark);
+    }
+  }
+
   function uxNavigate(id,{focus=false,scroll=true}={}){
     const target=document.getElementById(id);if(!target)return;
     const area=id==='lobbyTop'?'home':target.closest('[data-ux-area]')?.dataset.uxArea.split(' ')[0]||uxArea;
@@ -428,6 +439,7 @@
     $('#dStageRound').textContent = `Soru ${q.number} / ${q.total}`;
     delete $('#dStage').dataset.fx;
     $('#dCategory').textContent = q.category;
+    renderTrack($('#dTrack'), q.number, q.total);
     $('#dProgress').textContent = `Günlük soru ${q.number}/${q.total}`;
     $('#dText').textContent = q.text;
     $('#dFeedback').textContent = '';
@@ -1478,6 +1490,7 @@
     state.myChoice = null;
     state.answered = state.answeredBy.has(state.username);
     $('#qCategory').textContent = q.category;
+    renderTrack($('#qTrack'), q.question, q.perRound);
     $('#qProgress').textContent = `Tur ${q.round}/${q.roundCount} · Soru ${q.question}/${q.perRound}`;
     $('#qText').textContent = q.text;
     const img = $('#qImage');

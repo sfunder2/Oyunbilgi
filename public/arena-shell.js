@@ -47,6 +47,12 @@ function swapIcon(btn,name){
   }
 }
 function decorateNav(){
+  const tabs={hero:'sword',stats:'target',treasure:'coin',collection:'book'};
+  for(const b of document.querySelectorAll('#heroTabs [data-hero-tab]'))swapIcon(b,tabs[b.dataset.heroTab]);
+  for(const [id,mark] of Object.entries({dailyCard:'daily',teamCard:'shield',teamDirCard:'compass',friendsCard:'social',cupCard:'cup',roomsCard:'play',playCard:'bolt'})){
+    const heading=document.querySelector('#'+id+' h2');
+    if(heading)swapIcon(heading,mark);
+  }
   for(const b of document.querySelectorAll('#sideNav [data-goto],#bottomNav [data-goto],.ux-mobile-more [data-ux-go]'))swapIcon(b,NAV_ICON[b.dataset.goto||b.dataset.uxGo]);
   for(const b of document.querySelectorAll('.ux-home-actions [data-ux-go]'))swapIcon(b,NAV_ICON[b.dataset.uxGo]==='hero'?'target':NAV_ICON[b.dataset.uxGo]);
   // Hikâye modu: gezilebilir 2D RPG ayrı sayfada açılır
