@@ -598,8 +598,8 @@ async function run() {
         wall.append(box);
         window.ArenaCampaign.enemy(box, { name: realm + ' ' + stage, realm, color, backdrop, art: 'flame', stage, hp: 100, maxHP: 100 });
       }
-      await new Promise(r => setTimeout(r, 50));
     });
+    await desktop.locator('#enemyGallery .enemy-creature[data-art=svg] svg').nth(11).waitFor({state:'attached'});
     assert.equal(await desktop.locator('#enemyGallery .enemy-creature[data-art=svg] svg').count(), 12);
     assert.equal(await desktop.locator('#enemyGallery .enemy-world[data-tier="3"] .tier-3').first().isVisible(), true);
     await capture(desktop, 'macera-dusmanlar', '#enemyGallery', 'disabled');

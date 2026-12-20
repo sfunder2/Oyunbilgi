@@ -241,6 +241,14 @@
                     <button type="button" data-mode="4" class="mode">4vs4</button>
                     <button type="button" data-mode="5" class="mode">5vs5</button>
                   </div>
+                  <form id="customRoomForm" class="custom-room" aria-labelledby="customRoomTitle">
+                    <span id="customRoomTitle" class="team-size-label">Özel oda · takım boyutlarını sen seç</span>
+                    <label>Kırmızı <input id="customA" name="a" type="number" min="1" max="300" step="1" value="1" inputmode="numeric" required></label>
+                    <span class="custom-vs" aria-hidden="true">vs</span>
+                    <label>Mavi <input id="customB" name="b" type="number" min="1" max="300" step="1" value="5" inputmode="numeric" required></label>
+                    <button type="submit" id="customRoomBtn">Oda aç</button>
+                    <small class="custom-room-hint">Örn. 1vs5, 2vs30, 50vs35. Takım puanı üyelerin ortalamasıdır, kalabalık taraf avantajlı olmaz. ELO değişmez.</small>
+                  </form>
                 </div>
               </div>
             </section>

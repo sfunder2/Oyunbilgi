@@ -162,8 +162,9 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   // ---------- Maç sonu istatistikleri ----------
   function recordMatch(summary) {
     // ELO yalnızca iki takımlı maçlarda değişir (tek başına mod antrenmandır).
+    // Asimetrik özel odalar eğlence maçıdır: istatistik ve ödül işlenir, ELO değişmez.
     let delta = null;
-    if (summary.mode !== 'royale' && summary.teams.length === 2) {
+    if (summary.mode !== 'royale' && !summary.asymmetric && summary.teams.length === 2) {
       const [ta, tb] = summary.teams;
       const rating = (t) => t.members.map((m) => (auth.getUser(m.username) || { stats: { elo: 1000 } }).stats.elo);
       const scoreA = summary.winner === 'draw' ? 0.5 : summary.winner === ta.id ? 1 : 0;
@@ -346,7 +347,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       if(!['classic','sprint','marathon','conquest','media'].includes(variant))throw Error('Bu mod özel oda gerektirir.');
       const parsed = parseMode(mode);
       if (!parsed) throw new Error('Geçersiz oyun modu.');
-      if (parsed.solo || parsed.royale) throw new Error('Bu mod için özel oda oluştur.');
+      if (parsed.solo || parsed.royale || parsed.custom) throw new Error('Bu mod için özel oda oluştur.');
       leaveCurrent();
       // Aynı moddaki bekleyen hızlı eşleşme odaları arasında en dolu olanı seç; takımlar zaten dengeli dolar.
       const candidates = [...rooms.values()]

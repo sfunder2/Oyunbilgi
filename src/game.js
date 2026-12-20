@@ -20,17 +20,35 @@ const SKIP_POINTS = 50; // pas jokeri: soruyu cevaplamadan garanti puan
 
 const TEAM_NAMES = { A: 'Kırmızı Takım', B: 'Mavi Takım' };
 
-/** mode: 'solo' ya da takım başına oyuncu sayısı (1-5). */
+// Özel (asimetrik) oda: takım başına en fazla bu kadar oyuncu. Örn. "3v300".
+const MAX_CUSTOM_TEAM = 300;
+const CUSTOM_RE = /^(\d{1,4})v(\d{1,4})$/;
+
+/**
+ * mode: 'solo', 'royale', takım başına oyuncu sayısı (1-5) ya da özel oda "AvB"
+ * (Kırmızı takımda A, Mavi takımda B kişi; her biri 1-MAX_CUSTOM_TEAM).
+ * "3v3" gibi 5'e kadar eşit özel odalar sıradan 3vs3 odasıyla aynıdır.
+ */
 function parseMode(mode) {
   if (mode === 'royale') return { solo: false, teamSize: 1, royale: true };
   if (mode === 'solo') return { solo: true, teamSize: 1 };
+  if (typeof mode === 'string' && CUSTOM_RE.test(mode.trim().toLowerCase())) {
+    const [, x, y] = CUSTOM_RE.exec(mode.trim().toLowerCase());
+    const a = Number(x), b = Number(y);
+    if (a < 1 || b < 1 || a > MAX_CUSTOM_TEAM || b > MAX_CUSTOM_TEAM) return null;
+    if (a === b && a <= 5) return { solo: false, teamSize: a };
+    return { solo: false, teamSize: Math.max(a, b), teamSizes: { A: a, B: b }, custom: `${a}v${b}` };
+  }
   const n = Number(mode);
   if (Number.isInteger(n) && n >= 1 && n <= 5) return { solo: false, teamSize: n };
   return null;
 }
 
 function modeLabel(mode) {
-  return mode === 'royale' ? 'Battle Royale' : mode === 'solo' ? 'Tek Başına' : `${mode}vs${mode}`;
+  if (mode === 'royale') return 'Battle Royale';
+  if (mode === 'solo') return 'Tek Başına';
+  const custom = typeof mode === 'string' && CUSTOM_RE.exec(mode);
+  return custom ? `${custom[1]}vs${custom[2]}` : `${mode}vs${mode}`;
 }
 
 function freshJokers() {
@@ -52,7 +70,9 @@ class Room {
     const parsed = parseMode(mode);
     if (!parsed) throw new Error('Geçersiz oyun modu.');
     this.code = code;
-    this.mode = parsed.royale ? 'royale' : parsed.solo ? 'solo' : parsed.teamSize;
+    this.mode = parsed.royale ? 'royale' : parsed.solo ? 'solo' : parsed.custom || parsed.teamSize;
+    // Özel odada iki takımın kapasitesi farklı olabilir. Puan zaten üye ortalaması, kalabalık taraf avantajlı olmaz.
+    this.teamSizes = parsed.teamSizes || null;
     this.royale = !!parsed.royale;
     this.asked = 0;
     this.solo = parsed.solo;
@@ -88,8 +108,17 @@ class Room {
     return [...this.players.values()].filter((p) => p.team === team);
   }
 
+  /** Takımın kapasitesi (özel odada takıma göre değişir). */
+  sizeOf(team) {
+    return this.teamSizes?.[team] ?? this.teamSize;
+  }
+
+  get asymmetric() {
+    return !!this.teamSizes && this.teamSizes.A !== this.teamSizes.B;
+  }
+
   get capacity() {
-    return this.royale ? 10 : this.solo ? 1 : this.teamSize * 2;
+    return this.royale ? 10 : this.solo ? 1 : this.teamSizes ? this.teamSizes.A + this.teamSizes.B : this.teamSize * 2;
   }
 
   // ---------- Lobi ----------
@@ -102,11 +131,13 @@ class Room {
     }
     if (this.status !== 'lobby') throw new Error('Oyun başlamış, katılamazsın.');
     if (this.players.size >= this.capacity) throw new Error('Oda dolu.');
-    let chosen = team && this.teamIds.includes(team) && this.membersOf(team).length < this.teamSize ? team : null;
+    let chosen = team && this.teamIds.includes(team) && this.membersOf(team).length < this.sizeOf(team) ? team : null;
     if (!chosen) {
+      // Doluluk oranı en düşük takıma yerleş: 1v5 odasında ilk gelen tek kişilik tarafı hemen doldurmaz.
+      const fill = (t) => this.membersOf(t).length / this.sizeOf(t);
       chosen = this.teamIds
-        .filter((t) => this.membersOf(t).length < this.teamSize)
-        .sort((a, b) => this.membersOf(a).length - this.membersOf(b).length)[0];
+        .filter((t) => this.membersOf(t).length < this.sizeOf(t))
+        .sort((a, b) => fill(a) - fill(b) || this.sizeOf(b) - this.sizeOf(a))[0];
     }
     const p = { username, team: chosen, points: 0, correct: 0, connected: true, lives: 2, eliminated: false, jokers: freshJokers(), categories:{} };
     this.players.set(username, p);
@@ -117,7 +148,7 @@ class Room {
     const p = this.players.get(username);
     if (!p || this.status !== 'lobby' || this.solo || this.royale) return false;
     if (!this.teamIds.includes(team) || p.team === team) return false;
-    if (this.membersOf(team).length >= this.teamSize) throw new Error('Bu takım dolu.');
+    if (this.membersOf(team).length >= this.sizeOf(team)) throw new Error('Bu takım dolu.');
     p.team = team;
     return true;
   }
@@ -429,6 +460,7 @@ class Room {
     const summary = {
       code: this.code,
       mode: this.mode,
+      ...(this.teamSizes ? { teamSizes: { ...this.teamSizes }, asymmetric: this.asymmetric } : {}),
       variant:this.config.variant||'classic',
       ...(this.config.topic?{topic:this.config.topic}:{}),
       ...(this.tournament?{tournamentId:this.tournament.id}:{}),
@@ -464,6 +496,8 @@ class Room {
       host: this.host,
       status: this.status,
       teamSize: this.teamSize,
+      teamSizes: this.teamSizes ? { ...this.teamSizes } : null,
+      asymmetric: this.asymmetric,
       canStart: this.canStart(),
       quick: this.quick,
       capacity: this.capacity,
@@ -471,16 +505,17 @@ class Room {
       teams: this.teamIds.filter(id=>!this.royale||this.membersOf(id).length).map((id) => ({
         id,
         name: this.royale ? this.membersOf(id)[0].username : this.solo ? 'Sen' : TEAM_NAMES[id],
+        size: this.sizeOf(id),
         members: this.membersOf(id).map((m) => ({ username: m.username, connected: m.connected, card:m.card||{} })),
       })),
     };
   }
 
   summary() {
-    return { code: this.code, quick: this.quick, mode: this.mode, modeLabel: modeLabel(this.mode), variant:this.config.variant||'classic', host: this.host, players: this.players.size, capacity: this.capacity };
+    return { code: this.code, quick: this.quick, mode: this.mode, modeLabel: modeLabel(this.mode), asymmetric: this.asymmetric, variant:this.config.variant||'classic', host: this.host, players: this.players.size, capacity: this.capacity };
   }
 }
 
 const REACTIONS = ['👏', '😂', '🔥', '😮', '💪', '😢'];
 
-module.exports = { Room, REACTIONS, JOKER_TYPES, EXTRA_TIME_MS, SKIP_POINTS, parseMode, modeLabel, DEFAULTS, TEAM_NAMES };
+module.exports = { Room, REACTIONS, JOKER_TYPES, EXTRA_TIME_MS, SKIP_POINTS, parseMode, modeLabel, DEFAULTS, TEAM_NAMES, MAX_CUSTOM_TEAM };
