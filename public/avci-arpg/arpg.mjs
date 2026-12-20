@@ -1,0 +1,294 @@
+import { joystickVector, moveMessage, readHit } from './input.mjs';
+const BUILD = '/unity/avci-arpg/Build/avci-arpg';
+const $ = s => document.querySelector(s);
+const canvas = $('#unity');
+let unity = null, ready = false, protocol = false, playing = false, focusFull = false;
+let touch = matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints > 0;
+const reduceMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const token = () => localStorage.getItem('oyunbilgi.token');
+const send = (method, arg = '') => unity?.SendMessage('OyunBridge', method, arg);
+const action = a => send('OnHtmlAction', a);
+const canInput = () => ready && protocol && playing && $('#intro').hidden && $('#quiz').hidden && $('#paused').hidden && $('#end').hidden;
+function setTouch(value) {
+  touch = value;
+  document.body.classList.toggle('touch-mode', touch);
+  $('#touch').hidden = !touch || !canInput();
+}
+function fail(msg) {
+  releaseInputs();
+  playing = false; ready = false; setTouch(touch);
+  $('#loader').hidden = false; $('#hud').hidden = true; $('#pauseBtn').hidden = true;
+  $('#intro').hidden = true; $('#quiz').hidden = true; $('#paused').hidden = true; $('#end').hidden = true;
+  $('#loadText').hidden = true; const f = $('#loadFail'); f.hidden = false; f.textContent = msg;
+}
+function flash(node, className = 'on', ms = 900) {
+  clearTimeout(node._timer); node.classList.remove(className); void node.offsetWidth;
+  node.classList.add(className); node._timer = setTimeout(() => node.classList.remove(className), ms);
+}
+function toast(msg, ms = 1500) {
+  const t = $('#toast'); t.textContent = msg; flash(t, 'on', ms);
+}
+function ratio(a,b) { return Math.max(0, Math.min(1, Number(a)/(Number(b)||1))); }
+function bar(id, value) { $(id).style.transform = 'scaleX(' + ratio(value,1) + ')'; }
+/* ---------- Ses: dosyasız, Web Audio ---------- */
+const SND = (() => {
+  let ctx = null; const muted = () => localStorage.getItem('oyunbilgi.muted') === '1';
+  const ac = () => { if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A(); } if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+  function noise(dur, freq, vol, type = 'bandpass') {
+    const c = ac(); if (!c || muted()) return; const n = Math.floor(c.sampleRate * dur); const b = c.createBuffer(1, n, c.sampleRate); const d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+    const g = c.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(c.destination); s.start();
+  }
+  function tone(freq, dur, type = 'sine', vol = 0.1, at = 0, slide = 0) {
+    const c = ac(); if (!c || muted()) return; const t = c.currentTime + at; const o = c.createOscillator(); const g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  const lib = {
+    swing: () => noise(0.14, 1900, 0.22), roll: () => noise(0.25, 600, 0.18, 'lowpass'),
+    hit: () => { noise(.09, 1250, .30); noise(.13, 350, .42, 'lowpass'); tone(118,.11,'triangle',.12,0,-65); },
+    agir: () => { noise(.14, 900, .48); noise(.20, 260, .52, 'lowpass'); tone(105,.22,'triangle',.15,0,-58); tone(420,.10,'sine',.07,.025); },
+    hurt: () => tone(170, 0.25, 'sawtooth', 0.08, 0, -90), telegraph: () => tone(240, 0.12, 'triangle', 0.04, 0, 120),
+    potion: () => { tone(520, 0.15, 'sine', 0.08); tone(780, 0.2, 'sine', 0.06, 0.1); },
+    crit: () => { noise(0.35, 300, 0.6, 'lowpass'); tone(90, 0.45, 'sawtooth', 0.1, 0, -40); tone(880, 0.3, 'triangle', 0.06, 0.05); },
+    fail: () => { tone(300, 0.2, 'square', 0.06); tone(200, 0.3, 'square', 0.06, 0.16); },
+    wave: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.28, 'triangle', 0.08, i * 0.11)),
+    ok: () => { tone(660, 0.12, 'triangle', 0.1); tone(990, 0.2, 'triangle', 0.09, 0.1); },
+  };
+  return { play: (n) => lib[n]?.(), unlock: ac };
+})();
+
+/* ---------------- Unity events: real state only ---------------- */
+function showHit(data) {
+  const h = readHit(data); if (!h) return;
+  const layer = $('#damage');
+  while (layer.children.length >= 18) layer.firstElementChild.remove();
+  const number = document.createElement('span');
+  number.className = 'damage-number' + (h.heavy ? ' heavy' : '');
+  number.textContent = (h.heavy ? 'AĞIR ' : '') + h.amount;
+  number.style.left = (h.x * 100).toFixed(2) + '%';
+  number.style.top = ((1 - h.y) * 100).toFixed(2) + '%';
+  layer.append(number); setTimeout(() => number.remove(), reduceMotion ? 500 : 760);
+}
+function afterReady() {
+  if (!ready || !unity) return;
+  if (!protocol) { fail('Bu sayfa için yeni ARPG Unity derlemesi gerekli. Önceki sürümü kullanabilirsin.'); return; }
+  releaseInputs(); playing = false; focusFull = false; document.body.classList.remove('focus-full');
+  $('#end').hidden = true; $('#paused').hidden = true; $('#quiz').hidden = true;
+  $('#damage').replaceChildren(); $('#boss').hidden = true;
+  $('#loader').hidden = true; $('#hud').hidden = false; $('#pauseBtn').hidden = true; $('#intro').hidden = false;
+  setTouch(touch); if (reduceMotion) action('az-hareket');
+  $('#controlHint').textContent = touch
+    ? 'Sol başparmakla hareket et. Saldır düğmesini basılı tutarak kombo yap. Kırmızı alandan Kaçın ile çık.'
+    : 'WASD veya yön tuşlarıyla hareket et, tıkla veya J ile saldır. Boşluk ile kırmızı saldırı alanından kaçın.';
+  $('#begin').focus();
+}
+window.OyunUnity = {
+  ready() { ready = true; afterReady(); },
+  hud(json) {
+    let h; try { h = JSON.parse(json); } catch { return; }
+    bar('#hpBar', ratio(h.hp,h.maxHp)); $('#hpTxt').textContent = Math.max(0,h.hp)+' / '+h.maxHp;
+    bar('#focBar', ratio(h.focus,100)); $('#focusTxt').textContent = Math.floor(h.focus)+'%';
+    const full = h.focus >= 100;
+    if (full && !focusFull && playing) toast('Bilgi Vuruşu hazır!');
+    focusFull = full; document.body.classList.toggle('focus-full', full);
+    $('#bilgiBtn').disabled = !full;
+    const seals = Math.min(3,Math.max(0,Number(h.seals)||0));
+    $('#seals').setAttribute('aria-label','Kırılan mühürler: '+seals+' / 3');
+    [...$('#seals').children].forEach((n,i)=>n.classList.toggle('complete', i<seals));
+    $('#objective').textContent = seals === 3 ? 'Görev tamamlandı' : h.wave === 3 ? 'Muhafızı yen · 3/3' : 'Mührü koruyanları yen · '+Math.max(1,h.wave||1)+'/3';
+    $('#left').textContent = h.left > 0 ? h.left+' düşman kaldı' : '';
+    $('#pot').textContent = h.potions; $('#potBtnCount').textContent = h.potions;
+    $('#kills').textContent = h.kills;
+    $('#potionBtn').disabled = h.potions <= 0 || h.hp >= h.maxHp;
+    $('#dodgeBtn').disabled = h.dodge > .06;
+    $('#dodgeTime').textContent = h.dodge > .06 ? Number(h.dodge).toFixed(1)+' sn' : 'Hazır';
+    $('#boss').hidden = !(h.bossMax>0); bar('#bossBar',ratio(h.bossHp,h.bossMax));
+  },
+  ask(theme) { openQuiz(theme); },
+  event(name,data) {
+    switch(name) {
+      case 'surum': protocol = data === 'isometric-arpg-1'; break;
+      case 'ses': SND.play(data); break;
+      case 'hasar': showHit(data); break;
+      case 'kombo': if (Number(data)>1) { const c=$('#combo'); c.textContent=Number(data)===3?'AĞIR KOMBO':'2× KOMBO'; flash(c,'on',1000); } break;
+      case 'yara': flash($('#hurtVeil'),'on',330); break;
+      case 'hedef': if (Number(data)>1) toast(Number(data)===3?'Son mühür · Muhafız yaklaşıyor':'Yeni mühür'); break;
+      case 'dalga': toast(data+' / 3 mühür kırıldı',1800); break;
+      case 'elit': toast('Mezarlığın Muhafızı ortaya çıktı!',2000); break;
+      case 'elit-yenildi': toast('Muhafız yenildi!',1800); break;
+      case 'odak-az': toast('Odak dolmadı. Önce düşmanları vur.'); break;
+      case 'bitti': showEnd(data); break;
+      case 'hata': fail(data); break;
+    }
+  }
+};
+
+/* ---------------- Touch: pointer capture + release + heartbeat ---------------- */
+let stickId = null, stick = {x:0,y:0}, attackId = null, lastMove = '';
+const joy = $('#joystick'), knob = $('#stickKnob'), attackBtn = $('#attackBtn');
+function sendMove(force=false) {
+  const message = moveMessage(stick);
+  if (force || message !== lastMove) { action(message); lastMove = message; }
+}
+function drawStick() {
+  const extent = Math.min(joy.clientWidth,joy.clientHeight)*.33;
+  knob.style.transform = 'translate('+ (stick.x*extent)+'px,'+(-stick.y*extent)+'px)';
+}
+function moveStick(e) {
+  if (e.pointerId !== stickId || !canInput()) return;
+  e.preventDefault();
+  stick = joystickVector(e.clientX,e.clientY,joy.getBoundingClientRect());
+  drawStick(); sendMove();
+}
+function releaseStick(e) {
+  if (e && e.pointerId !== stickId) return;
+  const id=stickId; stickId=null; stick={x:0,y:0};
+  if (id !== null && joy.hasPointerCapture?.(id)) joy.releasePointerCapture(id);
+  drawStick(); sendMove(true);
+}
+function releaseAttack(e) {
+  if (e && e.pointerId !== attackId) return;
+  const id=attackId; attackId=null; attackBtn.classList.remove('held');
+  if (id !== null && attackBtn.hasPointerCapture?.(id)) attackBtn.releasePointerCapture(id);
+  action('saldir-bitir');
+}
+function releaseInputs() { releaseStick(); releaseAttack(); action('input-reset'); }
+joy.addEventListener('pointerdown',e=>{
+  if (!canInput() || stickId!==null) return;
+  e.preventDefault(); stickId=e.pointerId; joy.setPointerCapture(e.pointerId); moveStick(e);
+});
+joy.addEventListener('pointermove',moveStick);
+for(const type of ['pointerup','pointercancel','lostpointercapture']) joy.addEventListener(type,releaseStick);
+attackBtn.addEventListener('pointerdown',e=>{
+  if(!canInput() || attackId!==null) return;
+  e.preventDefault(); SND.unlock(); attackId=e.pointerId; attackBtn.setPointerCapture(e.pointerId);
+  attackBtn.classList.add('held'); action('saldir-basla');
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture']) attackBtn.addEventListener(type,releaseAttack);
+attackBtn.addEventListener('click',e=>{if(e.detail===0 && canInput()) action('saldir');});
+for(const b of document.querySelectorAll('.action[data-act]')) {
+  b.addEventListener('pointerdown', e=>{ activateAbility(e,b); });
+  b.addEventListener('click', e=>{ if(e.detail===0 && canInput() && !b.disabled) action(b.dataset.act); });
+}
+function activateAbility(e,b) { if (!canInput() || b.disabled) return; e.preventDefault(); SND.unlock(); action(b.dataset.act); }
+canvas.addEventListener('pointerdown',e=>{
+  if (e.pointerType==='touch') { setTouch(true); return; }
+  if (canInput() && e.button===0) { e.preventDefault(); canvas.focus(); SND.unlock(); action('saldir'); }
+});
+setInterval(()=>{
+  if (!canInput()) return;
+  if (stickId!==null) sendMove(true);
+  if (attackId!==null) action('saldir-basla');
+},100); // refresh held control; Unity also expires it if the tab loses events
+addEventListener('blur',releaseInputs);
+addEventListener('pagehide',releaseInputs);
+addEventListener('resize',drawStick);
+
+/* ---------------- Quiz and authoritative server response ---------------- */
+let quizEpoch=0;
+const qz = { data:null,t0:0,timer:0,locked:false };
+function clearQuiz() { ++quizEpoch; clearInterval(qz.timer); qz.data=null; qz.locked=true; }
+async function openQuiz(theme) {
+  releaseInputs(); const epoch=++quizEpoch;
+  qz.data=null; qz.locked=true; clearInterval(qz.timer);
+  $('#quiz').hidden=false; setTouch(touch); $('#qzText').textContent='Soru geliyor…'; $('#qzOpts').replaceChildren();
+  $('#qzCat').textContent='Bilgi Vuruşu'; bar('#qzBar',1);
+  let d=null;
+  try { const r=await fetch('/api/avci/soru?tema='+encodeURIComponent(theme)); if(r.ok) d=await r.json(); } catch {}
+  if(epoch!==quizEpoch) return;
+  if(!d?.id || !Array.isArray(d.options)) {
+    $('#qzText').textContent='Soru alınamadı. Bağlantını kontrol et.';
+    setTimeout(()=>{if(epoch===quizEpoch)closeQuiz(false,0);},1250); return;
+  }
+  qz.data=d; qz.locked=false; qz.t0=performance.now();
+  $('#qzCat').textContent='Bilgi Vuruşu · '+d.category; $('#qzText').textContent=d.text;
+  d.options.forEach((option,i)=>{
+    const b=document.createElement('button'); b.type='button';
+    const k=document.createElement('kbd'); k.textContent=i+1; b.append(k,option); b.onclick=()=>pick(i); $('#qzOpts').append(b);
+  });
+  $('#qzOpts button')?.focus();
+  const total=(d.seconds||20)*1000;
+  qz.timer=setInterval(()=>{const left=1-(performance.now()-qz.t0)/total; bar('#qzBar',left); if(left<=0)pick(-1);},50);
+}
+async function pick(i) {
+  if(qz.locked||!qz.data)return;
+  qz.locked=true; clearInterval(qz.timer); const d=qz.data,epoch=quizEpoch;
+  const speed=ratio(1-(performance.now()-qz.t0)/1000/(d.seconds||20),1);
+  for(const b of $('#qzOpts').children)b.disabled=true;
+  let res={correct:false,answer:-1};
+  try {
+    const headers={'Content-Type':'application/json'},t=token(); if(t)headers.Authorization='Bearer '+t;
+    const r=await fetch('/api/avci/cevap',{method:'POST',headers,body:JSON.stringify({id:d.id,choice:i})});
+    if(r.ok) {const data=await r.json(); if(data&&typeof data==='object')res=data; }
+    if(epoch===quizEpoch&&res.xpGrant)window.OyunXP?.show(res.xpGrant);
+  } catch {}
+  if(epoch!==quizEpoch)return;
+  [...$('#qzOpts').children].forEach((b,k)=>{if(k===res.answer)b.classList.add('ok');else if(k===i)b.classList.add('no');});
+  if(res.correct===true)SND.play('ok');
+  setTimeout(()=>{if(epoch===quizEpoch)closeQuiz(res.correct===true,speed);},res.correct===true?650:1400);
+}
+function closeQuiz(correct,speed) {
+  clearQuiz(); $('#quiz').hidden=true; releaseInputs();
+  send('OnQuizResult',(correct?'1':'0')+'|'+speed.toFixed(2)); setTouch(touch); canvas.focus();
+  if(document.hidden)pause(true);
+}
+addEventListener('keydown',e=>{
+  if(!$('#quiz').hidden&&qz.data&&/^[1-4]$/.test(e.key)){e.preventDefault();pick(Number(e.key)-1);}
+  else if(e.key==='Escape'&&playing&&$('#quiz').hidden&&$('#end').hidden){e.preventDefault();pause($('#paused').hidden);}
+});
+
+/* ---------------- Mission lifecycle ---------------- */
+$('#begin').onclick=()=>{
+  if (!ready || !protocol) return;
+  SND.unlock(); releaseInputs(); $('#intro').hidden=true; playing=true; $('#pauseBtn').hidden=false;
+  action('basla'); setTouch(touch); canvas.focus(); toast('Birinci mührü koruyanları yen');
+};
+function pause(on) {
+  if (!playing || !$('#quiz').hidden || !$('#end').hidden) return;
+  releaseInputs(); $('#paused').hidden=!on; action(on?'durdur':'devam'); setTouch(touch);
+  if(on)$('#resume').focus();else canvas.focus();
+}
+$('#pauseBtn').onclick=()=>pause(true); $('#resume').onclick=()=>pause(false);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseInputs();if(playing&&$('#quiz').hidden&&$('#end').hidden)pause(true);}});
+function showEnd(json) {
+  let s={};try{s=JSON.parse(json);}catch{}
+  releaseInputs(); clearQuiz(); playing=false; $('#quiz').hidden=true; $('#paused').hidden=true; $('#pauseBtn').hidden=true;
+  setTouch(touch); $('#endStatus').textContent=s.success?'Görev tamamlandı':'Görev başarısız';
+  $('#endTitle').textContent=s.success?'Mezarlık kurtarıldı':'Avcı düştü';
+  $('#endText').textContent=(s.seals||0)+'/3 mühür kırıldı · '+(s.kills||0)+' düşman yenildi';
+  $('#end').hidden=false; $('#again').focus();
+}
+$('#again').onclick=()=>{
+  releaseInputs(); playing=false; ready=false; protocol=false; clearQuiz(); $('#end').hidden=true;
+  $('#hud').hidden=true; $('#loader').hidden=false; $('#loadFail').hidden=true; $('#loadText').hidden=false; $('#loadText').textContent='Görev yeniden hazırlanıyor…';
+  action('yeniden');
+};
+
+/* ---------------- New build only: never use old Unity binary ---------------- */
+async function boot() {
+  setTouch(touch);
+  if(!document.createElement('canvas').getContext('webgl2'))return fail('Tarayıcın bu Unity WebGL sürümünü desteklemiyor.');
+  let ok=false;
+  try{ok=(await fetch(BUILD+'.loader.js',{method:'HEAD'})).ok;}catch{}
+  if(!ok)return fail('İzometrik ARPG Unity derlemesi henüz hazır değil. Önceki sürüm etkilenmedi.');
+  const script=document.createElement('script');script.src=BUILD+'.loader.js';
+  script.onerror=()=>fail('Oyun dosyaları yüklenemedi.');
+  script.onload=async()=>{
+    try{
+      unity=await window.createUnityInstance(canvas,{
+        dataUrl:BUILD+'.data.br',frameworkUrl:BUILD+'.framework.js.br',codeUrl:BUILD+'.wasm.br',
+        companyName:'Oyunbilgi',productName:'Gölge Avcısı 2.0',productVersion:'2.0.0',
+        devicePixelRatio:touch?Math.min(devicePixelRatio,1.15):Math.min(devicePixelRatio,1.7)
+      },p=>{
+        bar('#loadBar',p);$('#loadText').textContent=p<.92?'Oyun yükleniyor… '+Math.round(p*100)+'%':'Sahne hazırlanıyor…';
+        $('#loadBar').parentElement.setAttribute('aria-valuenow',Math.round(p*100));
+      });
+      window.__avciArpg=unity;afterReady();
+    }catch(e){fail('Oyun başlatılamadı: '+(e?.message||e));}
+  };
+  document.body.append(script);
+}
+boot();

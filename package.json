@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
-    "test:browser": "node test/browser/arena-smoke.cjs"
+    "test:browser": "node test/browser/arena-smoke.cjs",
+    "test:arpg-shell": "node test/browser/arpg-shell-smoke.cjs"
   },
   "engines": {
     "node": ">=18"

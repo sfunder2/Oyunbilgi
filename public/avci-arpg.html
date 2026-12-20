@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gölge Avcısı 2.0 · Lanetli Mezarlık · Oyunbilgi</title>
+  <meta name="description" content="İzometrik Gölge Avcısı savaş denemesi. Üç mezar mührünü kır ve Muhafız'ı yen.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#111715">
+  <link rel="stylesheet" href="/avci-arpg/arpg.css?v=1">
+</head>
+<body>
+  <canvas id="unity" tabindex="-1" aria-label="Gölge Avcısı izometrik oyun alanı"></canvas>
+  <div id="loader" class="overlay">
+    <div class="panel centered">
+      <p class="eyebrow">Gölge Avcısı 2.0</p><h1>Lanetli Mezarlık</h1>
+      <div class="progress" role="progressbar" aria-label="Yükleniyor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="loadBar"></i></div>
+      <p id="loadText" class="muted">Dünya hazırlanıyor…</p><p id="loadFail" class="error" hidden></p>
+      <a class="secondary" href="/avci-unity.html">Önceki Unity sürümü</a>
+    </div>
+  </div>
+  <div id="hud" class="hud" hidden>
+    <section class="vitals" aria-label="Karakter durumu">
+      <div class="vital-label"><span>AVCI</span><span id="hpTxt">100 / 100</span></div>
+      <div class="bar hp" aria-label="Can"><i id="hpBar"></i></div>
+      <div class="vital-label focus-label"><span>ODAK</span><span id="focusTxt">0%</span></div>
+      <div class="bar focus" aria-label="Odak"><i id="focBar"></i></div>
+    </section>
+    <section class="mission" aria-label="Görev">
+      <b>Lanetli Mezarlık</b>
+      <div class="seals" id="seals" aria-label="Kırılan mühürler: 0 / 3"><i></i><i></i><i></i></div>
+      <span id="objective">Üç mührü kır</span>
+      <span id="left" class="muted"></span>
+    </section>
+    <section class="resources" aria-label="Savaş istatistikleri">
+      <span>İksir <b id="pot">3</b></span><span>Yenilen <b id="kills">0</b></span>
+    </section>
+    <section id="boss" class="boss" hidden aria-label="Muhafızın canı"><b>Mezarlığın Muhafızı</b><div class="bar boss-bar"><i id="bossBar"></i></div></section>
+    <p class="desktop-keys">WASD / yön tuşları · Tık veya J saldır · Boşluk kaçın · H iksir · F Bilgi Vuruşu</p>
+  </div>
+  <button id="pauseBtn" class="pause secondary" type="button" hidden aria-label="Oyunu durdur">Ⅱ</button>
+  <div id="damage" aria-hidden="true"></div><div id="hurtVeil" aria-hidden="true"></div>
+  <div id="combo" aria-live="off"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="touch" class="touch" hidden>
+    <div id="joystick" class="joystick" role="img" aria-label="Hareket joystick'i">
+      <div class="stick-guide"></div><div id="stickKnob" class="stick-knob"></div>
+    </div>
+    <div class="actions" aria-label="Yetenekler">
+      <button id="dodgeBtn" type="button" class="action dodge" data-act="takla" aria-label="Kaçın"><span>Kaçın</span><small id="dodgeTime"></small></button>
+      <button id="bilgiBtn" type="button" class="action skill" data-act="bilgi" aria-label="Bilgi Vuruşu"><span>Bilgi</span><small>Vuruşu</small></button>
+      <button id="potionBtn" type="button" class="action potion" data-act="iksir" aria-label="İksir iç"><span>İksir</span><small id="potBtnCount">3</small></button>
+      <button type="button" class="action attack" id="attackBtn" aria-label="Saldır, basılı tutarak kombo yap"><span>Saldır</span><small>Basılı tut</small></button>
+    </div>
+  </div>
+  <section id="intro" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="panel centered">
+      <p class="eyebrow">Görev 01</p><h1 id="introTitle">Lanetli Mezarlık</h1>
+      <p>Üç mezar mührünü kır. Son karşılaşmada Muhafız'ı yen ve mezarlığı kurtar.</p>
+      <p class="hint" id="controlHint">Hareket et, saldır ve düşmanın kırmızı saldırı alanından kaç. Odak dolunca Bilgi Vuruşu ile savaşı değiştir.</p>
+      <button id="begin" class="primary" type="button">Görevi başlat</button>
+      <a class="secondary" href="/avci-unity.html">Geri dön</a>
+    </div>
+  </section>
+  <section id="quiz" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="qzText">
+    <div class="panel quiz-panel">
+      <p class="eyebrow" id="qzCat">Bilgi Vuruşu</p><h2 id="qzText">Soru geliyor…</h2>
+      <div id="qzOpts" class="options"></div><div class="progress"><i id="qzBar"></i></div>
+    </div>
+  </section>
+  <section id="paused" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="panel centered"><h2 id="pauseTitle">Durduruldu</h2><button type="button" id="resume" class="primary">Devam et</button><a class="secondary" href="/avci-unity.html">Önceki sürüm</a></div>
+  </section>
+  <section id="end" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="panel centered"><p id="endStatus" class="eyebrow">Görev sonucu</p><h1 id="endTitle">Avcı düştü</h1><p id="endText"></p><button id="again" class="primary" type="button">Yeniden oyna</button><a class="secondary" href="/">Ana menü</a></div>
+  </section>
+  <script defer src="/xp-toast.js"></script>
+  <script type="module" src="/avci-arpg/arpg.mjs?v=1"></script>
+</body>
+</html>

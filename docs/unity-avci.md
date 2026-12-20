@@ -1,5 +1,6 @@
 # Gölge Avcısı · Unity denemesi
 
+> Bu belge eski yayımlanmış Unity sürümünü anlatır. Güncel kaynak paketinin bağımsız ARPG derleme hedefi için [yeni kılavuza](unity-arpg.md) bakın.
 Avcı 3D modunun Unity 6 (URP) ile yapılmış savaş denemesi. Sayfa: `/avci-unity.html`.
 Klasik Three.js sürümü (`/avci.html`) olduğu gibi kalır; Unity derlemesi yoksa sayfa oraya yönlendirir.
 
