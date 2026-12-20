@@ -1593,7 +1593,25 @@
     state.answered = true;
     renderJokers();
     $('#feedback').textContent = 'Cevabın alındı, diğerleri bekleniyor…';
-    try { await emit('game:answer', { choice, questionId:state.questionId }); } catch (err) { $('#feedback').textContent = err.message; }
+    const questionId = state.questionId;
+    try { await emit('game:answer', { choice, questionId }); } catch (err) {
+      $('#feedback').textContent = err.message;
+      // Oda artık yoksa (maç bitti ya da uzun süre bağlantı yoktu) soru ekranında takılı kalma.
+      if (/Bir odada değilsin/.test(err.message)) {
+        $('#feedback').textContent = 'Bu maç sona erdi. Lobiden yeni bir maç başlatabilirsin.';
+        show('lobby');
+        refreshLobby();
+        return;
+      }
+      // Geçici bir hata olduysa (bağlantı koptu vb.) aynı soru sürerken yeniden seçebilsin.
+      if (state.questionId === questionId) {
+        state.answered = false;
+        state.myChoice = null;
+        btn.classList.remove('picked');
+        document.querySelectorAll('.option:not(.eliminated)').forEach((b) => (b.disabled = false));
+        renderJokers();
+      }
+    }
   });
 
   function onAnswered({ username }) {

@@ -138,6 +138,18 @@ class Room {
     return !anyoneHere;
   }
 
+  /**
+   * Bağlantısı kopan oyuncu. Oyun sürerken yerini ve zamanlayıcıları korur ki aynı oyuncu
+   * yeniden bağlanınca kaldığı yerden devam edebilsin. Bağlı kimse kalmadıysa true döner.
+   */
+  disconnect(username) {
+    const p = this.players.get(username);
+    if (!p || this.status !== 'playing') return this.leave(username);
+    p.connected = false;
+    if (this.current) this.maybeEndQuestionEarly();
+    return ![...this.players.values()].some((x) => x.connected);
+  }
+
   get full() {
     return this.players.size >= this.capacity;
   }
