@@ -29,7 +29,7 @@ Klasik Three.js sürümü (`/avci.html`) olduğu gibi kalır; Unity derlemesi yo
 ## Mac mini'de derleme
 
 1. Unity 6 LTS'yi **Web Build Support** modülüyle kur, Unity hesabıyla giriş yap (Personal lisans).
-2. Unity Hub > New project > **Universal 3D** şablonu ile depo dışında bir proje aç (ör. `~/UnityProjects/AvciUnity`).
+2. Unity Hub > New project > **Universal 3D** (6000.7'de `urp-blank`) şablonu ile depo dışında bir proje aç (ör. `~/UnityProjects/AvciUnity`).
    Komut satırından: `Unity -batchmode -quit -createProject ~/UnityProjects/AvciUnity -cloneFromTemplate <com.unity.template.universal*.tgz>`
 3. Package Manager > **+** > *Add package from disk…* > depodaki `unity/com.oyunbilgi.avci/package.json`.
    Ya da projenin `Packages/manifest.json` dosyasına: `"com.oyunbilgi.avci": "file:/<depo>/unity/com.oyunbilgi.avci"`.
@@ -43,6 +43,6 @@ Editörde Play'e basınca modeller depodaki `public/avci/models/` klasöründen 
 
 ## Bilinen sınırlar
 
-- İlk açılış indirmesi klasik sürümden büyüktür (Unity çalışma zamanı + modeller). Ölçüm derleme sonrası eklenecek.
+- İlk açılış indirmesi klasik sürümden büyüktür. Unity 6000.7.1f1 derlemesi Brotli ile 9,1 MB (wasm 7,3 MB, data 2,1 MB) + modeller (~2,5 MB gzip). Mac mini'de yerel açılış ~15 sn. Derleme süresi: ilk 231 sn, sonraki 104 sn.
 - iOS Safari'de bellek sınırı nedeniyle düşük kalite kullanılır; gerçek cihazda test edilmeli.
 - Bu deneme tek sahne. Köy, görevler ve Albastı boss'u klasik sürümde.

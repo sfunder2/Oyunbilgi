@@ -178,7 +178,9 @@ namespace Oyunbilgi.Avci
 
         static Mesh prim(PrimitiveType t)
         {
-            var g = GameObject.CreatePrimitive(t); var m = g.GetComponent<MeshFilter>().sharedMesh; Object.Destroy(g); return m;
+            // CreatePrimitive çarpıştırıcı da ekler; WebGL'de fizik sınıfları ayıklandığı için hata verir.
+            // Yalnızca ağ gerektiği için Unity'nin yerleşik ağını doğrudan yükle.
+            return Resources.GetBuiltinResource<Mesh>(t + ".fbx");
         }
         static Mesh cyl, cube, sphere;
 

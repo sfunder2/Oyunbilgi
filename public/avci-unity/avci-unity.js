@@ -8,6 +8,15 @@ let unity = null;
 const token = () => localStorage.getItem('oyunbilgi.token');
 const coarse = matchMedia('(pointer:coarse)').matches;
 
+// Tarayıcı fare kilidini reddederse (gömülü çerçeve, ESC'den hemen sonra tıklama) Unity bunu ölümcül hata
+// sanıp alert() gösteriyor. Ret sessizce yutulur; oyun sağ tuşla bakmaya devam eder.
+const lockPointer = canvas.requestPointerLock?.bind(canvas);
+if (lockPointer) {
+  canvas.requestPointerLock = (...a) => {
+    try { const p = lockPointer(...a); return p && p.catch ? p.catch(() => {}) : p; } catch { return undefined; }
+  };
+}
+
 function fail(msg) {
   $('#loadText').hidden = true;
   const f = $('#loadFail'); f.hidden = false; f.textContent = msg;
