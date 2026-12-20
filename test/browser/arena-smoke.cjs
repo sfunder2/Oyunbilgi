@@ -14,7 +14,7 @@ const errors = [];
 function watch(page) {
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
-    if (response.url().includes('/arena-6/') && response.status() >= 400) {
+    if (/\/arena-[678]\//.test(response.url()) && response.status() >= 400) {
       errors.push(response.status() + ' ' + response.url());
     }
   });
@@ -122,7 +122,7 @@ async function run() {
     if (screenshots) await fs.mkdir(screenshots, { recursive: true });
     browser = await chromium.launch({ executablePath: process.env.ARENA_CHROMIUM });
     const release = await fetch(origin + '/api/version').then(response => response.json());
-    assert.equal(release.release, 'arena-7.0');
+    assert.equal(release.release, 'arena-8.0');
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: 'dark' });
     const mobile = await browser.newPage({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
@@ -159,6 +159,18 @@ async function run() {
       await measureLobby(page, label);
     }
 
+    // Exercise a real WebGL2 renderer where available, including the illustrated fallback.
+    const canRender = await desktop.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));
+    await desktop.locator('#rigToggle').click();
+    if(canRender){
+      await desktop.locator('.rig-active canvas[data-class=buyucu]').waitFor();
+      await desktop.locator('#rigLeft').click();
+      await desktop.locator('#rigStrike').click();
+      await desktop.locator('#rigToggle').click();
+      await desktop.locator('#launchArt').waitFor();
+    }else{
+      await desktop.locator('#rigNotice').filter({hasText:'Çizim görünümü'}).waitFor();
+    }
     await mobile.setViewportSize({ width: 320, height: 720 });
     await assertFits(mobile);
     await mobile.setViewportSize({ width: 844, height: 390 });
@@ -412,6 +424,10 @@ async function run() {
     await mobile.locator('#view-result').waitFor();
     assert.equal(await desktop.locator('#winnerBanner').getAttribute('data-outcome'), 'win');
     assert.equal(await mobile.locator('#winnerBanner').getAttribute('data-outcome'), 'loss');
+    for(const [page,scene] of [[desktop,'dawn'],[mobile,'ruins']]){
+      await page.locator('#endingArt').evaluate(img=>img.decode());
+      assert.ok(await page.locator('#winnerBanner').evaluate((el,key)=>getComputedStyle(el,'::before').backgroundImage.includes(key+'.webp'),scene));
+    }
     assert.equal(await desktop.locator('#resultCorrect').textContent(), '2/2');
     assert.match(await desktop.locator('#resultInsight').textContent(),/100%/);
     assert.equal(await mobile.locator('#resultCorrect').textContent(), '0/2');

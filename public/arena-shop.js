@@ -13,6 +13,8 @@ function preview(item){
   box.style.setProperty('--item',item.color==='prism'?'#fff':item.color);
   if(item.slot==='fx')box.append(svg('<path d="M10 54 54 10" stroke="var(--item)" stroke-width="7" stroke-linecap="round"/><path d="M18 58 58 22" stroke="var(--item)" stroke-width="3" stroke-linecap="round" opacity=".7"/><circle cx="34" cy="30" r="3" fill="#fff"/>'));
   else if(item.slot==='cloak')box.append(svg('<path d="M23 7q9 10 18 0l11 10 6 37-26 5L6 54l6-37Z" fill="var(--item)"/><path d="M32 19 19 55l13-10 13 10Z" fill="#150e39" opacity=".65"/><circle cx="32" cy="17" r="4" fill="#fff3ca"/>'));
+  else if(item.id==='weapon-thunder')box.append(svg('<path d="M8 53 39 22" stroke="#fac55b" stroke-width="7"/><path d="m22 13 12-11 29 29-11 13z" fill="var(--item)"/><path d="m31 9 25 25" stroke="white" stroke-width="3"/>'));
+  else if(item.id==='weapon-star')box.append(svg('<path d="M8 55 44 20" stroke="#fac55b" stroke-width="4"/><circle cx="44" cy="20" r="15" stroke="var(--item)" fill="none" stroke-width="4"/><path d="m44 7 8 13-8 13-8-13z" fill="var(--item)"/>'));
   else if(item.slot==='weapon')box.append(svg('<path d="m19 38 27-30 13-3-3 14-30 26z" fill="var(--item)"/><path d="M24 40 54 10" stroke="white" stroke-width="2"/><path d="m11 32 21 21M20 44 7 57" stroke="#ffda84" stroke-width="6"/>'));
   else if(item.slot==='ring'){const r=el('i',item.color==='prism'?'prism':'',undefined,box);r.setAttribute('aria-hidden','true');}
   else el('b','',item.name,box);
@@ -44,6 +46,8 @@ function render(root,data){
 
   for(const [slot,label] of Object.entries(data.slots)){
     el('h3','shop-slot-title',label,root);
+    if(slot==='weapon')el('p','muted','3D görünümde Ayaz buz kılıcını, Kızıl Alev çift ağızlı baltayı kuşandırır.',root);
+    if(slot==='cloak')el('p','muted','3D görünümde pelerin ve zırh takımını değiştirir.',root);
     const grid=el('div','shop-grid',undefined,root);
     for(const item of data.items.filter(i=>i.slot===slot)){
       const card=el('article','shop-item rarity-'+(item.rarity==='destansı'?'epic':item.rarity==='nadir'?'rare':'common')+(item.equipped?' equipped':''),undefined,grid);

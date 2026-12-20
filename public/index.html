@@ -27,10 +27,11 @@
   <noscript><style>.seo-footer{display:block!important}</style></noscript>
   <link rel="stylesheet" href="style.css?v=arena-3"><link rel="stylesheet" href="arena3.css?v=1"><link rel="stylesheet" href="arena-ux.css?v=1"><link rel="stylesheet" href="arena-world.css?v=2"><link rel="stylesheet" href="arena-battle.css?v=2"><link rel="stylesheet" href="arena-showcase.css?v=1"><link rel="stylesheet" href="arena-cinematic.css?v=1"><link rel="stylesheet" href="arena-art-pack.css?v=2"><link rel="stylesheet" href="arena-atmosphere.css?v=1"><link rel="stylesheet" href="arena-graphics.css?v=2"><link rel="stylesheet" href="arena-6.css?v=4"><link rel="stylesheet" href="arena-duel.css?v=1"><link rel="stylesheet" href="arena-hero.css?v=3"><link rel="stylesheet" href="arena-shop.css?v=1"><link rel="stylesheet" href="arena-campaign.css?v=3"><link rel="stylesheet" href="arena-match.css?v=1"><link rel="stylesheet" href="arena-combat.css?v=1"><link rel="stylesheet" href="arena-mobile.css?v=1"><link rel="stylesheet" href="arena-deck.css?v=1"><link rel="stylesheet" href="arena-practice.css?v=1"><link rel="stylesheet" href="arena-expedition.css?v=1"><link rel="stylesheet" href="arena-stage.css?v=1"><link rel="stylesheet" href="arena-shell.css?v=4"><link rel="stylesheet" href="arena-launch.css?v=3"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1226">
   <script>try{var t=localStorage.getItem("oyunbilgi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="arena-eight.css?v=8">
 </head>
 <body>
   <header class="topbar">
-    <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA 7.0</small></h1>
+    <h1>Oyun<span>bilgi</span> <small class="release-label">ARENA 8.0</small></h1>
     <div id="userbox" class="hidden">
       <details class="arena-settings">
         <summary>Ayarlar</summary>
@@ -168,9 +169,9 @@
             <button id="joinToggle" class="ghost">🔑 Oda Koduyla Katıl</button>
             <button id="createToggle">Oda Oluştur ＋</button>
           </div>
-          <div class="arena-hero cinematic-hero" id="launch" data-ux-area="home"><div class="cinematic-art" aria-hidden="true"></div><div class="cinematic-mist" aria-hidden="true"></div><div class="cinematic-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="launch-cast" aria-hidden="true"><img id="launchArt" alt="" decoding="async"><i></i></div>
+          <div class="arena-hero cinematic-hero" id="launch" data-ux-area="home"><div class="rig-tools"><button id="rigToggle" type="button" aria-pressed="false">3D kahraman</button><span hidden id="rigControls"><button id="rigLeft" aria-label="Sola döndür">↶</button> <button id="rigStrike">Vuruş</button> <button id="rigRight" aria-label="Sağa döndür">↷</button></span><span role="status" id="rigNotice"></span></div><div class="cinematic-art" aria-hidden="true"></div><div class="cinematic-mist" aria-hidden="true"></div><div class="cinematic-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="launch-cast" aria-hidden="true"><img id="launchArt" alt="" decoding="async"><i></i></div>
             <div class="hero-text">
-              <span class="ux-hero-kicker">OYUNBİLGİ · ARENA 7.0</span>
+              <span class="ux-hero-kicker">OYUNBİLGİ · ARENA 8.0</span>
               <h2 id="launchName">Kahramanını<br> seç</h2>
               <button id="launchClass" type="button">Sınıfları incele →</button><div class="ux-hero-actions"><button id="heroPlay" class="gold">OYNA</button><button class="ux-hero-secondary" data-ux-go="modesSection">Oyun modları →</button><button type="button" class="ux-hero-secondary" data-expedition-open>Keşif günlüğü</button></div></div>
             <aside id="launchAgenda" aria-label="Görevlerim">
@@ -481,7 +482,7 @@
     <!-- Sonuç -->
     <section id="view-result" class="view hidden result-screen">
       <header class="winner-banner match-scene" id="winnerBanner">
-        <p class="match-kicker" id="winnerLabel"></p>
+        <img id="endingArt" alt=""><p class="match-kicker" id="winnerLabel"></p>
         <h2 id="resultTitle" tabindex="-1"></h2>
         <p id="resultSubtitle"></p>
         <p id="duelVerdict" class="duel-verdict hidden"></p>
@@ -559,6 +560,6 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="sfx.js?v=ui-1"></script>
   <script src="xp-toast.js?v=1"></script>
-  <script src="arena-media.js?v=1"></script><script src="arena-world.js?v=4"></script><script src="arena-battle.js?v=5"></script><script src="arena-showcase.js?v=5"></script><script src="arena-duel.js?v=1"></script><script src="arena-hero.js?v=8"></script><script src="arena-shop.js?v=2"></script><script src="arena-campaign.js?v=4"></script><script src="arena-graphics.js?v=1"></script><script src="arena-atmosphere.js?v=3"></script><script src="arena-practice.js?v=2"></script><script src="arena-expedition.js?v=1"></script><script src="app.js?v=arena-cup"></script><script src="arena-shell.js?v=7"></script>
+  <script src="arena-media.js?v=1"></script><script src="arena-world.js?v=4"></script><script src="arena-battle.js?v=5"></script><script src="arena-showcase.js?v=5"></script><script src="arena-duel.js?v=1"></script><script src="arena-hero.js?v=9"></script><script src="arena-shop.js?v=8"></script><script src="arena-campaign.js?v=4"></script><script src="arena-graphics.js?v=1"></script><script src="arena-atmosphere.js?v=8"></script><script src="arena-practice.js?v=2"></script><script src="arena-expedition.js?v=1"></script><script src="arena-eight.js?v=8"></script><script src="app.js?v=arena-eight"></script><script src="arena-shell.js?v=7"></script>
 </body>
 </html>

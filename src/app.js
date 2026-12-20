@@ -35,7 +35,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   app.disable('x-powered-by');
   app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'});next();});
   app.use(express.json({limit:'16kb'}));
-  app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store').json({release:'arena-7.0',commit:process.env.RENDER_GIT_COMMIT||null});});
+  app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store').json({release:'arena-8.0',commit:process.env.RENDER_GIT_COMMIT||null});});
   const daily = createDaily({ store, auth, now });
   const teams = createTeams({ store, daily, auth, now });
   mountRoutes(app, { auth, daily, teams, store });
@@ -56,7 +56,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   // Dosya ile doğrulama: GOOGLE_SITE_VERIFICATION_FILE=google1234abcd.html
   const gscFile = String(process.env.GOOGLE_SITE_VERIFICATION_FILE || '').replace(/[^\w.-]/g, '');
   if (/^google[\w]+\.html$/.test(gscFile)) app.get(`/${gscFile}`, (req, res) => res.type('html').send(`google-site-verification: ${gscFile}`));
-  app.use(express.static(path.join(__dirname, '..', 'public'),{setHeaders(res,file){if(/\.(html|js|css)$/.test(file))res.set('Cache-Control','no-cache');}}));
+  app.use(express.static(path.join(__dirname, '..', 'public'),{setHeaders(res,file){if(/\.(html|js|mjs|css)$/.test(file))res.set('Cache-Control','no-cache');}}));
 
   const handle = (fn) => (req, res) => {
     try {
