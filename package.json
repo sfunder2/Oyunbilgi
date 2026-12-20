@@ -1,6 +1,6 @@
 {
   "name": "oyunbilgi",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "description": "Takım halinde ya da tek başına oynanan bilgi yarışması",
   "main": "server.js",
   "scripts": {

@@ -14,7 +14,7 @@ const errors = [];
 function watch(page) {
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
-    if (/\/arena-[678]\//.test(response.url()) && response.status() >= 400) {
+    if (/\/arena-[6789]\//.test(response.url()) && response.status() >= 400) {
       errors.push(response.status() + ' ' + response.url());
     }
   });
@@ -54,7 +54,7 @@ async function measureLobby(page, label) {
       }
       requestAnimationFrame(next);
     });
-    const assets = performance.getEntriesByType('resource').filter(entry => entry.name.includes('/arena-6/') || entry.name.includes('/arena-7/'));
+    const assets = performance.getEntriesByType('resource').filter(entry => /\/arena-[6789]\//.test(entry.name));
     return {
       renderedFps: Math.round(60000 / (frames.at(-1) - frames[0])),
       artTransferBytes: assets.reduce((total, entry) => total + entry.transferSize, 0),
@@ -122,7 +122,7 @@ async function run() {
     if (screenshots) await fs.mkdir(screenshots, { recursive: true });
     browser = await chromium.launch({ executablePath: process.env.ARENA_CHROMIUM });
     const release = await fetch(origin + '/api/version').then(response => response.json());
-    assert.equal(release.release, 'arena-8.0');
+    assert.equal(release.release, 'arena-9.0');
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: 'dark' });
     const mobile = await browser.newPage({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
@@ -147,6 +147,8 @@ async function run() {
       await register(page, label);
       const background = await page.locator('.cinematic-art').evaluate(element => getComputedStyle(element).backgroundImage);
       assert.ok(background.includes('/arena-6/' + image));
+      const hall = await page.locator('#launch').evaluate(element => getComputedStyle(element, '::before').backgroundImage);
+      assert.match(hall, label === 'mobile' ? /hall-small\.webp/ : /hall\.webp/);
       await assertFits(page);
       await page.locator('#launchArt[data-cast]').evaluate(img=>img.decode());
       assert.ok(await page.locator('#launchAgenda').isVisible());
@@ -171,6 +173,12 @@ async function run() {
     }else{
       await desktop.locator('#rigNotice').filter({hasText:'Çizim görünümü'}).waitFor();
     }
+    const more = mobile.locator('.ux-mobile-more');
+    assert.equal(await more.getAttribute('open'), null);
+    await more.locator('summary').tap();
+    assert.notEqual(await more.getAttribute('open'), null);
+    await more.locator('summary').tap();
+    assert.equal(await more.getAttribute('open'), null);
     await mobile.setViewportSize({ width: 320, height: 720 });
     await assertFits(mobile);
     await mobile.setViewportSize({ width: 844, height: 390 });
@@ -199,9 +207,35 @@ async function run() {
     await desktop.keyboard.press('End');
     assert.equal(await desktop.locator('#modeStage').getAttribute('data-selected-mode'), 'media');
     await capture(desktop, 'mod-multimedya', '#modeStage');
+    await desktop.locator('#sideNav [data-goto=heroTabs]').click();
+    await desktop.locator('[data-hero-tab=hero]').click();
+    await desktop.locator('[data-hero-class=nisanci]').click();
+    await desktop.locator('[data-hero-class=nisanci][aria-pressed=true]').waitFor();
+    assert.equal(await desktop.locator('#heroHub .kit-slot').count(), 4);
+    await desktop.locator('.profile-rig-toggle').click();
+    if(canRender){
+      await desktop.locator('#heroHub .rig-active canvas[data-class=nisanci]').waitFor();
+      await desktop.locator('.profile-rig-turn').first().click();
+      await desktop.locator('.profile-rig-toggle').click();
+    }else{
+      await desktop.locator('.profile-rig-notice').filter({hasText:'Çizim görünümü'}).waitFor();
+    }
+    await capture(desktop, 'kahraman-ekipman', '#heroHub');
+    await desktop.locator('[data-hero-tab=treasure]').click();
+    await desktop.locator('#shopSlotFilter').selectOption('weapon');
+    assert.equal(await desktop.locator('.shop-item:visible').count(), 4);
+    for(const image of await desktop.locator('.gear-art:visible').all()) await image.evaluate(img=>img.decode());
+    await capture(desktop, 'hazine', '#shopHub');
+    await desktop.locator('#shopOwnershipFilter').selectOption('owned');
+    assert.equal(await desktop.locator('.shop-item:visible').count(), 0);
+    assert.equal(await desktop.locator('.shop-empty').isVisible(), true);
+    await desktop.locator('#shopOwnershipFilter').selectOption('all');
     await openProfile(desktop);
     const tree = desktop.locator('#skillTree');
     assert.equal(await tree.locator('.mastery-node').count(), 50);
+    assert.equal(await tree.locator('.mastery-branch').count(), 5);
+    await tree.locator('.mastery-branch').first().click();
+    assert.equal(await tree.locator('.mastery-branch[aria-pressed=true]').count(), 1);
     await tree.getByLabel('Ustalık dalı').selectOption('Yarış');
     await tree.getByLabel('Ustalık seviyesi').selectOption('5');
     const tier = tree.getByRole('button', { name: 'Araç uzmanı kilitli' });
@@ -268,7 +302,8 @@ async function run() {
     await practice.waitFor({ state: 'hidden' });
     assert.equal(rooms.size, roomCount);
     const rail = mobile.locator('#modeCards');
-    assert.ok(await rail.evaluate(el => el.scrollWidth > el.clientWidth));
+    assert.ok(await rail.evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.equal(await rail.locator('.mode-card:visible').count(), 7);
     await mobile.locator('#modeCards [data-variant=boss]').tap();
     await mobile.locator('#bossChoice').waitFor();
     assert.equal(await mobile.locator('#deckTeamSizes').isVisible(), false);
@@ -430,6 +465,8 @@ async function run() {
     }
     assert.equal(await desktop.locator('#resultCorrect').textContent(), '2/2');
     assert.match(await desktop.locator('#resultInsight').textContent(),/100%/);
+    assert.equal(await desktop.locator('#resultAccuracy').evaluate(el=>el.value), 100);
+    assert.equal(await mobile.locator('#resultAccuracy').evaluate(el=>el.value), 0);
     assert.equal(await mobile.locator('#resultCorrect').textContent(), '0/2');
     assert.equal(await desktop.locator('#mvpCard b').textContent(), 'desktop');
     await assertFits(mobile);

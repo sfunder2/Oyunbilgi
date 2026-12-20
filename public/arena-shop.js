@@ -11,17 +11,14 @@ const coin=cls=>svg(COIN,cls||'coin');
 function preview(item){
   const box=el('span','shop-preview shop-preview-'+item.slot);
   box.style.setProperty('--item',item.color==='prism'?'#fff':item.color);
-  if(item.slot==='fx')box.append(svg('<path d="M10 54 54 10" stroke="var(--item)" stroke-width="7" stroke-linecap="round"/><path d="M18 58 58 22" stroke="var(--item)" stroke-width="3" stroke-linecap="round" opacity=".7"/><circle cx="34" cy="30" r="3" fill="#fff"/>'));
-  else if(item.slot==='cloak')box.append(svg('<path d="M23 7q9 10 18 0l11 10 6 37-26 5L6 54l6-37Z" fill="var(--item)"/><path d="M32 19 19 55l13-10 13 10Z" fill="#150e39" opacity=".65"/><circle cx="32" cy="17" r="4" fill="#fff3ca"/>'));
-  else if(item.id==='weapon-thunder')box.append(svg('<path d="M8 53 39 22" stroke="#fac55b" stroke-width="7"/><path d="m22 13 12-11 29 29-11 13z" fill="var(--item)"/><path d="m31 9 25 25" stroke="white" stroke-width="3"/>'));
-  else if(item.id==='weapon-star')box.append(svg('<path d="M8 55 44 20" stroke="#fac55b" stroke-width="4"/><circle cx="44" cy="20" r="15" stroke="var(--item)" fill="none" stroke-width="4"/><path d="m44 7 8 13-8 13-8-13z" fill="var(--item)"/>'));
-  else if(item.slot==='weapon')box.append(svg('<path d="m19 38 27-30 13-3-3 14-30 26z" fill="var(--item)"/><path d="M24 40 54 10" stroke="white" stroke-width="2"/><path d="m11 32 21 21M20 44 7 57" stroke="#ffda84" stroke-width="6"/>'));
+  if(['weapon','cloak'].includes(item.slot)){const img=el('img','gear-art',undefined,box);img.src='/arena-9/'+item.id+'.webp';img.alt='';img.loading='lazy';img.decoding='async';}
+  else if(item.slot==='fx')box.append(svg('<path d="M10 54 54 10" stroke="var(--item)" stroke-width="7" stroke-linecap="round"/><path d="M18 58 58 22" stroke="var(--item)" stroke-width="3" stroke-linecap="round" opacity=".7"/><circle cx="34" cy="30" r="3" fill="#fff"/>'));
   else if(item.slot==='ring'){const r=el('i',item.color==='prism'?'prism':'',undefined,box);r.setAttribute('aria-hidden','true');}
   else el('b','',item.name,box);
   return box;
 }
 
-let api=null,busy=false,onChange=null;
+let api=null,busy=false,onChange=null, filters={slot:"all",owned:"all"};
 
 function render(root,data){
   root.replaceChildren();
@@ -44,14 +41,48 @@ function render(root,data){
   const open=el('button','shop-open','Sandık aç',chest);open.type='button';open.disabled=!data.chests;open.id='openChest';
   open.onclick=()=>openChest(root,art);
 
+  const filterBox=el('div','shop-filters',undefined,root);
+  const slotLabel=el('label','',undefined,filterBox);el('span','','Ekipman türü',slotLabel);
+  const slotSelect=el('select','',undefined,slotLabel);slotSelect.id='shopSlotFilter';
+  for(const [value,name] of [['all','Tüm eşyalar'],...Object.entries(data.slots)]){
+    const op=el('option','',name,slotSelect);op.value=value;
+  }
+  const ownLabel=el('label','',undefined,filterBox);el('span','','Koleksiyon',ownLabel);
+  const ownSelect=el('select','',undefined,ownLabel);ownSelect.id='shopOwnershipFilter';
+  for(const [value,name] of [['all','Tümü'],['owned','Sahip olduklarım'],['equipped','Kuşanılanlar'],['available','Satın alınabilir']]){
+    const op=el('option','',name,ownSelect);op.value=value;
+  }
+  const count=el('span','inventory-count','',filterBox);count.setAttribute('role','status');
+  function filter(){
+    filters={slot:slotSelect.value,owned:ownSelect.value};
+    let visible=0;
+    for(const group of root.querySelectorAll('.shop-group')){
+      let n=0;
+      for(const card of group.querySelectorAll('.shop-item')){
+        const item=data.items.find(i=>i.id===card.dataset.item);
+        const show=(filters.slot==='all'||filters.slot===item.slot)&&(filters.owned==='all'||(filters.owned==='owned'&&item.owned)||(filters.owned==='equipped'&&item.equipped)||(filters.owned==='available'&&!item.owned&&item.price<=data.gold));
+        card.hidden=!show;if(show)n++;
+      }
+      group.hidden=!n;visible+=n;
+    }
+    count.textContent=visible+' / '+data.items.length+' eşya';
+    empty.hidden=visible!==0;
+  }
+  slotSelect.value=filters.slot;ownSelect.value=filters.owned;
+  slotSelect.onchange=filter;ownSelect.onchange=filter;
+  const empty=el('p','shop-empty','Bu seçimde gösterilecek eşya bulunamadı.',root);
   for(const [slot,label] of Object.entries(data.slots)){
-    el('h3','shop-slot-title',label,root);
-    if(slot==='weapon')el('p','muted','3D görünümde Ayaz buz kılıcını, Kızıl Alev çift ağızlı baltayı kuşandırır.',root);
-    if(slot==='cloak')el('p','muted','3D görünümde pelerin ve zırh takımını değiştirir.',root);
-    const grid=el('div','shop-grid',undefined,root);
+    const group=el('section','shop-group',undefined,root);
+
+    el('h3','shop-slot-title',label,group);
+    if(slot==='weapon')el('p','muted','3D görünümde Ayaz buz kılıcını, Kızıl Alev çift ağızlı baltayı kuşandırır.',group);
+    if(slot==='cloak')el('p','muted','3D görünümde pelerin ve zırh takımını değiştirir.',group);
+    const grid=el('div','shop-grid',undefined,group);
     for(const item of data.items.filter(i=>i.slot===slot)){
       const card=el('article','shop-item rarity-'+(item.rarity==='destansı'?'epic':item.rarity==='nadir'?'rare':'common')+(item.equipped?' equipped':''),undefined,grid);
       card.dataset.item=item.id;
+      if(item.equipped)el('span','gear-status','Kuşanıldı',card);
+      else if(item.owned)el('span','gear-status','Sende',card);
       card.append(preview(item));
       el('b','',item.name,card);
       el('small','shop-rarity',item.rarity,card);
@@ -61,6 +92,7 @@ function render(root,data){
       else{b.textContent='Kuşan';b.className='ghost';b.onclick=()=>act('/api/shop/equip',{slot,id:item.id},root,item.id);}
     }
   }
+  filter();
   const status=el('p','shop-status','',root);status.id='shopStatus';status.setAttribute('role','status');
 }
 

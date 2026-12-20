@@ -1,0 +1,202 @@
+/* Arena 9.0 unified interaction design. Existing game state and controls retained. */
+body.game-shell{
+  --nine-bg:#0b1421;--nine-panel:#101d2c;--nine-edge:#34475c;
+  --nine-gold:#e7bd78;--nine-ink:#f4f1e9;--nine-muted:#b8c9d7;
+  --nine-radius:12px;
+}
+body.game-shell :is(button,input,select,summary):focus-visible{
+  outline:2px solid #ffdf9b!important;outline-offset:3px
+}
+body.game-shell :is(button,input,select,summary){touch-action:manipulation}
+body.game-shell #view-lobby .arena-center{gap:18px}
+body.game-shell #view-lobby .card{border-radius:var(--nine-radius);border-color:#35475a;background-color:var(--nine-panel)}
+body.game-shell #view-lobby .ux-page-head{padding:6px 0 12px;align-items:flex-end;border-bottom:1px solid #a5bed329}
+body.game-shell #view-lobby .ux-page-head h2{font:700 clamp(25px,3vw,37px)/1.15 system-ui;color:#f5e6c8;letter-spacing:-.025em}
+.nav-caption{font:700 10px system-ui;letter-spacing:.12em;color:#99afc0;margin:12px 12px 3px}
+.compact-nav .nav-caption{font-size:0;border-top:1px solid #fff2;margin:7px 10px}
+body.game-shell #sideNav [data-goto=dailyCard]{margin-top:0}
+body.game-shell #sideNav button.active{box-shadow:inset 3px 0 #e7bd78;background:#d9ac5526;border-color:#d7af633b}
+body.game-shell #view-lobby #launch{
+  isolation:isolate;overflow:hidden;position:relative;
+  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(360px,1fr) auto;
+  align-items:center;gap:0;min-height:clamp(450px,65svh,655px);
+  padding:0;border-radius:var(--nine-radius)!important;
+  border:1px solid #ac95716b!important;background:#0b1423!important;
+  box-shadow:0 18px 34px #0008!important
+}
+body.game-shell #view-lobby #launch::before{
+  content:"";position:absolute;inset:0;z-index:-3;background: url('/arena-9/hall.webp') center/cover
+}
+body.game-shell #view-lobby #launch::after{
+  content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+  background:linear-gradient(90deg,#08111de8,#07101a88 30%,transparent 64%),linear-gradient(0deg,#050b15 6%,transparent 36%)
+}
+#launch .cinematic-art{display:none}
+#launch .launch-cast{z-index:-1;inset:0 0 83px 0;background:radial-gradient(ellipse 24% 44% at 72% 50%,color-mix(in srgb,var(--aura) 18%,transparent),transparent)}
+#launch #launchArt{height:112%;bottom:-13%;left:72%;mask-image:linear-gradient(black 70%,transparent 96%)}
+#launch .launch-cast i{display:none}
+#launch .launch-cast .rig-view{width:49%;left:47%;bottom:0;height:90%}
+#launch .rig-tools{left:73%;top:12px}
+#view-lobby #launch .hero-text{
+  grid-column:1;grid-row:1;z-index:1;max-width:none;width:100%;padding:32px clamp(20px,3vw,44px);margin:0;text-align:left
+}
+body.game-shell #launch #launchName{font:780 clamp(39px,4.2vw,74px)/1.01 system-ui!important;color:#fff3d6;letter-spacing:-.04em;text-shadow:0 3px 28px #0008}
+#launch #launchClass{font-size:14px;margin:6px 0 16px}
+#launch .ux-hero-kicker{justify-content:flex-start!important;color:#f1c880}
+#launch .ux-hero-actions{position:static;width:100%;translate:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+body.game-shell #view-lobby #launch #heroPlay{grid-column:1/-1;grid-row:1;min-height:59px;font-weight:800;letter-spacing:.12em;border-radius:9px}
+#launch .ux-hero-secondary{min-height:44px}
+#launchAgenda{grid-column:1/-1;grid-row:2;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:0;border-top:1px solid #ddba7954;border-radius:0;background:#0a1424ed;box-shadow:none;align-self:end}
+#launchAgenda button{min-height:82px;padding:13px 18px;align-content:center}
+#launchAgenda button+button{border:0;border-left:1px solid #fff2}
+#launchAgenda b{line-height:1.35}
+body.game-shell .cinematic-section-head h2{font:720 23px system-ui;color:#f4e4c3;letter-spacing:-.02em}
+body.game-shell .cinematic-feature{overflow:hidden;border-radius:10px;min-height:140px;box-shadow:0 6px 16px #0007;border:1px solid #a5aab35a}
+body.game-shell .cinematic-feature b{font:700 clamp(15px,1.8vw,22px)/1.13 system-ui;color:#fff2dd;text-shadow:0 2px 12px black}
+body.game-shell .cinematic-feature small{font-size:12px}
+body.game-shell #modeCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;overflow:visible;padding:1px}
+body.game-shell #modeCards .mode-card{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;max-width:none;width:auto;gap:0;border-radius:10px;background:#142234;overflow:hidden;padding:0;text-align:left}
+body.game-shell #modeCards .mode-card img{width:100%;height:auto;aspect-ratio:16/8;object-fit:cover;opacity:.95;border-radius:0}
+body.game-shell #modeCards .mode-card .mode-copy{display:grid;gap:3px;padding:9px 11px}
+body.game-shell #modeCards .mode-card b{font:700 14px/1.2 system-ui;white-space:normal;position:static!important}
+body.game-shell #modeCards .mode-card small{font:500 11px/1.3 system-ui;color:#aec3d5}
+body.game-shell #modeCards .mode-card.selected{border-color:#f6d18d;box-shadow:inset 0 0 0 1px #f6d18d,0 0 14px #ecaf4830}
+body.game-shell #modeStage{border-radius:12px;overflow:hidden}
+body.game-shell #modeStage .mode-stage-content{padding:clamp(16px,2.4vw,30px)}
+body.game-shell #modeStage .mode-team-sizes button{min-height:44px}
+body.game-shell #modeStage .mode.solo{min-height:49px}
+body.game-shell #modeStage #bossPicker{max-width:100%}
+.question-hud{gap:8px;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.question-score{display:grid;line-height:1.15;justify-items:center;min-width:64px;color:#f6d48f}
+.question-score small{font-size:9px;letter-spacing:.09em;color:#b6c6d7}
+.question-score b{font:800 19px system-ui;font-variant-numeric:tabular-nums}
+body.game-shell #view-game .question-card{border-color:#c5a1669c!important;border-radius:12px;background-color:#0c1828}
+body.game-shell #view-game .question-card .timer{height:6px;background:#0a1425;border:1px solid #ffffff12}
+body.game-shell #view-game .question-card #qText{font-family:system-ui!important;letter-spacing:-.012em}
+body.game-shell #view-game .option:not(.correct):not(.wrong){background:linear-gradient(125deg,#172b40ec,#102034fa);border:1px solid #536b83}
+body.game-shell #view-game .option .key{border-radius:6px;background:#091625;color:#dbe7f5}
+body.game-shell #view-game .option.correct .key{background:#063b28;color:white}
+body.game-shell #view-game .option.wrong .key{background:#571525;color:white}
+body.game-shell #view-game .option:not(:disabled):hover{border-color:#ffe5b0}
+body.game-shell #view-game .joker{min-height:40px}
+body.game-shell :is(#heroHub,#shopHub,#statsCard,#personalHub){background-color:#101d2c}
+#heroHub .hero-card{background:linear-gradient(0deg,#0c1726 9%,#0c172663 85%),url('/arena-9/hall-small.webp') 74% center/cover;border:1px solid #d3ad744a;border-radius:12px;padding:16px}
+#heroHub .hero-stage{width:100%;max-width:270px;position:relative;aspect-ratio:3/4}
+#heroHub .hero-stage .rig-view{inset:0;width:100%;height:100%}
+#heroHub .hero-stage.rig-active>.hero-figure{visibility:hidden}
+#heroHub .hero-figure{position:absolute;inset:0;height:100%;width:100%;object-fit:contain;mask-image:linear-gradient(black 86%,transparent)}
+#heroHub .profile-rig-tools{display:flex;gap:6px;justify-content:center;width:100%}
+#heroHub .profile-rig-tools button{min-height:44px;padding:8px}
+#heroHub .profile-rig-notice:empty{display:none}
+#heroHub .profile-rig-notice{color:#f3d6a4;font-size:12px}
+#heroHub .equipped-kit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;text-align:left}
+#heroHub .equipped-kit h3{grid-column:1/-1;margin:8px 0 1px;font-size:14px;color:#e5ca96}
+#heroHub .kit-slot{display:grid;align-content:start;gap:4px;min-width:0;min-height:55px;padding:8px;background:#0a1524bd;border:1px solid #8296ab40;border-radius:7px}
+#heroHub .kit-slot b{font-size:12px;overflow-wrap:anywhere}
+#heroHub .kit-slot small{color:#b8c9d7;font-size:11px}
+#heroHub .kit-art{width:100%;height:58px;object-fit:contain}
+#heroHub .hero-class{min-width:0;border-radius:9px;padding:10px 5px}
+#heroHub .hero-skills .hero-skill{min-height:65px}
+#shopHub .shop-filters{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:12px 0;margin:5px 0 12px;border-bottom:1px solid #d3bc7940}
+#shopHub .shop-filters label{flex:1 1 135px;display:grid;gap:4px;color:#c1cedc;font-size:12px}
+#shopHub .shop-filters select{width:100%;min-height:44px}
+#shopHub .inventory-count{font-size:12px;color:#b8c9d7;padding:8px}
+#shopHub .shop-grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+#shopHub .shop-item{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:start;border-radius:9px;background:#122136;padding:9px;gap:6px}
+#shopHub .shop-item[hidden],#shopHub .shop-group[hidden],#shopHub .shop-empty[hidden]{display:none!important}
+#shopHub .shop-item .shop-preview{width:100%;height:auto;aspect-ratio:1/1;border:1px solid #95b1ca29;border-radius:6px;overflow:hidden;background:#090e17}
+#shopHub .shop-preview .gear-art{width:100%;height:100%;object-fit:contain}
+#shopHub .shop-item .shop-preview svg{width:62%;height:62%}
+#shopHub .shop-item b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+#shopHub .shop-item button{min-height:42px;width:100%;margin-top:auto}
+#shopHub .gear-status{position:absolute;z-index:1;top:13px;right:13px;font-size:10px;padding:4px 6px;border:1px solid #f4d59570;border-radius:4px;color:#f5d48c;background:#101922e8}
+#shopHub .shop-item.equipped{box-shadow:inset 0 0 0 1px #f1d08d}
+#shopHub .shop-item.rarity-rare{border-top:3px solid #67c9f2}
+#shopHub .shop-item.rarity-epic{border-top:3px solid #c59afa}
+#shopHub .shop-item.rarity-common{border-top:3px solid #7896a7}
+#skillTree .mastery-scroll{background:radial-gradient(ellipse at 50% 50%,#303251 0,#10182d 45%,#070e1b 88%)}
+#skillTree .mastery-tools{display:flex;flex-wrap:wrap;gap:7px;padding:12px;background:#101d2c}
+#skillTree .mastery-tools :is(button,select){min-height:42px}
+#skillTree .mastery-detail{background:#122136;padding:16px}
+#skillTree .mastery-node.selected circle{stroke:#fff2c8;stroke-width:4px}
+#cups .cup-item{border:1px solid #6e81954a;border-radius:10px;padding:14px;background:#0c1928;margin:12px 0}
+#cups .cup-bracket{display:flex;gap:28px;align-items:center;overflow-x:auto;padding:8px 6px 14px}
+#cups .cup-round{min-width:180px;flex:1 0 180px;padding:8px;border:1px solid #63809c5c;background:#0b1523;border-radius:8px}
+#cups .cup-round summary{padding:8px;color:#e7c78d;font-size:14px;font-weight:700;cursor:pointer}
+#cups .cup-match{position:relative;padding:8px;border:1px solid #607b9455;border-radius:6px;background:#17273d;overflow-wrap:anywhere;margin:10px 0}
+#cups .cup-round:not(:last-child) .cup-match::after{content:"";position:absolute;left:100%;top:50%;width:37px;border-top:1px solid #bda46c88;pointer-events:none}
+#cups .cup-match[data-status=complete]{border-left:3px solid #adc894}
+#cups .cup-match .champ{color:#d4edb7;background:#28573c44}
+#clanCup #clanRanks li{border-radius:5px;margin:4px 0}
+#teamCard :is(h2,h3),#cupCard :is(h2,h3){font-family:system-ui}
+#resultAccuracy{height:9px;width:100%;accent-color:#76cbb1;margin:5px 0 15px}
+#view-result .result-personal dl div{background:#0a1727;border:1px solid #6e8ca648;padding:12px 8px;border-radius:8px}
+#view-result .result-personal dd{font-variant-numeric:tabular-nums;font-size:clamp(21px,3vw,36px);line-height:1.15}
+#view-result #resultReward:not(.hidden){padding:12px;border:1px solid #edcb825c;border-radius:8px;background:#493b1a55}
+#view-result .result-actions{display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 1fr;gap:9px}
+#view-result .result-actions button{min-height:47px;width:100%;margin:0}
+#view-result .result-grid{gap:12px}
+#view-lobby .ux-mobile-more{display:none}
+@media(max-width:1023px){
+ body.game-shell #view-lobby .ux-mobile-more{display:block;overflow:visible;border:1px solid #6586a044;background:#0d1d2d;border-radius:8px}
+ .ux-mobile-more summary{font-size:13px;font-weight:650;color:#d4e1eb;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;min-height:43px}
+ .ux-mobile-more summary::-webkit-details-marker{display:none}
+ .ux-mobile-more[open] summary span{transform:rotate(180deg)}
+ .ux-mobile-more .more-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:2px 8px 8px}
+ body.game-shell .ux-mobile-more .more-links button{white-space:normal;min-height:44px;justify-content:flex-start;font-size:12px}
+ body.game-shell #view-lobby .arena-center{gap:12px}
+}
+@media(max-width:760px){
+ body.game-shell #view-lobby #launch{min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(415px,55svh) auto}
+ body.game-shell #view-lobby #launch::before{background-image:url('/arena-9/hall-small.webp');background-position:65% center}
+ body.game-shell #view-lobby #launch::after{background:linear-gradient(0deg,#07111e 9%,#07111ef7 29%,#08111b60 50%,transparent 80%)}
+ #launch .launch-cast{inset:0 0 89px;background:none}
+ #launch #launchArt{height:78%;left:66%;bottom:21%;mask-image:linear-gradient(black 65%,transparent 94%)}
+ #launch .launch-cast .rig-view{width:76%;left:23%;height:73%;bottom:24%}
+ #launch .rig-tools{left:50%;top:9px}
+ #view-lobby #launch .hero-text{align-self:end;width:100%;padding:12px;grid-column:1;z-index:1}
+ body.game-shell #launch #launchName{font-size:clamp(28px,7.4vw,40px)!important;max-width:80%;line-height:1.06!important}
+ #launch #launchClass{margin:0 0 6px;font-size:13px}
+ #launch .ux-hero-actions{gap:6px}
+ body.game-shell #view-lobby #launch #heroPlay{min-height:50px;font-size:17px}
+ #launchAgenda button{min-height:89px;padding:8px;align-content:start;text-align:left}
+ #launchAgenda small{font-size:9px;letter-spacing:.01em}
+ #launchAgenda b{font-size:12px}
+ body.game-shell .cinematic-feature-grid{grid-template-columns:1fr;gap:8px}
+ body.game-shell .cinematic-feature{min-height:106px}
+ body.game-shell #modeCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ body.game-shell #modeCards .mode-card img{aspect-ratio:16/7}
+ #modeCards .mode-card:last-child{grid-column:1/-1;display:grid;grid-template-columns:46% 1fr;align-items:center}
+ #modeCards .mode-card:last-child img{height:100%}
+ .question-hud{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);gap:5px}
+ .question-hud #qCategory{font-size:10px;overflow-wrap:anywhere;white-space:normal}
+ .question-hud .question-score{min-width:0}
+ .question-hud .round-info{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .question-hud .combo:not(.hidden){grid-column:1/-1}
+ body.game-shell #view-game .option{min-height:48px!important;font-size:14px}
+ #shopHub .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #shopHub .shop-item{padding:7px}
+ #shopHub .shop-item button{min-height:44px}
+ #heroHub .hero-classes{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #heroHub .hero-skills{grid-template-columns:1fr}
+ #view-result .result-actions{grid-template-columns:1fr 1fr}
+ #view-result #rematchBtn{grid-column:1/-1}
+ #cups .cup-bracket{display:grid;gap:9px;overflow:visible}
+ #cups .cup-round{min-width:0;flex:auto}
+ #cups .cup-round:not(:last-child) .cup-match::after{display:none}
+}
+@media(max-width:360px){#launch .ux-hero-secondary{font-size:11px}#launchAgenda button{padding:6px}#shopHub .shop-item b{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-graphics=low]) body.game-shell #view-lobby :is(.mode-card,.cinematic-feature,.shop-item){transition:border-color .18s,box-shadow .18s,transform .18s}
+ html:not([data-graphics=low]) body.game-shell #view-lobby :is(.mode-card,.cinematic-feature):hover{transform:translateY(-2px)}
+ #view-result:not(.hidden) .result-personal dl div{animation:nine-reveal .36s both}
+ #view-result:not(.hidden) .result-personal dl div:nth-child(2){animation-delay:.1s}
+ #view-result:not(.hidden) .result-personal dl div:nth-child(3){animation-delay:.2s}
+}
+@keyframes nine-reveal{from{opacity:.25;transform:translateY(7px)}to{opacity:1;transform:none}}
+#skillTree .mastery-overview{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:10px 12px;background:#0c1725}
+#skillTree .mastery-branch{display:grid;gap:5px;min-width:0;text-align:left;border:1px solid #8197ac55;border-bottom:3px solid var(--branch-color);border-radius:7px;background:#132337;padding:9px;color:#f2eee6;font-size:12px}
+#skillTree .mastery-branch small{font-size:10px;color:#bbccdd;overflow-wrap:anywhere}
+#skillTree .mastery-branch progress{width:100%;height:6px;accent-color:var(--branch-color)}
+#skillTree .mastery-branch[aria-pressed=true]{border-color:var(--branch-color);background:#253348}
+@media(max-width:760px){#skillTree .mastery-overview{grid-template-columns:repeat(2,minmax(0,1fr))}#skillTree .mastery-branch:last-child{grid-column:1/-1}}

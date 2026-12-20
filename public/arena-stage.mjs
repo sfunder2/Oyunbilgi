@@ -56,7 +56,7 @@ export function createStage(onFailure){
       host=target;visible=false;
       if(!target)return;
       host.append(canvas);observer.observe(canvas);resize.observe(canvas);
-      angle=target.id==='winnerBanner'?-.38:target.classList.contains('launch-cast')?-.24:.86;
+      angle=target.id==='winnerBanner'?-.38:(target.classList.contains('launch-cast')||target.classList.contains('hero-stage'))?-.24:.86;
       play(target.dataset.outcome||'idle');
     }
     if(!host)return;
