@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Gölge Avcısı · Albastı'nın Mezarlığı (Unity) · Oyunbilgi</title>
+  <meta name="description" content="Gölge Avcısı'nın Unity ile yapılmış 3D savaş denemesi: iskelet dalgalarına karşı bıçak ve oyun bilgisi.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0f18">
+  <link rel="stylesheet" href="avci-unity/avci-unity.css?v=1">
+</head>
+<body>
+  <canvas id="unity" tabindex="-1" aria-label="Gölge Avcısı oyun ekranı"></canvas>
+
+  <div id="loader" class="loader">
+    <h1>Gölge Avcısı</h1>
+    <p class="sub">Albastı'nın Mezarlığı</p>
+    <div class="progress" role="progressbar" aria-label="Yükleniyor" aria-valuemin="0" aria-valuemax="100"><i id="loadBar"></i></div>
+    <p id="loadText" class="muted">Oyun yükleniyor…</p>
+    <p id="loadFail" class="fail" hidden></p>
+    <a class="ghost" href="/avci.html">Klasik 3D sürümü oyna</a>
+  </div>
+
+  <div id="hud" class="hud" hidden>
+    <div class="vitals">
+      <div class="bar hp"><i id="hpBar"></i><em id="hpTxt"></em></div>
+      <div class="bar foc"><i id="focBar"></i><em>ODAK</em></div>
+    </div>
+    <div class="wave"><b id="wave">Dalga 1</b><span id="left"></span></div>
+    <div class="stats"><span title="İksir (H)">⚗️ <b id="pot">3</b></span><span title="Yenilen iskelet">💀 <b id="kills">0</b></span></div>
+    <p class="keys">WASD koş · Sol tık saldır · Boşluk takla · H iksir · F Bilgi Vuruşu · Esc fareyi bırak</p>
+  </div>
+
+  <div id="touch" class="touch" hidden>
+    <button type="button" data-act="takla">Takla</button>
+    <button type="button" data-act="iksir">İksir</button>
+    <button type="button" data-act="bilgi" id="bilgiBtn" class="bilgi">Bilgi Vuruşu</button>
+  </div>
+  <button type="button" id="pauseBtn" class="pause" hidden aria-label="Durdur">❚❚</button>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <section id="quiz" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="qzText">
+    <div class="card">
+      <small id="qzCat">Bilgi Vuruşu</small>
+      <p id="qzText">Soru geliyor…</p>
+      <div id="qzOpts" class="opts"></div>
+      <div class="timer"><i id="qzBar"></i></div>
+    </div>
+  </section>
+
+  <section id="paused" class="ov" hidden role="dialog" aria-modal="true" aria-label="Durduruldu">
+    <div class="card center">
+      <h2>Durduruldu</h2>
+      <button type="button" id="resume">Devam et</button>
+      <a class="ghost" href="/">Ana menü</a>
+    </div>
+  </section>
+
+  <section id="end" class="ov" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="card center">
+      <h2 id="endTitle">Avcı düştü</h2>
+      <p id="endText"></p>
+      <button type="button" id="again">Yeniden dene</button>
+      <a class="ghost" href="/">Ana menü</a>
+    </div>
+  </section>
+
+  <script src="xp-toast.js" defer></script>
+  <script type="module" src="avci-unity/avci-unity.js?v=1"></script>
+</body>
+</html>
