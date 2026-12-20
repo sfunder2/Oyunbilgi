@@ -78,99 +78,97 @@ body.game-shell[data-view=auth] #userbox{display:none}
 .gs-icon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 .gs-icon-slot{display:inline-grid;place-items:center}
 
-/* ---------- Masaüstü yan menü: taş ve altın çerçeveli oyun düğmeleri ---------- */
-@media (min-width:1024px){
-  body.game-shell #view-lobby .arena-layout{grid-template-columns:118px minmax(0,1fr)!important;max-width:1440px}
-  body.game-shell #view-lobby .sidenav{top:76px;gap:8px;padding:14px 10px;border-radius:20px;align-items:stretch;
-    background:linear-gradient(180deg,rgba(20,22,38,.85),rgba(8,10,20,.9));border:2px solid var(--gs-metal-dark);box-shadow:0 0 0 1px #000,inset 0 1px 0 #ffffff12,0 20px 40px #0009}
-  body.game-shell .sidenav .brand{display:grid;justify-items:center;gap:2px;padding:4px 0 12px;border-bottom:1px solid #ffffff14;margin-bottom:4px;text-align:center}
-  body.game-shell .sidenav .brand b{font:900 .72rem Georgia,serif;letter-spacing:.08em;color:#f6e7c8}
-  body.game-shell .sidenav .brand em{font:800 .58rem system-ui;letter-spacing:.3em;color:var(--gs-gold);font-style:normal}
-  .gs-crest{width:40px;height:40px;fill:#3a2a12;stroke:var(--gs-gold);stroke-width:1.6;filter:drop-shadow(0 0 8px #ffb34788)}
-  body.game-shell #sideNav button{position:relative;display:grid;justify-items:center;gap:5px;min-height:74px;padding:10px 4px 8px;border-radius:14px;
-    font:800 .7rem system-ui;letter-spacing:.02em;color:#cfc4ae;text-align:center;background:linear-gradient(180deg,#1f2340,#12152a);
-    border:2px solid #3a2f22;box-shadow:inset 0 1px 0 #ffffff12,0 3px 0 #000;transition:transform .15s,color .15s,border-color .15s}
-  body.game-shell #sideNav button .gs-icon{width:28px;height:28px}
-  body.game-shell #sideNav button:hover{color:#fff;border-color:#8a6a3c;transform:translateY(-2px)}
-  body.game-shell #sideNav button.active{color:#2a1700;background:linear-gradient(180deg,#ffe08a,#d79a2b);border-color:#fff1c2;box-shadow:0 0 0 2px #2a1c08,0 0 18px #ffb34777,0 3px 0 #6b4510}
-  body.game-shell #sideNav button.active::after{content:'';position:absolute;right:-12px;top:50%;width:8px;height:8px;background:var(--gs-gold);transform:translateY(-50%) rotate(45deg);box-shadow:0 0 8px var(--gs-gold)}
+/* Menü ve ortak yüzeyler */
+body.game-shell{
+  --slate:#101c29;--edge:#88aac339;--brass:#ebbb72;--ice:#9de6ef;
+  --gs-panel:linear-gradient(135deg,#142435f5,#09121ef7);
+  --gs-gold:#ffd38b;--muted:#b8c9d8;--text:#f6f2ea;--line:#33485c;
+}
+body.game-shell:not([data-view=auth]) .topbar{
+  background:#070f1bec;border-bottom:1px solid var(--edge);box-shadow:0 5px 22px #02070d55;
+}
+body.game-shell :is(.gh-gold,.gh-elo,.arena-settings summary){
+  border:1px solid var(--edge);background:#142332;box-shadow:none;border-radius:7px;
+}
+body.game-shell .gh-portrait{box-shadow:0 0 0 3px #060c14;border:2px solid var(--brass)}
+body.game-shell :focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+body.game-shell[data-area=home] .ux-page-head,body.game-shell #uxHomeProfile{display:none}
+body.game-shell .ux-page-head{padding:12px 4px 16px;border-bottom:1px solid #f7d49355;text-shadow:0 2px 8px #000}
+body.game-shell .ux-page-head h2{font:700 clamp(26px,3vw,42px)/1.1 Georgia,serif;color:#fff6e8}
+body.game-shell .ux-page-head p{color:#e3ebf1}
+body.game-shell .eyebrow,body.game-shell .match-kicker{color:var(--gs-gold);letter-spacing:.19em}
+@media(min-width:1024px){
+  body.game-shell #view-lobby .arena-layout{grid-template-columns:clamp(176px,15vw,214px) minmax(0,1fr);max-width:1540px;gap:clamp(18px,2vw,34px)}
+  body.game-shell #view-lobby #sideNav{
+    top:84px;align-self:start;gap:4px;max-height:calc(100dvh - 96px);overflow:auto;scrollbar-width:thin;
+    padding:14px 10px;background:linear-gradient(155deg,#132435ed,#060d18f5);
+    border:1px solid var(--edge);border-radius:10px;box-shadow:0 10px 30px #0004;
+  }
+  #sideNav .brand{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;padding:8px 6px 20px;border-bottom:1px solid var(--edge);margin-bottom:8px}
+  #sideNav .brand b{font:700 clamp(14px,1.17vw,18px) Georgia,serif;letter-spacing:.04em}
+  #sideNav .brand em{font:700 10px system-ui;letter-spacing:.35em;color:var(--gs-gold)}
+  .gs-crest{width:32px;height:37px;grid-row:span 2;fill:#6b491c;stroke:var(--gs-gold);stroke-width:1.6}
+  body.game-shell #sideNav button{
+    display:flex;justify-content:flex-start;gap:12px;min-height:clamp(42px,6vh,56px);flex-shrink:0;
+    padding:8px 12px;font:600 14px system-ui;color:#c2d2df;background:transparent;
+    border:1px solid transparent;border-radius:6px;box-shadow:none;text-align:left;
+  }
+  #sideNav .gs-icon{width:21px;height:21px}
+  body.game-shell #sideNav button:hover{background:#83cfff14;color:white}
+  body.game-shell #sideNav button.active{
+    background:linear-gradient(90deg,#d3984738,#e8b86809);box-shadow:inset 3px 0 var(--gs-gold);
+    color:var(--gs-gold);border-color:#e6b26540;
+  }
+  body.game-shell #sideNav [data-goto=dailyCard]{margin-top:12px}
   body.game-shell .sidenav-coach{display:none}
 }
-
-/* ---------- Telefon alt menüsü: ortada büyük OYNA düğmesi ---------- */
-@media (max-width:1023px){
-  body.game-shell .bottomnav:not(.hidden){padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:2px;align-items:flex-end;overflow:visible;
-    background:linear-gradient(180deg,rgba(18,20,36,.92),rgba(6,8,16,.98));border-top:2px solid var(--gs-metal-dark);box-shadow:0 -10px 30px #000a}
-  body.game-shell .bottomnav button{color:#bfb4a0;font-weight:800;font-size:.64rem;border-radius:12px;background:transparent;border:0}
-  body.game-shell .bottomnav button .gs-icon{width:24px;height:24px}
-  body.game-shell .bottomnav button.active{color:var(--gs-gold);background:radial-gradient(ellipse at 50% 30%,#ffcf6b22,transparent 70%)}
-  body.game-shell .bottomnav [data-goto=lobbyTop]{order:1}
-  body.game-shell .bottomnav [data-goto=dailyCard]{order:2}
-  body.game-shell .bottomnav .gs-dock-play{order:3}
-  body.game-shell .bottomnav [data-goto=seasonCard]{order:4}
-  body.game-shell .bottomnav [data-goto=heroTabs]{order:5}
-  body.game-shell .bottomnav .gs-dock-play{flex:0 0 76px;margin-top:-28px;min-height:76px;border-radius:50%;color:#2a1700!important;font-size:.7rem;
-    background:radial-gradient(circle at 40% 30%,#fff1c2,#ffcf6b 40%,#c98a22)!important;border:3px solid #2a1c08!important;box-shadow:0 0 0 3px var(--gs-gold),0 0 22px #ffb347aa,0 6px 0 #6b4510!important}
-  body.game-shell .bottomnav .gs-dock-play .gs-icon{width:30px;height:30px;fill:currentColor}
-  body.game-shell[data-view=lobby] main{padding-bottom:110px}
-  body.game-shell .ux-mobile-more{gap:6px;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  body.game-shell .ux-mobile-more::-webkit-scrollbar{display:none}
-  body.game-shell .ux-mobile-more button{flex:0 0 auto;white-space:nowrap}
-  body.game-shell .ux-mobile-more button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:20px;font-size:.8rem;font-weight:800;background:linear-gradient(180deg,#1f2340,#12152a);border:2px solid #3a2f22;color:#e8dcc2}
-  body.game-shell .ux-mobile-more button .gs-icon{width:18px;height:18px}
-  body.game-shell .ux-mobile-more [data-ux-go=campaignHub]{color:#2a1700!important;background:linear-gradient(180deg,#ffe08a,#d79a2b)!important;border-color:#fff1c2!important}
+@media(max-width:1023px){
+  body.game-shell .bottomnav:not(.hidden){padding:6px 4px calc(6px + env(safe-area-inset-bottom));align-items:center;
+    background:#08111bf7;border-top:1px solid #c49c5a88;box-shadow:0 -8px 22px #0006}
+  body.game-shell #bottomNav button{color:#b8c9d8;font-size:clamp(10px,2.8vw,12px);background:transparent;border:none;box-shadow:none;padding:6px 1px}
+  #bottomNav button .gs-icon{width:22px;height:22px}
+  body.game-shell #bottomNav button.active{color:var(--gs-gold)}
+  #bottomNav [data-goto=lobbyTop]{order:1}
+  #bottomNav [data-goto=dailyCard]{order:2}
+  #bottomNav [data-goto=seasonCard]{order:4}
+  #bottomNav [data-goto=heroTabs]{order:5}
+  body.game-shell #bottomNav .gs-dock-play{
+    order:3;flex:0 0 60px;margin-top:-18px;min-height:60px;border-radius:16px;
+    color:#241807;background:linear-gradient(#ffe5aa,#e5a54c);box-shadow:0 0 0 4px #08111b;
+  }
+  body.game-shell[data-view=lobby] main{padding-bottom:calc(98px + env(safe-area-inset-bottom))}
+  body.game-shell .ux-mobile-more{gap:6px;min-width:0;overflow:auto;scrollbar-width:thin}
+  body.game-shell .ux-mobile-more button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none;padding:8px 11px;min-height:42px;font-size:13px}
+  .ux-mobile-more .gs-icon{width:17px;height:17px}
 }
-
-/* ---------- Bölüm başlığı: web sayfası başlığı yerine sancak ---------- */
-body.game-shell .ux-page-head{position:relative;padding:10px 18px 10px 22px;border-radius:4px 16px 16px 4px;
-  background:linear-gradient(90deg,rgba(60,32,14,.9),rgba(30,18,10,.7) 60%,transparent);border-left:4px solid var(--gs-gold)}
-body.game-shell .ux-page-head .eyebrow{color:#e7c68a;letter-spacing:.24em;font-size:.62rem}
-body.game-shell .ux-page-head h2{font:900 clamp(1.35rem,3vw,2rem) Georgia,serif;color:#fff1d0;text-shadow:0 2px 0 #000,0 0 18px #ffb34744;letter-spacing:.01em}
-body.game-shell .ux-page-head p{color:#d8ccb4}
-body.game-shell[data-area=home] .ux-page-head{display:none}
-body.game-shell #uxHomeProfile{display:none}
-
-/* ---------- Ana menü: kart değil, oyunun başlık ekranı ---------- */
-body.game-shell #view-lobby .cinematic-hero{min-height:clamp(330px,52vh,560px);background:none!important;border:0!important;box-shadow:none!important;padding:clamp(18px,5vw,64px) clamp(8px,3vw,40px)}
-body.game-shell #view-lobby .cinematic-hero :is(.cinematic-art,.cinematic-mist,.cinematic-motes){display:none}
-body.game-shell .cinematic-hero .ux-hero-kicker{color:#ffd88f;letter-spacing:.3em;text-shadow:0 1px 2px #000}
-body.game-shell .cinematic-hero h2{font:900 clamp(2.6rem,7vw,5.6rem)/.95 Georgia,serif!important;color:#fff3d6;letter-spacing:-.01em;
-  text-shadow:0 3px 0 #3b2208,0 6px 0 #1a0f04,0 0 40px #ffb34766,0 10px 30px #000;animation:gs-title 1s cubic-bezier(.2,.9,.2,1.2) both}
-body.game-shell .cinematic-hero p{color:#efe4cc;font-size:1.05rem;text-shadow:0 1px 3px #000}
-@keyframes gs-title{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
-body.game-shell #heroPlay{min-height:64px;padding:0 38px;font:900 1.25rem system-ui;letter-spacing:.06em;border-radius:16px;position:relative;isolation:isolate}
-body.game-shell #heroPlay::after{content:'';position:absolute;inset:-6px;z-index:-1;border-radius:20px;box-shadow:0 0 34px 6px #ffb347;opacity:.25;animation:gs-pulse 2.4s ease-in-out infinite;will-change:opacity;pointer-events:none}
-@keyframes gs-pulse{50%{opacity:.85}}
-body.game-shell[data-area=home] #quickActions{display:none}
-body.game-shell .cinematic-section-head h2{font:900 1.15rem Georgia,serif;color:#fff1d0;text-shadow:0 2px 0 #000;letter-spacing:.02em}
-body.game-shell .cinematic-feature{border:2px solid var(--gs-metal)!important;box-shadow:0 0 0 3px #0a0a14,0 14px 30px #000a!important;border-radius:14px!important;transition:transform .2s,box-shadow .2s}
-body.game-shell .cinematic-feature:hover{transform:translateY(-4px) scale(1.01);box-shadow:0 0 0 3px #0a0a14,0 0 26px #ffb34766,0 20px 36px #000c!important}
-body.game-shell .ux-home-actions>button{background:var(--gs-panel)!important;border:2px solid #3a2f22!important;box-shadow:inset 0 1px 0 #ffffff10,0 4px 0 #000!important;color:var(--text)}
-body.game-shell .ux-home-actions>button:hover{border-color:var(--gs-metal)!important}
-body.game-shell .ux-tile-icon{background:radial-gradient(circle at 35% 30%,#ffe08a,#b77818)!important;color:#2a1700;border-radius:50%!important;box-shadow:0 0 0 2px #2a1c08,0 0 12px #ffb34755}
-body.game-shell .ux-tile-icon .gs-icon{width:22px;height:22px}
-
-/* ---------- Paneller: altın kenarlı oyun pencereleri ---------- */
-body.game-shell #view-lobby :is(.card,.home-card,.campaign-hub){position:relative;background:var(--gs-panel)!important;color:var(--text);
-  border:2px solid var(--gs-metal-dark)!important;border-radius:16px!important;box-shadow:0 0 0 1px #000,inset 0 1px 0 #ffffff12,inset 0 0 40px #0006,0 18px 36px #0008!important}
-body.game-shell #view-lobby :is(.card,.home-card)::before{content:'';position:absolute;inset:6px;border:1px solid #ffd38a1f;border-radius:11px;pointer-events:none}
-body.game-shell #view-lobby :is(.card,.home-card) h2{font-family:Georgia,serif;color:#fff1d0}
-body.game-shell #view-lobby .eyebrow{color:#e7c68a}
-body.game-shell .home-daily{border-color:var(--gs-metal)!important}
-body.game-shell #view-lobby :is(.mode-card,.mode-card:nth-child(n)){background:var(--gs-panel)!important;border:2px solid #3a2f22!important;box-shadow:0 4px 0 #000!important}
-body.game-shell #view-lobby .mode-card.selected{border-color:var(--gs-gold)!important;box-shadow:0 0 0 2px #2a1c08,0 0 22px #ffb34766,0 4px 0 #000!important}
-
-/* ---------- Düğmeler: basılınca çöken oyun düğmeleri ---------- */
-body.game-shell button:not(.gh-player,.option,.tab,[role=tab],.realm-node,.stage-node,.gs-dock-play,#sideNav button,.bottomnav button,.cinematic-feature,.ux-home-actions>button,.mode-card,.answer-btn){
-  border-radius:12px;font-weight:800;transition:transform .08s,box-shadow .08s,filter .15s}
-body.game-shell :is(button.gold,#createToggle,#heroPlay,#authSubmit,.realm-start){color:#2a1700!important;background:linear-gradient(180deg,#ffe9a8,#ffcf6b 45%,#d18f22)!important;border:2px solid #fff1c2!important;
-  box-shadow:0 0 0 2px #2a1c08,0 5px 0 #6b4510,0 10px 18px #0007!important;text-shadow:0 1px 0 #fff6}
-body.game-shell :is(button.gold,#createToggle,#heroPlay,#authSubmit,.realm-start):not(:disabled):active{transform:translateY(4px)!important;box-shadow:0 0 0 2px #2a1c08,0 1px 0 #6b4510!important}
-body.game-shell :is(button.ghost,.ux-hero-secondary,#joinToggle){color:#f0e2c4!important;background:linear-gradient(180deg,#262b45,#12152a)!important;border:2px solid #4a3a26!important;box-shadow:inset 0 1px 0 #ffffff14,0 4px 0 #000!important}
-body.game-shell :is(button.ghost,.ux-hero-secondary,#joinToggle):not(:disabled):hover{border-color:#8a6a3c!important;filter:brightness(1.12)}
-body.game-shell :is(button.ghost,.ux-hero-secondary,#joinToggle):not(:disabled):active{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffffff14,0 1px 0 #000!important}
+body.game-shell:not([data-view=auth]) :is(button.ghost,.ux-hero-secondary,#joinToggle,.mode:not(.solo),.joker){
+  background:#142535ed!important;border:1px solid #456075!important;box-shadow:none!important;
+  color:#e0ebf4!important;border-radius:6px;font-weight:600;
+}
+body.game-shell:not([data-view=auth]) :is(button.ghost.active,button.ghost:hover:not(:disabled),.mode:not(.solo):hover:not(:disabled),.joker:hover:not(:disabled)){
+  color:#ffdb95!important;border-color:var(--brass)!important;background:#27323d!important;
+}
+body.game-shell :is(button.gold,#createToggle,.realm-start,#dailyBtn,#rematchBtn,#startBtn,#modeStage .mode.solo){
+  color:#291909!important;background:linear-gradient(#ffdf9b,#e4a54c)!important;border:1px solid #ffe5ab!important;
+  border-radius:6px;box-shadow:inset 0 0 0 3px #79440a24,0 4px 18px #edab481f!important;font-weight:800;
+}
 body.game-shell :is(#joinToggle,#createToggle){display:inline-flex;align-items:center;justify-content:center;gap:8px}
 body.game-shell :is(#joinToggle,#createToggle) .gs-icon{width:18px;height:18px}
+body.game-shell #view-lobby :is(.card,.home-card,.campaign-hub,.ux-home-actions>button),
+body.game-shell :is(.result-screen .card,.room-actions,.room-invite,.room-teams .match-team,dialog){
+  background:var(--gs-panel)!important;color:var(--text);border:1px solid var(--edge)!important;
+  border-radius:10px!important;box-shadow:0 12px 28px #0004!important;
+}
+body.game-shell #view-lobby .card h2{font-family:Georgia,serif;color:#fff1da}
+body.game-shell #view-lobby :is(input:not([type=checkbox]),select){background:#080f1a;color:#edf5fa;border:1px solid #485c6d;border-radius:6px}
+body.game-shell #view-lobby .ux-tile-icon{background:#efb9611a;color:#ffda93;border-radius:9px}
+.ux-tile-icon .gs-icon{width:24px;height:24px}
+body.game-shell #view-lobby .cinematic-hero{min-height:clamp(340px,50vh,545px);background:none!important;border:0!important;box-shadow:none!important;padding:clamp(20px,4vw,60px) 2vw}
+body.game-shell #view-lobby .cinematic-hero :is(.cinematic-art,.cinematic-mist,.cinematic-motes){display:none}
+body.game-shell .cinematic-hero h2{font:700 clamp(42px,6vw,90px)/.98 Georgia,serif!important;color:#fff6e7;letter-spacing:-.03em;text-shadow:0 5px 20px #000}
+body.game-shell .cinematic-hero p{color:#f9f0e0;text-shadow:0 2px 4px #000}
+body.game-shell #heroPlay{padding:0 32px}
+body.game-shell .cinematic-section-head h2{font:700 clamp(21px,2vw,30px) Georgia,serif;color:#fff4e0}
 
 /* ---------- Ekran geçişi ---------- */
 #lobbyTop.gs-enter>*:not(.ux-off){animation:gs-enter .42s cubic-bezier(.2,.8,.2,1) both}
@@ -205,34 +203,23 @@ body.game-shell :is(#joinToggle,#createToggle) .gs-icon{width:18px;height:18px}
 body.game-shell #view-lobby .cinematic-hero::after{background:radial-gradient(ellipse 60% 70% at 22% 55%,rgba(5,7,14,.62),transparent 70%)!important;border:0!important;box-shadow:none!important}
 @media (max-width:640px){body.game-shell #view-lobby .cinematic-hero::after{background:radial-gradient(ellipse 90% 60% at 50% 55%,rgba(5,7,14,.6),transparent 75%)!important}}
 
-/* Kahramanım sekmeleri: tam satır, oyun sekmesi görünümü */
-body.game-shell #heroTabs{grid-column:1/-1!important;display:flex;gap:6px;padding:6px;border-radius:16px;background:rgba(6,8,16,.8);border:2px solid var(--gs-metal-dark);overflow-x:auto}
-body.game-shell #heroTabs [role=tab]{flex:1 1 0;min-height:48px;border-radius:12px;background:transparent;border:0;color:#cfc4ae;font-weight:800;white-space:nowrap;box-shadow:none}
-body.game-shell #heroTabs [role=tab][aria-selected=true]{color:#2a1700;background:linear-gradient(180deg,#ffe08a,#d79a2b);box-shadow:0 0 0 2px #2a1c08,0 3px 0 #6b4510}
-
-/* Panellerdeki ana eylem düğmeleri altın oyun düğmesi olsun */
-body.game-shell #view-lobby :is(.card,.mode-deck,.realm-panel) :is(button.big,button[type=submit],.deck-solo,#dailyStart,#soloStart,[data-primary]):not(.ghost):not(:disabled),
-body.game-shell #view-lobby #dailyCard button:not(.ghost):not(:disabled),
-body.game-shell #view-lobby .mode.solo:not(:disabled){
-  color:#2a1700;background:linear-gradient(180deg,#ffe9a8,#ffcf6b 45%,#d18f22);border:2px solid #fff1c2;box-shadow:0 0 0 2px #2a1c08,0 5px 0 #6b4510,0 10px 18px #0007;text-shadow:0 1px 0 #fff6}
+#heroTabs:not(.ux-off){
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;
+}
+#heroTabs [role=tab]{min-height:46px;font-weight:700}
+@media(max-width:720px){
+  #heroTabs:not(.ux-off){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+body.game-shell #view-lobby .card button[type=submit]:not(.ghost,:disabled){
+  background:linear-gradient(#ffdf9b,#e4a54c);color:#291909;border:1px solid #ffe5ab;box-shadow:none;border-radius:6px;
+}
+body.game-shell #view-lobby[data-ux-active=personal] #profileCard{grid-column:1/-1}
 
 /* İlerleme çubukları: parlayan oyun çubuğu */
 body.game-shell progress{appearance:none;-webkit-appearance:none;height:10px;border-radius:6px;border:1px solid #5b4128;background:#05070e;overflow:hidden}
 body.game-shell progress::-webkit-progress-bar{background:#05070e;border-radius:6px}
 body.game-shell progress::-webkit-progress-value{background:linear-gradient(90deg,#d79a2b,#ffe08a);box-shadow:0 0 8px #ffb347;border-radius:6px}
 body.game-shell progress::-moz-progress-bar{background:linear-gradient(90deg,#d79a2b,#ffe08a);border-radius:6px}
-
-/* Kısa ekranlarda yan menü sığsın */
-@media (min-width:1024px){
-  body.game-shell #view-lobby .sidenav{max-height:calc(100vh - 90px);overflow-y:auto;scrollbar-width:none}
-  body.game-shell #view-lobby .sidenav::-webkit-scrollbar{display:none}
-}
-@media (min-width:1024px) and (max-height:900px){
-  body.game-shell #sideNav button{min-height:60px;padding:7px 4px 6px;gap:3px}
-  body.game-shell #sideNav button .gs-icon{width:24px;height:24px}
-  body.game-shell .sidenav .brand{padding-bottom:8px}
-  .gs-crest{width:32px;height:32px}
-}
 
 /* Şafak kapısı. Sahnenin solunda şövalye, sağında giriş paneli. */
 body.game-shell[data-view=auth] .topbar{
@@ -331,4 +318,160 @@ body.game-shell .seo-footer{position:relative;z-index:1;margin-top:40px;padding:
   body.game-shell #view-lobby .ux-hero-kicker:before{display:none}
   body.game-shell #view-lobby .cinematic-hero{padding:32px 10px}
   body.game-shell #view-lobby .cinematic-hero p{font-size:15px}
+}
+
+/* Oyun seçimleri ve görevler */
+body.game-shell #view-auth #authSubmit{color:#261806!important}
+body.game-shell #view-lobby .cinematic-feature{position:relative;isolation:isolate;box-shadow:0 10px 24px #0005!important}
+@media(min-width:761px){
+  body.game-shell #view-lobby .cinematic-feature{
+    display:flex;align-items:flex-end;justify-content:space-between;aspect-ratio:1.86;
+    padding:clamp(12px,1.6vw,24px);text-align:left;border:1px solid #debb784f!important;
+  }
+  body.game-shell #view-lobby .cinematic-feature img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;border-radius:0}
+  body.game-shell #view-lobby .cinematic-feature:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 24%,#07101bcc 75%,#050b12)}
+  body.game-shell #view-lobby .cinematic-feature>span{padding:0;background:none}
+  body.game-shell #view-lobby .cinematic-feature b{font:700 clamp(18px,1.65vw,26px) Georgia,serif;color:#fff5dc}
+  body.game-shell #view-lobby .cinematic-feature small{font-size:13px;color:#d2e1eb}
+  body.game-shell #view-lobby .cinematic-feature .feature-arrow{display:block;color:#ffe1a4;font-size:22px}
+}
+body.game-shell #view-lobby #modeCards .mode-card{
+  border:1px solid #4d6070;border-radius:8px;background:#09141f;color:#c6d6e0;box-shadow:none;
+  overflow:hidden;padding:0 0 10px;gap:10px;position:relative;
+}
+#view-lobby #modeCards .mode-illustration{border-radius:0;opacity:.76;aspect-ratio:1.5}
+body.game-shell #view-lobby #modeCards .mode-card[aria-pressed=true]{
+  border-color:var(--gs-gold);color:#ffde9c;background:#382d20;box-shadow:inset 0 -3px var(--brass)
+}
+#view-lobby #modeCards .mode-card:is(:hover,[aria-pressed=true]) img{opacity:1}
+#view-lobby #modeCards .mode-card[aria-pressed=true]:after{
+  content:'✓';position:absolute;top:5px;right:5px;padding:2px 5px;background:#ffda94;color:#17100a;border-radius:50%;font:bold 13px system-ui
+}
+#modeStage{border-radius:9px;border-color:color-mix(in srgb,var(--stage-color) 50%,transparent)}
+#modeStage .mode-stage-facts{letter-spacing:.09em}
+#modeStage .mode-team-sizes{padding-top:12px;border-top:1px solid #ffffff29}
+body.game-shell #view-lobby :is(#dailyCard,#seasonCard,#teamCard,#radarCard){
+  --mural:url('/arena-6/deck-classic-small.webp');
+  background:linear-gradient(90deg,#091421fa 5%,#0c192bcb 60%,#0c192b33),
+    linear-gradient(transparent,#0c192b 220px),var(--mural) right top / auto 240px no-repeat,#0c192b!important;
+}
+body.game-shell #view-lobby #seasonCard{--mural:url('/arena-6/match-results-small.webp')}
+body.game-shell #view-lobby #teamCard{--mural:url('/arena-6/match-hall-small.webp')}
+body.game-shell #view-lobby #radarCard{--mural:url('/arena-6/deck-media-small.webp')}
+#view-lobby :is(#dailyCard,#seasonCard,#teamCard,#radarCard) .muted{color:#d9e4ed;text-shadow:0 1px 4px #000}
+#dailyCard #dailyBtn{min-height:48px;margin-block:12px}
+#view-lobby .list li{border-color:var(--edge)}
+#view-lobby :is(.hero-tabs,.tabs){background:#081421d9;border:1px solid var(--edge);border-radius:8px;padding:5px}
+#view-lobby :is(.hero-tabs button,.tab){border-radius:5px;background:transparent;border:1px solid transparent;color:#b7c9d9;box-shadow:none}
+#view-lobby :is(.hero-tabs button[aria-selected=true],.tab.active){background:#263645;color:#ffe1a6;border-color:#d5ae6d77;box-shadow:inset 0 -2px var(--brass)}
+/* Sınıf seçimi. Tek görselde beş eşit sütun. */
+#heroHub .champion-art{
+  display:block;background:url('/arena-7/champions.webp') var(--panel-x) 16% / 500% auto no-repeat;
+  border-radius:6px;animation:none;filter:none;
+}
+#heroHub .hero-class-figure{width:100%;height:auto;aspect-ratio:4/5}
+#heroHub .hero-figure{width:100%;height:100%;mask-image:linear-gradient(black 75%,transparent)}
+#heroHub .hero-stage{align-self:center}
+#heroHub .hero-card{background:linear-gradient(145deg,color-mix(in srgb,var(--hero-color) 16%,#101b29),#070e18);border-width:1px;border-radius:9px}
+#heroHub .hero-class{min-width:0;grid-template-rows:auto auto 1fr;align-content:start;padding:4px 4px 10px;border-radius:8px;border:1px solid #435365;background:#0a1521;gap:6px}
+#heroHub .hero-class b{overflow-wrap:anywhere;font-size:clamp(12px,1vw,15px)}
+#heroHub .hero-class small{color:#bccee0}
+#heroHub .hero-class[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 -3px var(--c);background:color-mix(in srgb,var(--c) 17%,#081322)}
+#heroHub .hero-skill{border-radius:7px;border-width:1px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #view-lobby .cinematic-feature img,#heroHub .hero-class{transition:transform .3s ease}
+  #view-lobby .cinematic-feature:hover img{transform:scale(1.05)}
+  #heroHub .hero-class:hover{transform:translateY(-4px);border-color:var(--c)}
+}
+/* Maç sahnesi, soru ve cevaplar */
+body.game-shell :is(#view-game,#view-daily)[data-stage]:not(.hidden){
+  border:1px solid #caa66b88;border-radius:10px;box-shadow:0 16px 50px #0007;
+}
+body.game-shell :is(#view-game,#view-daily) .question-card{
+  border:1px solid #9cbcd56b;border-top-color:#d6b67f;border-radius:10px;
+  background-color:#091421f5;box-shadow:0 -12px 40px #0007;
+}
+body.game-shell :is(#view-game,#view-daily) .question-card:before{display:none}
+.round-info{display:grid;gap:5px;justify-items:end}
+.round-track{width:min(100%,130px);display:flex;gap:3px}
+.round-track:empty{display:none}
+.round-track i{flex:1;height:4px;background:#536374;border-radius:2px}
+.round-track .past{background:#a7d1dd}
+.round-track .now{background:#ffce78;box-shadow:0 0 7px #ffd58c80}
+body.game-shell :is(#view-game,#view-daily) .question-card .pill{border:1px solid #67b9da4d;color:#b4e8f5;background:#102b3b}
+body.game-shell :is(#view-game,#view-daily) .question-card h2{
+  color:#fff7e6;font-family:Georgia,serif;line-height:1.25;text-wrap:balance;letter-spacing:.005em;
+}
+body.game-shell :is(#view-game,#view-daily,#practiceDialog) .option{
+  border-radius:7px;border-width:1px;box-shadow:none;line-height:1.28
+}
+body.game-shell :is(#view-game,#view-daily,#practiceDialog) .option:not(.correct,.wrong,.picked){
+  background:linear-gradient(110deg,#1d3347,#112131);border-color:#55728a;color:#f1f6fa
+}
+body.game-shell :is(#view-game,#view-daily,#practiceDialog) .option .opt-letter{
+  background:#07142080;border:1px solid #90bed278;border-radius:5px;color:#ceebff;box-shadow:none;
+}
+body.game-shell :is(#view-game,#view-daily,#practiceDialog) .option.picked:not(.correct,.wrong){
+  outline:none;background:#47341e;color:#ffe6ab;border-color:#ffd48a
+}
+body.game-shell :is(#view-game,#view-daily,#practiceDialog) .option:is(.correct,.wrong){color:white;opacity:1;outline:none}
+body.game-shell :is(#view-game,#view-daily,#practiceDialog) .option.correct{background:#12513f;border-color:#83e8b7}
+body.game-shell :is(#view-game,#view-daily,#practiceDialog) .option.wrong{background:#702535;border-color:#ff9aa8}
+body.game-shell :is(#view-game,#view-daily,#practiceDialog) .option.correct:after{content:'✓';margin-left:auto}
+body.game-shell :is(#view-game,#view-daily,#practiceDialog) .option.wrong:after{content:'✕';margin-left:auto}
+@media(hover:hover){
+  body.game-shell :is(#view-game,#view-daily,#practiceDialog) .option:not(:disabled):hover{border-color:#ffdc96;color:#ffe6b0}
+}
+@media(min-width:900px) and (min-height:700px){
+  body.game-shell :is(#view-game,#view-daily) .question-card{padding:16px 24px}
+  body.game-shell :is(#view-game,#view-daily) .question-card h2{margin:14px 0 16px}
+  body.game-shell :is(#view-game,#view-daily) .options{gap:10px}
+  body.game-shell :is(#view-game,#view-daily) .option{min-height:58px}
+}
+body.game-shell :is(.room-head,.winner-banner,.intro-screen){border:1px solid #dfb67588;box-shadow:0 8px 32px #0004;border-radius:10px}
+body.game-shell :is(.room-head,.winner-banner) h2{color:#ffebc3;text-shadow:0 4px 12px #0009}
+body.game-shell .room-teams .match-team{border-top:3px solid var(--team-accent)!important}
+#view-result .result-personal dl{gap:12px}
+#view-result .result-personal dl>div{border-left:2px solid #e6ba7766;padding-left:10px}
+#view-result .result-personal dd{color:var(--gs-gold);font-family:Georgia,serif}
+#view-result .result-standings .team{border-radius:7px;background:#162434}
+@media(max-width:600px){
+  #view-result .result-personal dl{gap:6px}
+  #view-result .result-personal dl>div{padding-left:5px}
+  .round-info{gap:3px}
+  #view-lobby #modeCards .mode-illustration{aspect-ratio:1.7}
+}
+
+/* Tam genişlikte ortak bölüm başlıkları ve diyar seçimi */
+#view-lobby .arena-center>:is(#campaignHub,#heroTabs,.hero-panel){grid-column:1/-1;min-width:0}
+#view-lobby .card h2 .gs-icon-slot,#heroTabs .gs-icon-slot{vertical-align:middle;margin-right:8px;color:var(--brass)}
+#heroTabs .gs-icon{width:18px;height:18px}
+#view-lobby .inline{gap:8px;margin-bottom:8px}
+#view-lobby .inline input{min-width:0;flex:1}
+#view-lobby .inline button{white-space:nowrap;flex-shrink:0}
+#view-lobby :is(#teamCard,#teamDirCard,#friendsCard) .inline button{min-height:44px;border-radius:6px;box-shadow:none}
+#view-lobby #dailyCard{padding:clamp(22px,4vw,54px)}
+#view-lobby #dailyCard h2{font-size:clamp(24px,3vw,42px)}
+#view-lobby #dailyCard #dailyBtn{width:min(100%,320px);margin:16px 0 28px}
+#view-lobby #dailyCard #dailyBoard{max-width:760px}
+#view-lobby #campaignHub .campaign-map{margin:0;align-self:center}
+#view-lobby #campaignHub .realm-panel{border-radius:8px;margin-top:14px}
+@media(min-width:1160px){
+  #view-lobby #campaignHub:not(.ux-off,.hidden){
+    display:grid;grid-template-columns:minmax(0,1.35fr) minmax(405px,1fr);gap:18px;align-items:stretch
+  }
+  #campaignHub .campaign-head{grid-column:1/-1}
+  #view-lobby #campaignHub .realm-panel{margin:0;display:flex;flex-direction:column;justify-content:center;min-width:0}
+  #view-lobby #campaignHub .campaign-map{aspect-ratio:1.5}
+  #view-lobby #campaignHub .stage-track{gap:4px}
+}
+@media(max-width:640px){
+  body.game-shell .xp-toasts{width:100%;gap:3px}
+  body.game-shell .xp-toast{padding:4px 10px;gap:5px;max-width:95%}
+  body.game-shell .xp-toast b{font-size:14px;white-space:nowrap}
+  #heroTabs button{padding:8px 2px;min-height:44px;font-size:13px}
+  #heroTabs .gs-icon-slot{margin-right:5px}
+  #view-lobby .inline{flex-wrap:wrap}
+  #view-lobby .inline input{flex:1 1 120px}
+  #view-lobby .inline button{max-width:100%;white-space:normal}
 }

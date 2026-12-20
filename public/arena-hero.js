@@ -23,7 +23,13 @@ function icon(name,cls){
 
 let api=null,busy=false,current=null,avatar=null,username='';
 
-const figure=id=>'/arena-7/hero-'+encodeURIComponent(id)+'.svg';
+// Özgün beş sınıf portresi OpenAI ile üretildi ve tek WebP dosyasına dönüştürüldü.
+const panels=['nisanci','buyucu','stratejist','pilot','avci'];
+function classArt(parent, name, id){
+  const panel=el('span',name+' champion-art',undefined,parent);
+  panel.setAttribute('aria-hidden','true');
+  panel.style.setProperty('--panel-x',panels.indexOf(id)*25+'%');
+}
 function render(root,data){
   current=data;
   root.replaceChildren();
@@ -42,7 +48,7 @@ function render(root,data){
   let host=card;
   if(cls){
     host=el('div','hero-stage',undefined,card);
-    const fig=el('img','hero-figure',undefined,host);fig.src=figure(cls.id);fig.alt=cls.name+' figürü';fig.decoding='async';
+    classArt(host,'hero-figure',cls.id);
   }
   const frame=el('div','hero-frame',undefined,host);
   const portrait=el('div','hero-portrait',undefined,frame);
@@ -62,7 +68,7 @@ function render(root,data){
   for(const c of data.classes){
     const b=el('button','hero-class',undefined,classes);b.type='button';b.dataset.heroClass=c.id;
     b.style.setProperty('--c',c.color);b.setAttribute('aria-pressed',String(c.id===data.class));
-    const thumb=el('img','hero-class-figure',undefined,b);thumb.src=figure(c.id);thumb.alt='';thumb.loading='lazy';thumb.decoding='async';
+    classArt(b,'hero-class-figure',c.id);
     el('b','',c.name,b);el('small','',c.group,b);
     b.onclick=()=>save({class:c.id});
   }
