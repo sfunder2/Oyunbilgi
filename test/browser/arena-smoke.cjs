@@ -80,6 +80,13 @@ async function showModes(page) {
   }
 }
 
+// Sayfa yenileme süren tek oyunculu maça geri döndürür. Lobiye dönmek için önce maçtan açıkça çık.
+async function leaveMatch(page) {
+  if (await page.locator('body[data-view=lobby]').count()) return;
+  await page.locator('#sessionLeave').click();
+  await page.locator('body[data-view=lobby]').waitFor();
+}
+
 async function playMode(page, variant, touch = false) {
   await page.locator('[data-feature-mode=' + variant + ']')[touch ? 'tap' : 'click']();
   assert.equal(await page.locator('[data-variant=' + variant + ']').getAttribute('aria-pressed'), 'true');
@@ -415,6 +422,7 @@ async function run() {
     await capture(desktop, 'fetih-haritasi', '#empireMap');
 
     for (const [variant, name] of [['classic', 'klasik'], ['sprint', 'sprint'], ['marathon', 'maraton'], ['media', 'multimedya']]) {
+      await leaveMatch(desktop);
       await desktop.reload();
       await desktop.locator('.ux-hero-secondary[data-ux-go]').click();
       await desktop.locator('#modeCards [data-variant=' + variant + ']').click();
@@ -435,6 +443,7 @@ async function run() {
       }
     }
 
+    await leaveMatch(desktop);
     await desktop.reload();
     await playMode(desktop, 'royale');
     await desktop.locator('#roomCode').waitFor();

@@ -31,6 +31,9 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
 
   const rooms = new Map(); // code -> Room
   const userRoom = new Map(); // username -> code
+  const liveSockets = new Map(); // username -> açık soket sayısı (sayfa yenileme / yeniden bağlanma)
+  // Oyun sırasında herkesin bağlantısı koparsa oda hemen kapanmaz; bu süre içinde dönen oyuncu devam eder.
+  const reconnectGraceMs = gameConfig.reconnectGraceMs ?? 120000;
 
   app.disable('x-powered-by');
   app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'});next();});
@@ -220,6 +223,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
 
   function closeRoom(room) {
     clearTimeout(room.autoStartTimer);
+    clearTimeout(room.abandonTimer);
     room.stop();
     rooms.delete(room.code);
     for (const [u, c] of userRoom) if (c === room.code) userRoom.delete(u);
@@ -234,6 +238,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
 
   io.on('connection', (socket) => {
     const username = socket.data.username;
+    liveSockets.set(username, (liveSockets.get(username) || 0) + 1);
     socket.join('lobby');
     socket.emit('rooms', publicRooms());
 
@@ -450,13 +455,27 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
     });
 
     socket.on('disconnect', () => {
+      const left = (liveSockets.get(username) || 1) - 1;
+      if (left > 0) liveSockets.set(username, left);
+      else liveSockets.delete(username);
+      // Aynı oyuncunun başka açık soketi varsa (sayfa yenilendi, yeni bağlantı önce geldi) odaya dokunma.
+      if (left > 0) return;
       const room = rooms.get(userRoom.get(username));
       if (!room) return;
       // Bekleme odasındaysa çıkar; oyun sırasındaysa yerini koru ki geri dönebilsin.
       if (room.status === 'lobby') return leaveCurrent();
-      const empty = room.leave(username);
-      if (empty) closeRoom(room);
-      else broadcastState(room);
+      if (!room.disconnect(username)) return broadcastState(room);
+      // Kimse bağlı değil (tek oyunculu modda telefon arka plana alındı, ağ değişti...): odayı
+      // hemen kapatma, oyuncu geri dönmezse bekleme süresi sonunda kapat.
+      clearTimeout(room.abandonTimer);
+      room.abandonTimer = setTimeout(() => {
+        room.abandonTimer = null;
+        if (rooms.get(room.code) === room && ![...room.players.values()].some((p) => p.connected)) {
+          room.stop();
+          closeRoom(room);
+        }
+      }, reconnectGraceMs);
+      room.abandonTimer.unref?.();
     });
   });
 
