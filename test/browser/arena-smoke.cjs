@@ -54,7 +54,7 @@ async function measureLobby(page, label) {
       }
       requestAnimationFrame(next);
     });
-    const assets = performance.getEntriesByType('resource').filter(entry => entry.name.includes('/arena-6/'));
+    const assets = performance.getEntriesByType('resource').filter(entry => entry.name.includes('/arena-6/') || entry.name.includes('/arena-7/'));
     return {
       renderedFps: Math.round(60000 / (frames.at(-1) - frames[0])),
       artTransferBytes: assets.reduce((total, entry) => total + entry.transferSize, 0),

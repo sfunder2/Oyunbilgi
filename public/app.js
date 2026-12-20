@@ -1807,7 +1807,7 @@
   }
 
   // Lobi açıkken günlük durum ve düello sonuçları kendiliğinden tazelensin.
-  setInterval(() => { if (state.token && !$('#view-lobby').classList.contains('hidden')) refreshLobby(); }, 30000);
+  setInterval(() => { if (state.token && !$('#view-lobby').classList.contains('hidden') && uxArea !== 'personal') refreshLobby(); }, 30000);
 
   boot();
 })();

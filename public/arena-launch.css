@@ -9,7 +9,7 @@ body.game-shell #launch #launchName{font-size:clamp(38px,4.15vw,78px)!important;
 #launch #launchClass{background:none;border:none;box-shadow:none;padding:8px 0;color:#ffda92;text-align:left;font:650 15px system-ui;min-height:44px;text-shadow:0 2px 5px black}
 #launch .ux-hero-kicker{font-size:11px;letter-spacing:.16em}
 #launch .launch-cast{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 28% 57% at 52% 55%,color-mix(in srgb,var(--aura) 33%,transparent),transparent)}
-#launchArt{position:absolute;left:52%;bottom:-22%;height:120%;width:auto;max-width:none;translate:-50% 0;mask-image:linear-gradient(black 52%,transparent 84%);filter:drop-shadow(0 0 22px #03091585)}
+#launchArt{position:absolute;left:52%;bottom:-22%;height:120%;width:auto;max-width:none;translate:-50% 0;mask-image:linear-gradient(black 52%,transparent 84%);}
 #launch .launch-cast i{position:absolute;inset:0;background:linear-gradient(0deg,#050b14ed,transparent 30%);mask-image:linear-gradient(90deg,transparent,#000 25% 75%,transparent)}
 #launch .ux-hero-actions{position:absolute;bottom:4%;left:50%;translate:-50%;width:min(570px,95%);display:grid;grid-template-columns:1fr 1.35fr 1fr;align-items:center;gap:10px;margin:0}
 body.game-shell #view-lobby #launch #heroPlay{grid-column:2;grid-row:1;letter-spacing:.18em;min-height:64px;font-size:21px;padding:0 16px;box-shadow:0 0 0 3px #231704,0 0 0 4px #e8b86799,0 0 36px #ffb64955!important}
@@ -51,7 +51,7 @@ body.game-shell #view-lobby #launch #heroPlay{grid-column:2;grid-row:1;letter-sp
 }
 @media(prefers-reduced-motion:no-preference){
   html:not([data-graphics=low]) #launchArt{animation:cast-idle 5s ease-in-out infinite}
-  @keyframes cast-idle{50%{transform:translateY(-5px);filter:drop-shadow(0 0 17px color-mix(in srgb,var(--aura) 32%,transparent))}}
+  @keyframes cast-idle{50%{transform:translateY(-5px)}}
 }
 @media(min-width:1024px){
   body.game-shell #view-lobby #sideNav{display:flex;flex-direction:column;overflow-x:hidden;align-items:stretch}
