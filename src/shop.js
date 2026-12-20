@@ -9,9 +9,15 @@ const SLOTS = Object.freeze({
   fx: 'Vuruş efekti',
   title: 'Unvan',
   ring: 'Portre halkası',
+  cloak: 'Kostüm renkleri',
+  weapon: 'Silah auraları',
 });
 
 const ITEMS = Object.freeze([
+  { id: 'cloak-amber', slot: 'cloak', name: 'Gün Batımı', price: 100, color: '#ff9148', rarity: 'yaygın' },
+  { id: 'cloak-violet', slot: 'cloak', name: 'Mor Alacakaranlık', price: 240, color: '#cd94ff', rarity: 'nadir' },
+  { id: 'weapon-tide', slot: 'weapon', name: 'Ayaz', price: 160, color: '#56f3ff', rarity: 'nadir' },
+  { id: 'weapon-rose', slot: 'weapon', name: 'Kızıl Alev', price: 360, color: '#ff587f', rarity: 'destansı' },
   { id: 'fx-ember', slot: 'fx', name: 'Kor Kılıcı', price: 150, color: '#ff7a3d', rarity: 'yaygın' },
   { id: 'fx-frost', slot: 'fx', name: 'Buz Kesiği', price: 150, color: '#7fe3ff', rarity: 'yaygın' },
   { id: 'fx-venom', slot: 'fx', name: 'Zehir İzi', price: 250, color: '#8cff6b', rarity: 'nadir' },
@@ -61,13 +67,19 @@ function award(user, { correct = 0, won = false, bossDefeated = false, variant =
   w.today.gold += gold;
   w.gold += gold;
   w.progress += 1;
+  const before = w.chests;
   let chest = false;
   if (w.progress >= MATCHES_PER_CHEST) {
     w.progress = 0;
     if (w.chests < MAX_CHESTS) { w.chests += 1; chest = true; }
   }
+  if ((won || bossDefeated) && !w.today.victoryChest && w.chests < MAX_CHESTS) {
+    w.today.victoryChest = true;
+    w.chests++;
+    chest = true;
+  }
   if (gold || chest) log(w, { t: new Date(now).toISOString(), kind: 'match', variant, gold, chest });
-  return { gold, chest, capped: gold < raw };
+  return { gold, chest, capped: gold < raw, ...(w.chests - before > 1 ? { chestCount: 2 } : {}) };
 }
 
 function snapshot(user) {

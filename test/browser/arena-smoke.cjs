@@ -287,6 +287,8 @@ async function run() {
     await mobile.locator('.cinematic-hero').waitFor();
 
     await mobile.locator('#bottomNav [data-goto=seasonCard]').tap();
+    await mobile.locator('#clanDates').filter({ hasText:'Türkiye saati' }).waitFor();
+    await mobile.locator('#clanRanks li').first().waitFor();
     await mobile.locator('#seasonRewards [data-cosmetic=bronze]').waitFor();
     assert.equal(await mobile.locator('#seasonRewards [data-cosmetic=bronze]').getAttribute('aria-pressed'), 'true');
     assert.equal(await mobile.locator('#seasonRewards [data-cosmetic=apex]').isDisabled(), true);
@@ -379,6 +381,7 @@ async function run() {
       assert.ok(await desktop.locator('#arenaStage').evaluate(el=>getComputedStyle(el).backgroundImage.includes('/arena-7/')));
       if (variant === 'classic') {
         await desktop.locator('#arenaStage .champion').evaluate(image=>image.decode());
+        await desktop.locator('#arenaStage .guardian').evaluate(image=>image.decode());
         await capture(desktop, name, '#view-game .question-card');
       }
     }
@@ -519,6 +522,8 @@ async function run() {
     assert.equal(await shopHub.locator('#shopGold').textContent(), '300');
     await shopHub.locator('[data-item=ring-jade] button').click();
     await shopHub.locator('[data-item=ring-jade].equipped').waitFor();
+    await shopHub.locator('[data-item=cloak-amber] button').click();
+    await desktop.locator('#launch[data-cloak=cloak-amber]').waitFor({state:'attached'});
     await shopHub.locator('#openChest').click();
     await shopHub.locator('.chest-reward').waitFor();
     await shopHub.evaluate(root => { for (const a of root.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 600; } });
@@ -526,7 +531,7 @@ async function run() {
     await shopHub.locator('.chest-reward button').click();
     await shopHub.locator('#openChest[disabled]').waitFor();
     await capture(desktop, 'hazine', '#shopHub');
-    assert.deepEqual(auth.getUser('desktop').wallet.equipped, { fx: 'fx-storm', ring: 'ring-jade' });
+    assert.deepEqual(auth.getUser('desktop').wallet.equipped, { fx: 'fx-storm', ring: 'ring-jade', cloak: 'cloak-amber' });
     await desktop.locator('[data-hero-tab=hero]').click();
     await desktop.locator('#heroHub[data-ring=on]').waitFor();
     await desktop.locator('[data-hero-tab=hero]').press('ArrowRight');

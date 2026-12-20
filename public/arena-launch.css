@@ -71,7 +71,7 @@ body.game-shell #view-lobby #launch #heroPlay{grid-column:2;grid-row:1;letter-sp
 #arenaStage .as-hud{background:radial-gradient(ellipse at 50% 30%,#05101cd6,transparent 70%)}
 #arenaStage .as-hud h2{color:#fff7de;text-shadow:0 2px 8px #000,0 0 20px #10101d}
 #arenaStage .as-pips{max-width:48%;padding:10px 12px;background:#06101eaa;border-radius:8px}
-#arenaStage .clash{position:absolute;inset:0 0 var(--overlap);overflow:hidden;pointer-events:none;--glow:#ffe097}
+#arenaStage .clash{position:absolute;inset:0 0 var(--overlap);overflow:hidden;pointer-events:none;--glow:var(--bolt,#ffe097)}
 #arenaStage .clash img,#bossWorld .champion{
   position:absolute;bottom:0;width:24%;height:88%;object-fit:contain;object-position:center bottom
 }
@@ -108,3 +108,17 @@ body.game-shell #view-lobby #launch #heroPlay{grid-column:2;grid-row:1;letter-sp
 #modeStage[data-selected-mode=marathon],#view-game[data-variant=marathon]{--vista:url('/arena-7/mode-marathon-small.webp')}
 #modeStage[data-selected-mode=media],#view-game[data-variant=media]{--vista:url('/arena-7/deck-media-small.webp')}
 }
+#arenaStage .clash .guardian{height:86%;bottom:0;object-position:center bottom;mask-image:linear-gradient(black 80%,transparent)}
+@media(max-width:680px){#arenaStage .clash .guardian{height:65%}}
+[data-cloak=cloak-amber]{--dye:sepia(.68) saturate(2)}
+[data-cloak=cloak-violet]{--dye:sepia(.65) hue-rotate(222deg) saturate(2)}
+#launch[data-cloak]:not([data-cloak=""]) #launchArt,
+#view-game[data-cloak]:not([data-cloak=""]) :is(.champion,.enemy-hero){filter:var(--dye)}
+#launch .launch-cast::after{content:"";position:absolute;inset:40% 20% 12%;background:radial-gradient(ellipse,var(--weapon,transparent),transparent 66%);opacity:.45;mix-blend-mode:screen;pointer-events:none}
+#clanCup{grid-column:1/-1;background:linear-gradient(96deg,#08111ff5 36%,#101529b8),url('/arena-7/deck-classic-small.webp') right center/cover;border:1px solid #b99a5b70}
+#clanCup h2,#clanRanks strong,#clanChampions{color:#ffda90}
+#clanCup p{max-width:56ch;line-height:1.45}
+#clanRanks{list-style:none;padding:0}
+#clanRanks li{display:flex;align-items:center;gap:12px;min-height:42px;padding:6px 10px;background:#060f20ba;border-bottom:1px solid #fff2}
+#clanRanks b{flex:1;overflow-wrap:anywhere}
+#clanRanks .mine{box-shadow:inset 3px 0 #61ecdf;background:#003739cc}

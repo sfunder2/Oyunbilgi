@@ -49,6 +49,11 @@ function render(root,data){
     document.getElementById('launch').style.setProperty('--aura',cls?.color||'#ff914f');
   }
   const look=data.cosmetics||{};
+  for(const target of [document.getElementById('launch'),document.getElementById('view-game')]){
+    target.dataset.cloak=look.cloak?.id||'';
+    target.style.setProperty('--weapon',look.weapon?.color||'transparent');
+    target.style.setProperty('--bolt',look.weapon?.color||'#ffe097');
+  }
   if(look.ring){root.dataset.ring=look.ring.color==='prism'?'prism':'on';root.style.setProperty('--ring',look.ring.color);}else{delete root.dataset.ring;root.style.removeProperty('--ring');}
   const head=el('div','hero-head',undefined,root);
   el('span','eyebrow','KAHRAMANIM',head);

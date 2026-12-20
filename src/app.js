@@ -126,6 +126,7 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
 
   const arenaRoute=fn=>(req,res)=>{const u=auth.userFromToken(bearer(req));if(!u)return res.status(401).json({error:'Oturum bulunamadı.'});try{res.json(fn(u,req));}catch(e){res.status(400).json({error:e.message});}};
   app.get('/api/campaign', arenaRoute(user => require('./campaign').snapshot(user)));
+  app.get('/api/teams/weekly-cup', arenaRoute(user => teams.weeklyCup(user.username)));
   app.get('/api/shop', arenaRoute(user => require('./shop').snapshot(user)));
   app.post('/api/shop/buy', arenaRoute((user, req) => require('./shop').buy(store, user, String(req.body?.id || ''))));
   app.post('/api/shop/equip', arenaRoute((user, req) => require('./shop').equip(store, user, String(req.body?.slot || ''), req.body?.id === null ? null : String(req.body?.id || ''))));

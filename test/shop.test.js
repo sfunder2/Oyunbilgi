@@ -9,10 +9,10 @@ const T = Date.parse('2026-12-07T12:00:00Z');
 
 test('maç ödülü: altın formülü, günlük sınır ve sandık', () => {
   const u = { username: 'aaa' };
-  assert.deepStrictEqual(shop.award(u, { correct: 5, won: true }, T), { gold: 25, chest: false, capped: false });
+  assert.deepStrictEqual(shop.award(u, { correct: 5, won: true }, T), { gold: 25, chest: true, capped: false });
   assert.deepStrictEqual(shop.award(u, { correct: 0, bossDefeated: true }, T), { gold: 30, chest: false, capped: false });
   assert.strictEqual(shop.award(u, { correct: 1 }, T).chest, true);
-  assert.strictEqual(u.wallet.chests, 1);
+  assert.strictEqual(u.wallet.chests, 2);
   for (let i = 0; i < 30; i++) shop.award(u, { correct: 15, won: true }, T);
   assert.strictEqual(u.wallet.today.gold, shop.DAILY_CAP);
   assert.strictEqual(u.wallet.gold, shop.DAILY_CAP);
