@@ -102,3 +102,9 @@ body.game-shell #view-lobby #launch #heroPlay{grid-column:2;grid-row:1;letter-sp
   @keyframes clash-flash{30%{filter:brightness(2);transform:translateY(-8px)}}
   @keyframes clash-step{35%{transform:translateX(16%)}}
 }
+@media(max-width:760px){
+#modeStage[data-selected-mode=classic],#view-game[data-variant=classic]{--vista:url('/arena-7/deck-classic-small.webp')}
+#modeStage[data-selected-mode=sprint],#view-game[data-variant=sprint]{--vista:url('/arena-7/deck-sprint-small.webp')}
+#modeStage[data-selected-mode=marathon],#view-game[data-variant=marathon]{--vista:url('/arena-7/mode-marathon-small.webp')}
+#modeStage[data-selected-mode=media],#view-game[data-variant=media]{--vista:url('/arena-7/deck-media-small.webp')}
+}
