@@ -200,3 +200,9 @@ body.game-shell :is(#heroHub,#shopHub,#statsCard,#personalHub){background-color:
 #skillTree .mastery-branch progress{width:100%;height:6px;accent-color:var(--branch-color)}
 #skillTree .mastery-branch[aria-pressed=true]{border-color:var(--branch-color);background:#253348}
 @media(max-width:760px){#skillTree .mastery-overview{grid-template-columns:repeat(2,minmax(0,1fr))}#skillTree .mastery-branch:last-child{grid-column:1/-1}}
+
+/* Dialogs remain anchored to the visible viewport when opened from a long mode list. */
+body.game-shell #practiceDialog,
+body.game-shell #expeditionDialog{
+  position:fixed;inset:0;margin:auto;overscroll-behavior:contain;max-height:calc(100dvh - 24px)
+}
