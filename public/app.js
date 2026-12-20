@@ -43,6 +43,7 @@
     const area=id==='lobbyTop'?'home':target.closest('[data-ux-area]')?.dataset.uxArea.split(' ')[0]||uxArea;
     if(!Object.hasOwn(uxPages,area))return;
     uxArea=area;
+    if(area==='compete') refreshClanCup();
     const lobby=$('#view-lobby');lobby.dataset.uxActive=area;
     for(const el of lobby.querySelectorAll('[data-ux-area]'))el.classList.toggle('ux-off',!el.dataset.uxArea.split(' ').includes(area));
     $('#uxPageTitle').textContent=uxPages[area][0];$('#uxPageHint').textContent=uxPages[area][1];
@@ -926,7 +927,30 @@
     } catch (error) { $('#cupStatus').textContent = error.message; }
   }
   $('#cupForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);try{await api('/api/tournaments',{name:f.get('name'),size:f.get('size')});e.target.reset();await refreshCups();}catch(err){$('#cupStatus').textContent=err.message;}});
+  async function refreshClanCup() {
+    const list = $('#clanRanks');
+    const user = state.username;
+    try {
+      const cup = await api('/api/teams/weekly-cup');
+      if (user !== state.username) return;
+      const date = day => new Date(day).toLocaleDateString('tr-TR', {day:'numeric',month:'long',timeZone:'UTC'});
+      $('#clanDates').textContent = date(cup.monday) + ' – ' + date(cup.sunday) + ' · Türkiye saati';
+      list.replaceChildren(...cup.leaders.map(row => {
+        const li = document.createElement('li');
+        li.classList.toggle('mine',row.mine);
+        li.append(makeEl('b',row.rank+'. '+row.name),makeEl('small',row.played+' maç'),makeEl('strong',row.points+' puan'));
+        return li;
+      }));
+      if (!cup.leaders.length) list.append(makeEl('li','İlk düelloyu tamamla, haftanın sıralamasını başlat.'));
+      $('#clanChampions').textContent = cup.previous.length ? 'Geçen haftanın zirvesi · '+cup.previous.map(row=>row.name).join(', ')+(cup.championCount>3?' ve '+(cup.championCount-3)+' takım daha':'') : '';
+    } catch {
+      list.replaceChildren(makeEl('li','Kupa sıralaması alınamadı.'));
+      $('#clanChampions').textContent='';
+    }
+  }
+
   async function refreshLobby() {
+    if (uxArea==='compete') refreshClanCup();
     refreshArena();
     refreshSeason();
     refreshRadarTopics().then(refreshPersonal);
@@ -1464,7 +1488,7 @@
     const scene=$('#arenaStage .clash');
     scene.hidden=stage!=='arena'||hasMedia||!Object.hasOwn(rivals,variant);
     if(scene.hidden && stage!=='boss')return;
-    const id=$('#heroHub').dataset.heroClass || 'nisanci';
+    const id=$('#heroHub').dataset.heroClass || 'buyucu';
     const source='/arena-7/cast-'+encodeURIComponent(id)+'.webp';
     if(stage==='boss'){
       const ground=$('#bossWorld .boss-stage');
@@ -1478,7 +1502,7 @@
       player.src=source;
     }else{
       scene.querySelector('.champion').src=source;
-      scene.querySelector('.guardian').src='/arena-7/enemy-'+rivals[variant]+'.svg';
+      scene.querySelector('.guardian').src='/arena-7/rival-'+rivals[variant]+'.webp';
     }
   }
   function onQuestion(q) {

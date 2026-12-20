@@ -12,6 +12,8 @@ function preview(item){
   const box=el('span','shop-preview shop-preview-'+item.slot);
   box.style.setProperty('--item',item.color==='prism'?'#fff':item.color);
   if(item.slot==='fx')box.append(svg('<path d="M10 54 54 10" stroke="var(--item)" stroke-width="7" stroke-linecap="round"/><path d="M18 58 58 22" stroke="var(--item)" stroke-width="3" stroke-linecap="round" opacity=".7"/><circle cx="34" cy="30" r="3" fill="#fff"/>'));
+  else if(item.slot==='cloak')box.append(svg('<path d="M23 7q9 10 18 0l11 10 6 37-26 5L6 54l6-37Z" fill="var(--item)"/><path d="M32 19 19 55l13-10 13 10Z" fill="#150e39" opacity=".65"/><circle cx="32" cy="17" r="4" fill="#fff3ca"/>'));
+  else if(item.slot==='weapon')box.append(svg('<path d="m19 38 27-30 13-3-3 14-30 26z" fill="var(--item)"/><path d="M24 40 54 10" stroke="white" stroke-width="2"/><path d="m11 32 21 21M20 44 7 57" stroke="#ffda84" stroke-width="6"/>'));
   else if(item.slot==='ring'){const r=el('i',item.color==='prism'?'prism':'',undefined,box);r.setAttribute('aria-hidden','true');}
   else el('b','',item.name,box);
   return box;
@@ -36,7 +38,7 @@ function render(root,data){
   if(data.chests)el('span','chest-count',String(data.chests),art);
   const info=el('div','',undefined,chest);
   el('b','',data.chests?data.chests+' sandığın var':'Sandığın yok',info);
-  el('small','muted','Her '+data.perChest+' maçta bir sandık · sonrakine '+(data.perChest-data.progress)+' maç',info);
+  el('small','muted','Her '+data.perChest+' maçta bir sandık · sonrakine '+(data.perChest-data.progress)+' maç · Günün ilk zaferine ek sandık (en fazla 5 birikir)',info);
   const open=el('button','shop-open','Sandık aç',chest);open.type='button';open.disabled=!data.chests;open.id='openChest';
   open.onclick=()=>openChest(root,art);
 
@@ -98,7 +100,7 @@ function rewardLine(root,reward){
   if(!reward)return;
   if(reward.gold){root.append(coin('coin sm'));el('b','','+'+reward.gold+' altın',root);}
   if(reward.capped)el('small','muted',' (günlük sınıra ulaştın)',root);
-  if(reward.chest){const c=el('span','reward-chest',undefined,root);c.append(svg(CHEST,'chest-svg sm'));el('b','','Sandık kazandın!',c);}
+  if(reward.chest){const c=el('span','reward-chest',undefined,root);c.append(svg(CHEST,'chest-svg sm'));el('b','',reward.chestCount===2?'2 sandık kazandın!':'Sandık kazandın!',c);}
 }
 
 window.ArenaShop={load,render,rewardLine,coin};

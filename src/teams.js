@@ -529,6 +529,39 @@ function createTeams({ store, daily, auth, now = Date.now }) {
     return { duel, rival: pool[0].name };
   }
 
+  // Count each scheduled day once per clan, even if the finalizer ran after midnight.
+  function weeklyCup(username) {
+    const today = istanbulDay(now());
+    const monday = addDays(today, -((new Date(today).getUTCDay() + 6) % 7));
+    const mine = teamOf(username)?.id;
+    function standings(start) {
+      const end = addDays(start, 6);
+      const rows = new Map();
+      for (const duel of store.data.duels) {
+        if (duel.status !== 'finished' || !duel.result || !duel.day || duel.day < start || duel.day > end || duel.day > today) continue;
+        for (const side of [duel.a, duel.b]) {
+          const id = side.teamId;
+          const entry = rows.get(id) || { name: side.name, mine: id === mine, points: 0, wins: 0, days: new Set() };
+          if (entry.days.has(duel.day)) continue;
+          entry.days.add(duel.day);
+          if (duel.result.winner === id) { entry.wins++; entry.points += 3; }
+          else if (duel.result.winner === 'draw') entry.points++;
+          rows.set(id, entry);
+        }
+      }
+      const ordered = [...rows.values()].sort((a,b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name, 'tr'));
+      let rank = 1;
+      return ordered.map(({days,...row}, i) => {
+        if (i && (row.points !== ordered[i-1].points || row.wins !== ordered[i-1].wins)) rank = i+1;
+        return { ...row, rank, played: days.size };
+      });
+    }
+    const current = standings(monday);
+    const previous = standings(addDays(monday,-7)).filter(row => row.rank === 1 && row.points);
+    return { monday, sunday: addDays(monday,6), previous: previous.slice(0,3), championCount: previous.length,
+      leaders: current.filter((row,i) => i < 10 || row.mine) };
+  }
+
   function leaderboard() {
     const today = daily.istanbulDay();
     return Object.values(store.data.teams)
@@ -567,7 +600,7 @@ function createTeams({ store, daily, auth, now = Date.now }) {
     return { a: { id: a.id, name: a.name }, b: { id: b.id, name: b.name }, metrics, headToHead };
   }
 
-  return { create, join, leave, directory, requestJoin, invite, myRequests, acceptRequest, declineRequest, cancelRequest, settings, kick, transfer, challenge, accept, decline, cancel, finalize, view, leaderboard, profile, compare, chatSend, chatList, notifications, findRival };
+  return { create, join, leave, directory, requestJoin, invite, myRequests, acceptRequest, declineRequest, cancelRequest, settings, kick, transfer, challenge, accept, decline, cancel, finalize, view, weeklyCup, leaderboard, profile, compare, chatSend, chatList, notifications, findRival };
 }
 
 module.exports = { createTeams, MAX_SIZE };
