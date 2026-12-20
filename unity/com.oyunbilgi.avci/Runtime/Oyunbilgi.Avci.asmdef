@@ -1,0 +1,11 @@
+{
+  "name": "Oyunbilgi.Avci",
+  "rootNamespace": "Oyunbilgi.Avci",
+  "references": [
+    "glTFast",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "autoReferenced": true
+}

@@ -56,6 +56,19 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
   // Dosya ile doğrulama: GOOGLE_SITE_VERIFICATION_FILE=google1234abcd.html
   const gscFile = String(process.env.GOOGLE_SITE_VERIFICATION_FILE || '').replace(/[^\w.-]/g, '');
   if (/^google[\w]+\.html$/.test(gscFile)) app.get(`/${gscFile}`, (req, res) => res.type('html').send(`google-site-verification: ${gscFile}`));
+  // Unity WebGL derlemesi (public/unity/...): .br ve .gz dosyaları sıkıştırılmış olarak gönderilir,
+  // tarayıcı Content-Encoding başlığına bakarak açar. Dosya adları sürümsüz olduğu için her açılışta doğrulanır.
+  app.use('/unity', (req, res, next) => {
+    const m = /\.(br|gz)$/.exec(req.path);
+    if (m) {
+      res.set('Content-Encoding', m[1] === 'br' ? 'br' : 'gzip');
+      res.set('Vary', 'Accept-Encoding');
+      const base = req.path.slice(0, -m[0].length);
+      res.type(base.endsWith('.wasm') ? 'application/wasm' : base.endsWith('.js') ? 'application/javascript' : 'application/octet-stream');
+    }
+    res.set('Cache-Control', 'no-cache');
+    next();
+  });
   app.use(express.static(path.join(__dirname, '..', 'public'),{setHeaders(res,file){if(/\.(html|js|mjs|css)$/.test(file))res.set('Cache-Control','no-cache');}}));
 
   const handle = (fn) => (req, res) => {

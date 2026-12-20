@@ -1,0 +1,10 @@
+{
+  "name": "Oyunbilgi.Avci.Editor",
+  "rootNamespace": "Oyunbilgi.Avci.Editor",
+  "references": [
+    "Oyunbilgi.Avci",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": ["Editor"]
+}

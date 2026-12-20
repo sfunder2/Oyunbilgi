@@ -1,0 +1,135 @@
+// Menü: Oyunbilgi > Avcı sahnesini kur  ve  Oyunbilgi > WebGL derle.
+// Komut satırı: Unity -batchmode -quit -projectPath <proje> -executeMethod Oyunbilgi.Avci.Editor.AvciBuild.CommandLine [-avciOut <klasör>]
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.PackageManager;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Oyunbilgi.Avci.Editor
+{
+    public static class AvciBuild
+    {
+        const string Dir = "Assets/OyunbilgiAvci";
+        const string ScenePath = Dir + "/Avci.unity";
+
+        static string RepoRoot()
+        {
+            var info = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(AvciBuild).Assembly);
+            // Paket deponun unity/com.oyunbilgi.avci klasöründe: iki üst klasör depo köküdür.
+            return info != null ? Path.GetFullPath(Path.Combine(info.resolvedPath, "..", "..")) : null;
+        }
+
+        [MenuItem("Oyunbilgi/Avcı sahnesini kur")]
+        public static void Setup()
+        {
+            EnsurePipeline();
+            Directory.CreateDirectory(Dir);
+
+            var lit = MakeMaterial("Lit", "Universal Render Pipeline/Lit", m => { m.enableInstancing = true; });
+            var particle = MakeMaterial("Parcacik", "Universal Render Pipeline/Particles/Unlit", m =>
+            {
+                m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 2f); // saydam, toplamalı
+                m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.One);
+                m.SetFloat("_ZWrite", 0f);
+                m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.EnableKeyword("_BLENDMODE_ADD");
+                m.renderQueue = (int)RenderQueue.Transparent;
+            });
+            var sky = MakeMaterial("Gokyuzu", "Skybox/Procedural", m =>
+            {
+                m.SetFloat("_SunSize", 0.03f); m.SetFloat("_AtmosphereThickness", 0.55f);
+                m.SetColor("_SkyTint", new Color(0.35f, 0.42f, 0.7f)); m.SetColor("_GroundColor", new Color(0.08f, 0.09f, 0.12f));
+                m.SetFloat("_Exposure", 0.55f);
+            });
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var go = new GameObject("Avcı Oyunu");
+            var game = go.AddComponent<AvciGame>();
+            game.litTemplate = lit; game.particleTemplate = particle; game.skybox = sky;
+            var repo = RepoRoot();
+            if (repo != null) game.editorModelUrl = new Uri(Path.Combine(repo, "public", "avci", "models") + Path.DirectorySeparatorChar).AbsoluteUri;
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+
+            PlayerSettings.companyName = "Oyunbilgi";
+            PlayerSettings.productName = "Gölge Avcısı";
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+            PlayerSettings.WebGL.decompressionFallback = false;
+            PlayerSettings.WebGL.nameFilesAsHashes = false;
+            PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.None;
+            PlayerSettings.WebGL.memorySize = 256;
+            PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.WebGL, ManagedStrippingLevel.Medium);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Oyunbilgi] Avcı sahnesi kuruldu: " + ScenePath);
+        }
+
+        [MenuItem("Oyunbilgi/WebGL derle")]
+        public static void BuildMenu() => Build(null);
+
+        public static void CommandLine()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-avciOut");
+            string outDir = i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+            Setup();
+            var ok = Build(outDir);
+            EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        public static bool Build(string outDir)
+        {
+            if (!File.Exists(ScenePath)) Setup();
+            outDir ??= RepoRoot() != null ? Path.Combine(RepoRoot(), "public", "unity", "avci") : "Builds/avci";
+            if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = outDir,
+                target = BuildTarget.WebGL,
+                options = BuildOptions.None,
+            });
+            var s = report.summary;
+            Debug.Log($"[Oyunbilgi] WebGL derlemesi: {s.result}, {s.totalSize / 1048576f:0.0} MB, {s.totalTime.TotalSeconds:0} sn -> {outDir}");
+            if (s.result != BuildResult.Succeeded) return false;
+            // Siteye yalnızca Build klasörü gerekir: sayfa public/avci-unity.html'dir.
+            foreach (var f in new[] { "index.html" }) { var p = Path.Combine(outDir, f); if (File.Exists(p)) File.Delete(p); }
+            var tpl = Path.Combine(outDir, "TemplateData"); if (Directory.Exists(tpl)) Directory.Delete(tpl, true);
+            return true;
+        }
+
+        static Material MakeMaterial(string name, string shader, Action<Material> init)
+        {
+            var path = $"{Dir}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var sh = Shader.Find(shader);
+            if (!sh) throw new Exception("Gölgelendirici bulunamadı: " + shader + " (proje URP kullanıyor mu?)");
+            if (!m) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
+            m.shader = sh; init(m); EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Proje Universal 3D şablonundan açılmadıysa bir URP varlığı oluşturur.
+        static void EnsurePipeline()
+        {
+            if (GraphicsSettings.defaultRenderPipeline is UniversalRenderPipelineAsset) return;
+            Directory.CreateDirectory(Dir);
+            var data = ScriptableObject.CreateInstance<UniversalRendererData>();
+            AssetDatabase.CreateAsset(data, Dir + "/URP-Renderer.asset");
+            var ppGuid = AssetDatabase.FindAssets("t:PostProcessData").FirstOrDefault();
+            if (ppGuid != null) data.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>(AssetDatabase.GUIDToAssetPath(ppGuid));
+            var asset = UniversalRenderPipelineAsset.Create(data);
+            AssetDatabase.CreateAsset(asset, Dir + "/URP.asset");
+            GraphicsSettings.defaultRenderPipeline = asset;
+            for (int q = 0; q < QualitySettings.names.Length; q++) { QualitySettings.SetQualityLevel(q, false); QualitySettings.renderPipeline = asset; }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Oyunbilgi] URP varlığı oluşturuldu.");
+        }
+    }
+}
