@@ -20,7 +20,7 @@ namespace Oyunbilgi.Avci
         public void Init(AvciGame g, GameObject model, bool isElite)
         {
             game = g; anim = new Anim(model); elite = isElite;
-            model.transform.localScale = isElite ? new Vector3(1.23f, 1.50f, 1.23f) : new Vector3(.79f, .97f, .79f);
+            model.transform.localScale = Vector3.one * (isElite ? 1.43f : 1.04f);
             if (elite) { warning = game.MakeIndicator("Muhafız saldırısı", .12f); warning.transform.SetParent(transform, true); }
         }
 
@@ -60,7 +60,9 @@ namespace Oyunbilgi.Avci
                     else
                     {
                         state = State.Windup; t = windup;
-                        anim.Once(elite ? "2H_Melee_Attack_Chop" : "1H_Melee_Attack_Chop", elite ? 1.85f : 2.25f, .05f);
+                        string clip = elite ? "2H_Melee_Attack_Chop" : "1H_Melee_Attack_Chop";
+                        // New authored enemy animations contact at 58% normalized time.
+                        anim.Once(clip, anim.Length(clip) * .58f / windup, .05f);
                         if (elite) game.Telegraph(this);
                     }
                     break;

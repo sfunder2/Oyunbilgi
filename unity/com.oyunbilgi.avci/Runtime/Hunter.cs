@@ -12,8 +12,13 @@ namespace Oyunbilgi.Avci
         public bool Dead { get; private set; }
         public bool Invulnerable => dashT > 0 || grace > 0;
         public float DodgeCooldown => Mathf.Max(0, dodgeCooldown);
-        public float BladeDamage { get; private set; } = 22f;
-        public float BladeReach { get; private set; } = 3.1f;
+        float bladeDamage = 22f, bladeReach = 3.1f;
+        public readonly GearLoadout Gear = new GearLoadout();
+        public float BladeDamage => bladeDamage + Gear.weapon.damage;
+        public float BladeReach => bladeReach + Gear.weapon.reach;
+        public float SpiritBonus => Gear.charm.spirit;
+        public float StormRadiusBonus => Gear.charm.radius;
+        Renderer[] gearRenderers;
         public float AttackInterval { get; private set; } = .52f;
         public int StormRank { get; private set; }
 
@@ -28,8 +33,10 @@ namespace Oyunbilgi.Avci
         public void Init(AvciGame g, GameObject model, OrbitCamera c)
         {
             game = g; anim = new Anim(model); cam = c;
-            // Temporary silhouette change to the CC0 rig, not a replacement character asset.
-            model.transform.localScale = new Vector3(.80f, 1.12f, .82f);
+            // The new humanoid has its own proportionate rig and authored animation clips.
+            model.transform.localScale = Vector3.one * 1.13f;
+            gearRenderers = model.GetComponentsInChildren<Renderer>(true);
+            RefreshGearVisuals();
             anim.Loop("Idle", 1f, .05f);
         }
 
@@ -76,7 +83,7 @@ namespace Oyunbilgi.Avci
             if (StormRank > 0 && (stormT -= dt) <= 0)
             {
                 stormT = Mathf.Max(1.5f, 4.4f - .38f * StormRank);
-                game.Storm(transform.position, 15f + 12f * StormRank, 3.7f + .22f * StormRank);
+                game.Storm(transform.position, 15f + 12f * StormRank + SpiritBonus, 3.7f + .22f * StormRank + StormRadiusBonus);
             }
         }
 
@@ -107,13 +114,37 @@ namespace Oyunbilgi.Avci
 
         public void Upgrade(int option)
         {
-            if (option == 0) { BladeDamage += 7f; BladeReach = Mathf.Min(5.4f, BladeReach + .32f); }
+            if (option == 0) { bladeDamage += 7f; bladeReach = Mathf.Min(5.4f, bladeReach + .32f); }
             else if (option == 1)
             {
                 if (AttackInterval <= .2201f && speed >= 10.499f) { maxHp += 5f; hp += 5f; }
                 else { AttackInterval = Mathf.Max(.22f, AttackInterval * .85f); speed = Mathf.Min(10.5f, speed + .28f); }
             }
             else if (option == 2) { StormRank++; stormT = 0; }
+        }
+
+        public void Equip(GearItem item)
+        {
+            if (item == null) return;
+            float oldHealth = Gear.armor.health;
+            Gear.Equip(item);
+            float change = Gear.armor.health - oldHealth;
+            maxHp += change; hp = Mathf.Clamp(hp + Mathf.Max(0,change), 0, maxHp);
+            RefreshGearVisuals();
+        }
+
+        void RefreshGearVisuals()
+        {
+            if (gearRenderers == null) return;
+            foreach (var r in gearRenderers)
+            {
+                if (!r) continue;
+                var n = Models.GearNode(r);
+                if (n == null) continue;
+                if (n.StartsWith("weapon_")) r.enabled = n.StartsWith(Gear.weapon.visual);
+                else if (n.StartsWith("armor_")) r.enabled = Gear.armor.visual.Length > 0 && n.StartsWith(Gear.armor.visual);
+                else if (n.StartsWith("charm_")) r.enabled = Gear.charm.visual.Length > 0 && n.StartsWith(Gear.charm.visual);
+            }
         }
 
         public void Cast() { anim.Upper("Spellcast_Shoot", 2.1f); }
@@ -128,8 +159,9 @@ namespace Oyunbilgi.Avci
         public void Hurt(float dmg, Vector3 from)
         {
             if (Dead || Invulnerable || game.Paused) return;
-            hp = Mathf.Max(0, hp - dmg); grace = .38f;
-            game.OnPlayerHurt(dmg);
+            float applied = dmg * (1f - Gear.armor.defense);
+            hp = Mathf.Max(0, hp - applied); grace = .38f;
+            game.OnPlayerHurt(applied);
             // No stagger or input interruption when surrounded.
             if (hp <= 0f) { Dead = true; ClearInput(); anim.StopUpper(); anim.Once("Death_A"); game.OnPlayerDied(); }
         }

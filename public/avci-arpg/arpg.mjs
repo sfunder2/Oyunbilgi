@@ -1,7 +1,9 @@
 import { joystickVector, moveMessage, readHit } from './input.mjs';
 import { clock, upgradeChoices } from './horde-ui.mjs';
+import { readOffer, readLoadout, rarityLabel, gearArt } from './forge-ui.mjs';
 const HORDE = document.body.dataset.mode === 'horde';
-const BUILD = HORDE ? '/unity/avci-horde/Build/avci-horde' : '/unity/avci-arpg/Build/avci-arpg';
+const FORGE = document.body.dataset.forge === 'true';
+const BUILD = FORGE ? '/unity/avci-forge/Build/avci-forge' : HORDE ? '/unity/avci-horde/Build/avci-horde' : '/unity/avci-arpg/Build/avci-arpg';
 const $ = s => document.querySelector(s);
 const canvas = $('#unity');
 let unity = null, ready = false, protocol = false, playing = false, focusFull = false;
@@ -11,7 +13,8 @@ const token = () => localStorage.getItem('oyunbilgi.token');
 const send = (method, arg = '') => unity?.SendMessage('OyunBridge', method, arg);
 const action = a => send('OnHtmlAction', a);
 const upgradeOpen = () => HORDE && !$('#upgrade').hidden;
-const canInput = () => !upgradeOpen() && ready && protocol && playing && $('#intro').hidden && $('#quiz').hidden && $('#paused').hidden && $('#end').hidden;
+const lootOpen = () => FORGE && !$('#loot').hidden;
+const canInput = () => !lootOpen() && !upgradeOpen() && ready && protocol && playing && $('#intro').hidden && $('#quiz').hidden && $('#paused').hidden && $('#end').hidden;
 function setTouch(value) {
   touch = value;
   document.body.classList.toggle('touch-mode', touch);
@@ -21,7 +24,7 @@ function fail(msg) {
   releaseInputs();
   playing = false; ready = false; setTouch(touch);
   $('#loader').hidden = false; $('#hud').hidden = true; $('#pauseBtn').hidden = true;
-  $('#intro').hidden = true; $('#quiz').hidden = true; $('#paused').hidden = true; $('#end').hidden = true; if(HORDE) $('#upgrade').hidden=true;
+  $('#intro').hidden = true; $('#quiz').hidden = true; $('#paused').hidden = true; $('#end').hidden = true; if(HORDE) $('#upgrade').hidden=true; if(FORGE) resetLoot();
   $('#loadText').hidden = true; const f = $('#loadFail'); f.hidden = false; f.textContent = msg;
 }
 function flash(node, className = 'on', ms = 900) {
@@ -79,7 +82,7 @@ function afterReady() {
   if (!ready || !unity) return;
   if (!protocol) { fail('Bu sayfa için yeni ARPG Unity derlemesi gerekli. Önceki sürümü kullanabilirsin.'); return; }
   releaseInputs(); playing = false; focusFull = false; document.body.classList.remove('focus-full');
-  $('#end').hidden = true; $('#paused').hidden = true; $('#quiz').hidden = true; if(HORDE) $('#upgrade').hidden=true;
+  $('#end').hidden = true; $('#paused').hidden = true; $('#quiz').hidden = true; if(HORDE) $('#upgrade').hidden=true; if(FORGE) resetLoot();
   $('#damage').replaceChildren(); $('#boss').hidden = true;
   $('#loader').hidden = true; $('#hud').hidden = false; $('#pauseBtn').hidden = true; $('#intro').hidden = false;
   setTouch(touch); if (reduceMotion) action('az-hareket');
@@ -124,13 +127,17 @@ window.OyunUnity = {
   ask(theme) { openQuiz(theme); },
   event(name,data) {
     switch(name) {
-      case 'surum': protocol = HORDE ? data === 'horde-survivor-1' : data === 'isometric-arpg-1'; break;
+      case 'surum': protocol = FORGE ? data === 'horde-forge-1' : HORDE ? data === 'horde-survivor-1' : data === 'isometric-arpg-1'; break;
       case 'ses': SND.play(data); break;
       case 'hasar': showHit(data); break;
       case 'kombo': if (Number(data)>1) { const c=$('#combo'); c.textContent=Number(data)===3?'AĞIR KOMBO':'2× KOMBO'; flash(c,'on',1000); } break;
       case 'yara': flash($('#hurtVeil'),'on',330); break;
       case 'hedef': if (Number(data)>1) toast(Number(data)===3?'Son mühür · Muhafız yaklaşıyor':'Yeni mühür'); break;
       case 'dalga': if(HORDE) { if(Number(data)>1)toast('Sürü güçleniyor',1200); } else toast(data+' / 3 mühür kırıldı',1800); break;
+      case 'ekipman': if(FORGE) renderGear(data); break;
+      case 'ganimet-dustu': if(FORGE) toast('Ganimet: '+data,1800); break;
+      case 'ganimet': if(FORGE) queueMicrotask(()=>showLoot(data)); break;
+      case 'ganimet-onay': if(FORGE) queueMicrotask(()=>closeLoot(data)); break;
       case 'gelisim': if(HORDE) queueMicrotask(()=>showUpgrade(data)); break;
       case 'gelisim-onay': if(HORDE) queueMicrotask(()=>closeUpgrade(data)); break;
       case 'elit': toast(HORDE?'Gece Muhafızı ortaya çıktı!':'Mezarlığın Muhafızı ortaya çıktı!',2000); break;
@@ -253,8 +260,9 @@ function closeQuiz(correct,speed) {
 }
 addEventListener('keydown',e=>{
   if(!$('#quiz').hidden&&qz.data&&/^[1-4]$/.test(e.key)){e.preventDefault();pick(Number(e.key)-1);}
+  else if(lootOpen()&&/^[12]$/.test(e.key)){e.preventDefault();chooseLoot(e.key==='1');}
   else if(upgradeOpen()&&/^[1-3]$/.test(e.key)){e.preventDefault();chooseUpgrade(Number(e.key)-1);}
-  else if(e.key==='Escape'&&!upgradeOpen()&&playing&&$('#quiz').hidden&&$('#end').hidden){e.preventDefault();pause($('#paused').hidden);}
+  else if(e.key==='Escape'&&!lootOpen()&&!upgradeOpen()&&playing&&$('#quiz').hidden&&$('#end').hidden){e.preventDefault();pause($('#paused').hidden);}
 });
 
 /* ---------------- Run-only progression: Unity validates each selection ---------------- */
@@ -285,6 +293,44 @@ function closeUpgrade(level) {
   toast('Seviye '+level,1200); canvas.focus(); if(document.hidden)pause(true);
 }
 
+/* ---------------- Actual loot offers (Unity is authoritative) ---------------- */
+let lootOffer=null,lootPending=false;
+function resetLoot(){
+  $('#loot').hidden=true;lootOffer=null;lootPending=false;
+}
+function renderGear(data){
+  const gear=readLoadout(data);if(!gear)return;
+  for(const [id,key] of [['#gearWeapon','weapon'],['#gearArmor','armor'],['#gearCharm','charm']]){
+    const node=$(id), g=gear[key];node.textContent=g.title;node.title=g.title+' · '+g.detail;node.dataset.rarity=g.rarity;
+  }
+}
+function itemArt(node,item){
+  const pos=gearArt(item.id);node.hidden=!pos;
+  if(pos)node.style.backgroundPosition=(pos[0]*50)+'% '+(pos[1]*100)+'%';
+}
+function showLoot(data){
+  const offer=readOffer(data);if(!offer)return;
+  releaseInputs();lootOffer=offer;lootPending=false;$('#loot').hidden=false;setTouch(touch);
+  const a=offer.current,b=offer.offered;
+  $('#lootRarity').textContent=rarityLabel(b.rarity)+' ganimet';
+  $('#lootTitle').textContent=b.title;$('#currentName').textContent=a.title;$('#currentDetail').textContent=a.detail;
+  $('#offeredName').textContent=b.title;$('#offeredDetail').textContent=b.detail;$('#offeredCard').dataset.rarity=b.rarity;
+  itemArt($('#currentArt'),a);itemArt($('#offeredArt'),b);
+  $('#equipLoot').disabled=$('#leaveLoot').disabled=false;$('#equipLoot').focus();
+}
+function chooseLoot(equip){
+  if(!lootOpen()||lootPending||!lootOffer)return;
+  lootPending=true;$('#equipLoot').disabled=$('#leaveLoot').disabled=true;
+  action('ganimet|'+lootOffer.serial+'|'+(equip?'equip':'leave'));
+}
+function closeLoot(equipped){
+  if(!lootOpen())return;
+  const title=lootOffer?.offered.title;resetLoot();releaseInputs();setTouch(touch);canvas.focus();
+  if(equipped==='1'&&title)toast(title+' kuşanıldı',1400);
+  if(document.hidden)pause(true);
+}
+if(FORGE){$('#equipLoot').onclick=()=>chooseLoot(true);$('#leaveLoot').onclick=()=>chooseLoot(false);}
+
 /* ---------------- Mission lifecycle ---------------- */
 $('#begin').onclick=()=>{
   if (!ready || !protocol) return;
@@ -292,16 +338,16 @@ $('#begin').onclick=()=>{
   action('basla'); setTouch(touch); canvas.focus(); toast(HORDE?'Ruh cevherlerini topla':'Birinci mührü koruyanları yen');
 };
 function pause(on) {
-  if (!playing || upgradeOpen() || !$('#quiz').hidden || !$('#end').hidden) return;
+  if (!playing || lootOpen() || upgradeOpen() || !$('#quiz').hidden || !$('#end').hidden) return;
   releaseInputs(); $('#paused').hidden=!on; action(on?'durdur':'devam'); setTouch(touch);
   if(on)$('#resume').focus();else canvas.focus();
 }
 $('#pauseBtn').onclick=()=>pause(true); $('#resume').onclick=()=>pause(false);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseInputs();if(playing&&!upgradeOpen()&&$('#quiz').hidden&&$('#end').hidden)pause(true);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseInputs();if(playing&&!lootOpen()&&!upgradeOpen()&&$('#quiz').hidden&&$('#end').hidden)pause(true);}});
 function showEnd(json) {
   let s={};try{s=JSON.parse(json);}catch{}
   releaseInputs(); clearQuiz(); playing=false; $('#quiz').hidden=true; $('#paused').hidden=true; $('#pauseBtn').hidden=true;
-  if(HORDE)$('#upgrade').hidden=true;
+  if(HORDE)$('#upgrade').hidden=true; if(FORGE)resetLoot();
   setTouch(touch); $('#endStatus').textContent=s.success?(HORDE?'Gece atlatıldı':'Görev tamamlandı'):(HORDE?'Koşu sona erdi':'Görev başarısız');
   $('#endTitle').textContent=s.success?(HORDE?'Muhafız yenildi':'Mezarlık kurtarıldı'):'Avcı düştü';
   $('#endText').textContent=HORDE ? clock(s.seconds)+' hayatta kaldın · Seviye '+(s.level||1)+' · '+(s.kills||0)+' düşman yenildi' : (s.seals||0)+'/3 mühür kırıldı · '+(s.kills||0)+' düşman yenildi';
@@ -326,7 +372,7 @@ async function boot() {
     try{
       unity=await window.createUnityInstance(canvas,{
         dataUrl:BUILD+'.data.br',frameworkUrl:BUILD+'.framework.js.br',codeUrl:BUILD+'.wasm.br',
-        companyName:'Oyunbilgi',productName:HORDE?'Gölge Avcısı: Gece Hücumu':'Gölge Avcısı 2.0',productVersion:HORDE?'3.0.0':'2.0.0',
+        companyName:'Oyunbilgi',productName:FORGE?'Gölge Avcısı: Dövme':HORDE?'Gölge Avcısı: Gece Hücumu':'Gölge Avcısı 2.0',productVersion:FORGE?'3.1.0':HORDE?'3.0.0':'2.0.0',
         devicePixelRatio:touch?Math.min(devicePixelRatio,1.15):Math.min(devicePixelRatio,1.7)
       },p=>{
         bar('#loadBar',p);$('#loadText').textContent=p<.92?'Oyun yükleniyor… '+Math.round(p*100)+'%':'Sahne hazırlanıyor…';

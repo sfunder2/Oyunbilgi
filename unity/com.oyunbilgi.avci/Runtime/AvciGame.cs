@@ -22,7 +22,7 @@ namespace Oyunbilgi.Avci
         public string editorModelUrl = "";
 
         public Hunter Hunter { get; private set; }
-        public bool Paused => quizOpen || upgradeOpen || paused || loading || over;
+        public bool Paused => quizOpen || upgradeOpen || lootOpen || paused || loading || over;
         public const float RunSeconds = 180f;
         const float BossAt = 150f;
         const int DropCap = 75;
@@ -30,6 +30,12 @@ namespace Oyunbilgi.Avci
         readonly List<Skeleton> enemies = new();
         readonly Stack<Skeleton> pooled = new();
         readonly List<SoulDrop> drops = new();
+        readonly List<LootDrop> loot = new();
+        sealed class LootDrop { public GameObject go; public GearItem item; public Vector3 floor; }
+        GearItem offeredGear;
+        int offerSerial;
+        bool lootOpen;
+        Material rareLoot, epicLoot;
         readonly Stack<GameObject> dropPool = new();
         readonly List<SpiritBolt> bolts = new();
         readonly Stack<GameObject> boltPool = new();
@@ -79,11 +85,11 @@ namespace Oyunbilgi.Avci
 
             string url = Application.platform == RuntimePlatform.WebGLPlayer ? Origin() + "/avci/models/" : editorModelUrl;
             models = new Models(url, litTemplate);
-            if (!await models.Preload("avci.glb", "iskelet.glb", "iskelet-savasci.glb")) { bridge.Event("hata", "Modeller yüklenemedi."); return; }
+            if (!await models.Preload("forge/hero.glb", "forge/revenant.glb", "forge/guardian.glb")) { bridge.Event("hata", "Modeller yüklenemedi."); return; }
 
             var h = new GameObject("Avcı");
             h.transform.position = new Vector3(0, World.Height(0, -4), -4);
-            var model = await models.Spawn("avci.glb", h.transform, "1H_Crossbow", "2H_Crossbow", "Throwable");
+            var model = await models.Spawn("forge/hero.glb", h.transform);
             Hunter = h.AddComponent<Hunter>();
             Hunter.Init(this, model, cam);
             cam.target = h.transform;
@@ -98,6 +104,8 @@ namespace Oyunbilgi.Avci
             soulMesh.vertices = new[] { Vector3.up, Vector3.down, Vector3.right, Vector3.forward, Vector3.left, Vector3.back };
             soulMesh.triangles = new[] { 0,3,2,0,4,3,0,5,4,0,2,5,1,2,3,1,3,4,1,4,5,1,5,2 };
             soulMesh.RecalculateNormals(); soulMesh.RecalculateBounds();
+            rareLoot = LootMaterial(new Color(.19f,.60f,.98f));
+            epicLoot = LootMaterial(new Color(.60f,.25f,1f));
 
             loading = false;
             if (Application.platform == RuntimePlatform.WebGLPlayer)
@@ -105,9 +113,9 @@ namespace Oyunbilgi.Avci
                 paused = true; Time.timeScale = 0f;
             }
             else BeginMission();
-            bridge.Event("surum", "horde-survivor-1");
+            bridge.Event("surum", "horde-forge-1");
             bridge.Ready();
-            SendHud();
+            SendHud(); SendGear();
         }
 
         static string Origin()
@@ -164,8 +172,9 @@ namespace Oyunbilgi.Avci
                 }
                 UpdateBolts(dt);
                 UpdateDrops(dt);
-                if (essence >= nextEssence) OpenUpgrade();
-                if (elapsed >= RunSeconds && bossDefeated && !upgradeOpen) Finish(true);
+                UpdateLoot(dt);
+                if (!Paused && essence >= nextEssence) OpenUpgrade();
+                if (elapsed >= RunSeconds && bossDefeated && !Paused) Finish(true);
             }
             if ((hudT -= Time.unscaledDeltaTime) <= 0f) { hudT = .1f; SendHud(); }
         }
@@ -199,7 +208,7 @@ namespace Oyunbilgi.Avci
                     go.transform.SetParent(transform, false);
                     go.transform.position = near;
                     sk = go.AddComponent<Skeleton>();
-                    var model = await models.Spawn(elite ? "iskelet-savasci.glb" : "iskelet.glb", go.transform);
+                    var model = await models.Spawn(elite ? "forge/guardian.glb" : "forge/revenant.glb", go.transform);
                     if (over || buildFailed || !go) { if (go) Destroy(go); return; }
                     sk.Init(this, model, elite);
                 }
@@ -261,7 +270,7 @@ namespace Oyunbilgi.Avci
                     if (dir.sqrMagnitude > .001f) t.rotation = Quaternion.LookRotation(dir);
                     t.position = Vector3.MoveTowards(t.position, target, 18f * dt);
                     if ((t.position - target).sqrMagnitude > .22f * .22f) continue;
-                    float damage = Mathf.Min(e.hp, 11f + stormRank * 4f);
+                    float damage = Mathf.Min(e.hp, 11f + stormRank * 4f + Hunter.SpiritBonus);
                     e.Hit(damage, Hunter.transform.position);
                     Emit(sparks, target, 5); HitFeedback(target + Vector3.up * .5f, damage, false);
                     Hunter.focus = Mathf.Min(100f, Hunter.focus + 2f);
@@ -269,6 +278,63 @@ namespace Oyunbilgi.Avci
                 bolt.go.SetActive(false); boltPool.Push(bolt.go); bolts.RemoveAt(i);
             }
         }
+
+        Material LootMaterial(Color color)
+        {
+            var m = World.Tint(litTemplate, color, .68f);
+            m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", color * 1.8f);
+            return m;
+        }
+
+        void DropGear(Vector3 p, GearItem item)
+        {
+            if (item == null) return;
+            var go = new GameObject("Ganimet: " + item.title);
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = soulMesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = item.rarity == "epic" ? epicLoot : rareLoot;
+            r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+            go.transform.position = p + Vector3.up * .62f;
+            go.transform.localScale = new Vector3(.32f, .48f, .32f);
+            loot.Add(new LootDrop { go = go, item = item, floor = p });
+            var ring = MakeIndicator("Ganimet ışığı", .095f);
+            ring.transform.SetParent(go.transform, true);
+            DrawRing(ring, p, .82f, ForgeGear.Glow(item));
+            bridge.Event("ganimet-dustu", item.title);
+        }
+
+        void UpdateLoot(float dt)
+        {
+            if (Paused) return;
+            var target = Hunter.transform.position;
+            for (int i = loot.Count - 1; i >= 0; i--)
+            {
+                var d = loot[i]; var t = d.go.transform;
+                t.position = d.floor + Vector3.up * (.58f + .10f * Mathf.Sin(elapsed * 4f));
+                t.Rotate(0, 85f * dt, 0);
+                if ((d.floor-target).sqrMagnitude > 2.0f * 2.0f) continue;
+                loot.RemoveAt(i); Destroy(d.go);
+                offeredGear = d.item; lootOpen = true; offerSerial++;
+                Hunter.ClearInput(); Time.timeScale = 0f;
+                bridge.Event("ganimet", JsonUtility.ToJson(new GearOffer(Hunter.Gear.InSlot(d.item.slot), d.item, offerSerial)));
+#if UNITY_EDITOR
+                ChooseGear(offerSerial, true);
+#endif
+                // Only one offer can open per frame. Other drops remain on the ground.
+                return;
+            }
+        }
+
+        void ChooseGear(int serial, bool equip)
+        {
+            if (!lootOpen || offeredGear == null || serial != offerSerial || over) return;
+            if (equip) { Hunter.Equip(offeredGear); Sound("wave"); }
+            offeredGear = null; lootOpen = false; Time.timeScale = 1f; Hunter.ClearInput();
+            SendGear(); SendHud(); bridge.Event("ganimet-onay", equip ? "1" : "0");
+        }
+
+        void SendGear() => bridge.Event("ekipman", JsonUtility.ToJson(Hunter.Gear));
 
         // Pickups are bounded and reused; missed essence is never lost merely because the cap is reached.
         void DropEssence(Vector3 p, int value)
@@ -403,6 +469,7 @@ namespace Oyunbilgi.Avci
         {
             kills++;
             DropEssence(s.transform.position, s.elite ? 12 : 1);
+            DropGear(s.transform.position, ForgeGear.DropAt(kills));
             Emit(souls, s.transform.position + Vector3.up, s.elite ? 28 : 6);
             if (s.elite) { bossDefeated = true; Hunter.hp = Mathf.Min(Hunter.maxHp, Hunter.hp + 25); bridge.Event("elit-yenildi", ""); }
         }
@@ -471,6 +538,13 @@ namespace Oyunbilgi.Avci
 
         void OnHtml(string a)
         {
+            if (a.StartsWith("ganimet|"))
+            {
+                var parts = a.Split('|');
+                if (parts.Length == 3 && int.TryParse(parts[1], out int serial) && (parts[2] == "equip" || parts[2] == "leave"))
+                    ChooseGear(serial, parts[2] == "equip");
+                return;
+            }
             if (a.StartsWith("gelisim|"))
             {
                 if (int.TryParse(a.Substring(8), out int option)) ChooseUpgrade(option);
@@ -480,8 +554,8 @@ namespace Oyunbilgi.Avci
             {
                 case "basla": BeginMission(); break;
                 case "bilgi": TryBilgiVurusu(); break;
-                case "durdur": if (!quizOpen && !upgradeOpen && started && !over) { Hunter.ClearInput(); paused = true; Time.timeScale = 0f; } break;
-                case "devam": if (!quizOpen && !upgradeOpen && started && !over) { paused = false; Time.timeScale = 1f; } break;
+                case "durdur": if (!quizOpen && !upgradeOpen && !lootOpen && started && !over) { Hunter.ClearInput(); paused = true; Time.timeScale = 0f; } break;
+                case "devam": if (!quizOpen && !upgradeOpen && !lootOpen && started && !over) { paused = false; Time.timeScale = 1f; } break;
                 case "az-hareket": if (cam) cam.ReducedMotion = true; break;
                 case "yeniden": Time.timeScale = 1f; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); break;
                 default: Hunter?.HtmlAction(a); break;

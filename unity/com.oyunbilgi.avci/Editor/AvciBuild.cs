@@ -31,7 +31,7 @@ namespace Oyunbilgi.Avci.Editor
             EnsurePipeline();
             Directory.CreateDirectory(Dir);
 
-            var lit = MakeMaterial("Lit", "Universal Render Pipeline/Lit", m => { m.enableInstancing = true; });
+            var lit = MakeMaterial("Lit", "Universal Render Pipeline/Lit", m => { m.enableInstancing = true; m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black); });
             var ground = MakeSurface("MezarlikZemin", "cemetery-ground", .10f, .75f);
             var stone = MakeSurface("EskiTas", "weathered-stone", .17f, .68f);
             var bark = MakeSurface("AgacKabugu", "ancient-bark", .08f, .80f);
@@ -61,7 +61,7 @@ namespace Oyunbilgi.Avci.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
 
             PlayerSettings.companyName = "Oyunbilgi";
-            PlayerSettings.productName = "Gölge Avcısı: Gece Hücumu";
+            PlayerSettings.productName = "Gölge Avcısı: Gece Hücumu - Dövme";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = false;
@@ -94,18 +94,18 @@ namespace Oyunbilgi.Avci.Editor
         {
             if (!File.Exists(ScenePath)) Setup();
             var repo = RepoRoot();
-            outDir ??= repo != null ? Path.Combine(repo, "public", "unity", "avci-horde") : "Builds/avci-horde";
+            outDir ??= repo != null ? Path.Combine(repo, "public", "unity", "avci-forge") : "Builds/avci-forge";
             if (repo != null)
             {
                 // Protect the two published builds and their parent directories.
                 var output = Path.GetFullPath(outDir).TrimEnd(Path.DirectorySeparatorChar);
-                foreach (var old in new[] { "avci", "avci-arpg" })
+                foreach (var old in new[] { "avci", "avci-arpg", "avci-horde" })
                 {
                     var published = Path.GetFullPath(Path.Combine(repo, "public", "unity", old));
                     if (string.Equals(output, published, StringComparison.OrdinalIgnoreCase) ||
                         output.StartsWith(published + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
                         published.StartsWith(output + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                        throw new Exception("Gece Hücumu mevcut Unity sürümlerinin üzerine derlenemez. avci-horde klasörünü kullan.");
+                        throw new Exception("Gece Hücumu mevcut Unity sürümlerinin üzerine derlenemez. avci-forge klasörünü kullan.");
                 }
             }
             if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
@@ -119,7 +119,7 @@ namespace Oyunbilgi.Avci.Editor
             var s = report.summary;
             Debug.Log($"[Oyunbilgi] WebGL derlemesi: {s.result}, {s.totalSize / 1048576f:0.0} MB, {s.totalTime.TotalSeconds:0} sn -> {outDir}");
             if (s.result != BuildResult.Succeeded) return false;
-            // Siteye yalnızca Build klasörü gerekir: sayfa public/avci-horde.html'dir.
+            // Siteye yalnızca Build klasörü gerekir: sayfa public/avci-forge.html'dir.
             foreach (var f in new[] { "index.html" }) { var p = Path.Combine(outDir, f); if (File.Exists(p)) File.Delete(p); }
             var tpl = Path.Combine(outDir, "TemplateData"); if (Directory.Exists(tpl)) Directory.Delete(tpl, true);
             return true;

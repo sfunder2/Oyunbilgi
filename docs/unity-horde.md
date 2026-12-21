@@ -1,5 +1,6 @@
 # Gölge Avcısı — Gece Hücumu
 
+> Sonraki, bağımsız karakter ve ekipman taslağı için [unity-forge.md](unity-forge.md) kılavuzu.
 PR #78 is the currently published isometric test. Player feedback: it still feels
 slow, stiff and sparse. This source iteration changes the loop to an original
 horde-survival action RPG, combining tactical movement, continuous attacks and
