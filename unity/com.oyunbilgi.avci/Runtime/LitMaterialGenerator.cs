@@ -3,6 +3,7 @@ using GLTFast.Logging;
 using GLTFast.Materials;
 using GLTFast.Schema;
 using UnityEngine;
+using Material = UnityEngine.Material;
 
 namespace Oyunbilgi.Avci
 {
