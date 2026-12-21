@@ -1,5 +1,4 @@
-// glTF karakterleri (KayKit, CC0) çalışma anında yükler ve kopyalar.
-// Modeller sitede public/avci/models altında durur; Three.js sürümü de aynı dosyaları kullanabilir.
+// Forge original animated glTF assets; published earlier models are not changed.
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using GLTFast;
@@ -10,7 +9,6 @@ namespace Oyunbilgi.Avci
     public class Models
     {
         readonly Dictionary<string, GltfImport> cache = new();
-        readonly Dictionary<Mesh, Mesh> refinedHeads = new();
         readonly Material litTemplate;
         readonly string baseUrl;
 
@@ -37,54 +35,28 @@ namespace Oyunbilgi.Avci
         /// <summary>Modelin bir kopyasını oluşturur. hide: gizlenecek düğümler (ör. kullanılmayan silahlar).</summary>
         public async Task<GameObject> Spawn(string name, Transform parent, params string[] hide)
         {
-            var root = new GameObject(name.Replace(".glb", ""));
+            var root = new GameObject(name.Substring(name.LastIndexOf('/') + 1).Replace(".glb", ""));
             root.transform.SetParent(parent, false);
             var gltf = cache[name];
             await gltf.InstantiateMainSceneAsync(root.transform);
-            RefineHeads(root, name == "avci.glb" ? .66f : .78f);
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 if (r is SkinnedMeshRenderer s) s.updateWhenOffscreen = false;
                 foreach (var h in hide) if (r.name == h) r.gameObject.SetActive(false);
+                // Hidden variants still exist in the rig. Hunter activates only its equipped meshes.
+                if (GearNode(r) != null) r.enabled = false;
             }
             return root;
         }
 
-        // The CC0 models have oversized heads (hero head ~47% of its total bind-pose
-        // height). Reduce head geometry around the neck in bind-pose space, not
-        // the animated bones. Eyes/jaw share one pivot so they stay aligned.
-        // Cache one mesh per original to avoid per-enemy mesh allocations.
-        void RefineHeads(GameObject root, float factor)
+        public static string GearNode(Renderer renderer)
         {
-            var parts = new List<SkinnedMeshRenderer>();
-            Bounds combined = default;
-            bool first = true;
-            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                var n = r.name;
-                if (!(n.Contains("_Head") || n.EndsWith("_Eyes") || n.EndsWith("_Jaw"))) continue;
-                var mesh = r.sharedMesh;
-                if (!mesh || !mesh.isReadable) return; // safe existing mesh fallback
-                if (first) { combined = mesh.bounds; first = false; } else combined.Encapsulate(mesh.bounds);
-                parts.Add(r);
-            }
-            if (parts.Count == 0) return;
-            var pivot = new Vector3(combined.center.x, combined.min.y, combined.center.z);
-            foreach (var r in parts)
-            {
-                var source = r.sharedMesh;
-                if (!refinedHeads.TryGetValue(source, out var refined))
-                {
-                    refined = Object.Instantiate(source);
-                    refined.name = source.name + "_Horde";
-                    var vertices = refined.vertices;
-                    for (int i = 0; i < vertices.Length; i++) vertices[i] = pivot + (vertices[i] - pivot) * factor;
-                    refined.vertices = vertices; refined.RecalculateBounds();
-                    refinedHeads[source] = refined;
-                }
-                r.sharedMesh = refined;
-            }
+            // glTFast may split multi-material meshes into child primitives.
+            // Search the named attachment's ancestry, not the renderer name alone.
+            for (var t = renderer.transform; t; t = t.parent)
+                if (t.name.StartsWith("weapon_") || t.name.StartsWith("armor_") || t.name.StartsWith("charm_")) return t.name;
+            return null;
         }
     }
 

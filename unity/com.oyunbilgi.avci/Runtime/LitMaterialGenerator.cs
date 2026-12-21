@@ -3,6 +3,7 @@ using GLTFast.Logging;
 using GLTFast.Materials;
 using GLTFast.Schema;
 using UnityEngine;
+using Material = UnityEngine.Material;
 
 namespace Oyunbilgi.Avci
 {
@@ -25,9 +26,30 @@ namespace Oyunbilgi.Avci
                 var info = pbr.BaseColorTexture;
                 if (info != null && info.index >= 0) m.SetTexture("_BaseMap", gltf.GetTexture(info.index));
             }
+            // Forge material names are authored together with the GLBs. Preserve
+            // their distinct metal/leather/cloth response instead of flattening all to matte.
             m.SetFloat("_Smoothness", 0.25f);
+            switch (m.name)
+            {
+                case "forge_dark": Surface(m, .70f, .34f); break;
+                case "forge_steel": Surface(m, .72f, .47f); break;
+                case "forge_edge": Surface(m, .77f, .57f); break;
+                case "forge_bronze": Surface(m, .66f, .44f); break;
+                case "forge_bone": Surface(m, .03f, .17f); break;
+                case "forge_leather": Surface(m, 0, .11f); break;
+                case "forge_cloth": Surface(m, .02f, .08f); m.SetFloat("_Cull", 0); break;
+                case "forge_black": Surface(m, .05f, .12f); break;
+                case "forge_soul": Surface(m, .25f, .62f); Glow(m, new Color(.05f,.65f,.7f)); break;
+                case "forge_ember": Surface(m, .55f, .72f); Glow(m, new Color(.8f,.13f,.02f)); break;
+                case "forge_void": Surface(m, .62f, .69f); Glow(m, new Color(.19f,.06f,.60f)); break;
+            }
             return m;
         }
+
+        static void Surface(Material m, float metallic, float smoothness)
+        { m.SetFloat("_Metallic", metallic); m.SetFloat("_Smoothness", smoothness); }
+        static void Glow(Material m, Color color)
+        { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", color); }
 
         public void SetLogger(ICodeLogger logger) { }
     }

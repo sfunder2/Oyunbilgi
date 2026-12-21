@@ -16,8 +16,8 @@ async function run(){
     server.listen(0,'127.0.0.1');await once(server,'listening');
     const origin='http://127.0.0.1:'+server.address().port;
     browser=await chromium.launch({executablePath:process.env.ARENA_CHROMIUM});
-    for(const mode of ["arpg","horde"]) for(const viewport of [{width:390,height:844},{width:844,height:390}]){
-      const horde=mode==="horde";
+    for(const mode of ["arpg","horde","forge"]) for(const viewport of [{width:390,height:844},{width:844,height:390}]){
+      const horde=mode!=="arpg", forge=mode==="forge";
       const context=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1});
       const page=await context.newPage();
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -28,7 +28,7 @@ async function run(){
       });
       await page.route('**/unity/avci-'+mode+'/Build/avci-'+mode+'.loader.js',route=>{
         if(route.request().method()==='HEAD')return route.fulfill({status:200,body:''});
-        const version=horde?'horde-survivor-1':'isometric-arpg-1';
+        const version=forge?'horde-forge-1':horde?'horde-survivor-1':'isometric-arpg-1';
         const hud=horde?{hp:80,maxHp:100,focus:100,potions:2,wave:1,kills:4,left:14,level:1,essence:4,nextEssence:5,seconds:7,duration:180,bossHp:0,bossMax:0,dodge:0}
           :{hp:80,maxHp:100,focus:100,potions:2,wave:1,kills:0,left:3,seals:0,bossHp:0,bossMax:0,dodge:0};
         return route.fulfill({status:200,contentType:'application/javascript',body:
@@ -75,12 +75,28 @@ async function run(){
         await page.locator('#upgrade').waitFor({state:'hidden'});
         await page.locator('#touch').waitFor({state:'visible'});
       }
+      if(forge){
+        const base={id:'iron',title:'Gözcü Bıçakları',detail:'Temel',slot:'Weapon',rarity:'normal',damage:0,reach:0,health:0,defense:0,spirit:0,radius:0};
+        const ember={...base,id:'ember',title:'Kor Dişleri',detail:'+5 bıçak hasarı',rarity:'rare',damage:5,reach:.25};
+        const loadout={weapon:ember,armor:{...base,id:'scout',title:'Gözcü Zırhı',slot:'Armor'},charm:{...base,id:'empty',title:'Tılsım yok',slot:'Charm'}};
+        await page.evaluate(offer=>window.OyunUnity.event('ganimet',JSON.stringify(offer)),{serial:1,current:base,offered:ember});
+        await page.locator('#loot').waitFor();
+        assert.equal(await page.locator('#touch').isVisible(),false);
+        assert.equal(await page.locator('#offeredArt').isVisible(),true);
+        await page.locator('#equipLoot').tap();
+        assert.equal(await page.locator('#equipLoot').isDisabled(),true);
+        assert.equal(await page.evaluate(()=>window.mockMessages.filter(m=>m[1]==='ganimet|1|equip').length),1);
+        await page.evaluate(gear=>{window.OyunUnity.event('ekipman',JSON.stringify(gear));window.OyunUnity.event('ganimet-onay','1');},loadout);
+        await page.locator('#loot').waitFor({state:'hidden'});
+        assert.equal(await page.locator('#gearWeapon').textContent(),'Kor Dişleri');
+        await page.locator('#touch').waitFor({state:'visible'});
+      }
       await page.evaluate(()=>window.OyunUnity.event('bitti',JSON.stringify({wave:3,seals:3,kills:12,level:4,seconds:180,success:true})));
       await page.getByRole('heading',{name:horde?'Muhafız yenildi':'Mezarlık kurtarıldı'}).waitFor();
       assert.deepEqual(errors,[]);
       await context.close();
     }
-    console.log('ARPG + Horde shell portrait + landscape: PASS (mock bridge; no Unity gameplay)');
+    console.log('ARPG + Horde + Forge shell portrait + landscape: PASS (mock bridge; no Unity gameplay)');
   }finally{
     if(browser)await browser.close();
     server.closeAllConnections?.();

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gölge Avcısı · Gece Hücumu · Oyunbilgi</title>
+  <meta name="description" content="İzometrik hayatta kalma: sürüleri yen, ruh cevherleri topla ve Gece Muhafızını alt et.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#111715">
+  <link rel="stylesheet" href="/avci-arpg/arpg.css?v=3">
+</head>
+<body data-mode="horde" data-forge="true">
+  <canvas id="unity" tabindex="-1" aria-label="Gölge Avcısı izometrik oyun alanı"></canvas>
+  <div id="loader" class="overlay">
+    <div class="panel centered">
+      <p class="eyebrow">Gölge Avcısı</p><h1>Gece Hücumu</h1>
+      <div class="progress" role="progressbar" aria-label="Yükleniyor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="loadBar"></i></div>
+      <p id="loadText" class="muted">Dünya hazırlanıyor…</p><p id="loadFail" class="error" hidden></p>
+      <a class="secondary" href="/avci-horde.html">Önceki Unity sürümü</a>
+    </div>
+  </div>
+  <div id="hud" class="hud" hidden>
+    <section class="vitals" aria-label="Karakter durumu">
+      <div class="vital-label"><span>AVCI · <span id="level">1</span></span><span id="hpTxt">100 / 100</span></div>
+      <div class="bar hp" aria-label="Can"><i id="hpBar"></i></div>
+      <div class="vital-label focus-label"><span>ODAK</span><span id="focusTxt">0%</span></div>
+      <div class="bar focus" aria-label="Odak"><i id="focBar"></i></div>
+      <div class="vital-label essence-label"><span>RUH</span><span id="essence">0 / 5</span></div>
+      <div class="bar essence" aria-label="Seviye ilerlemesi"><i id="essenceBar"></i></div>
+    </section>
+    <section class="mission" aria-label="Görev">
+      <b>Gece Hücumu</b>
+      <strong id="survivalTime">03:00</strong>
+      <span id="objective">Hayatta kal</span>
+      <div class="progress run-progress"><i id="runBar"></i></div>
+      <span id="left" class="muted"></span>
+    </section>
+    <section class="resources" aria-label="Savaş istatistikleri">
+      <span>İksir <b id="pot">3</b></span><span>Yenilen <b id="kills">0</b></span>
+    </section>
+    <section id="gearStrip" class="gear-strip" aria-label="Takılı ekipman">
+      <div><span>Silah</span><b id="gearWeapon" data-rarity="normal">Gözcü Bıçakları</b></div>
+      <div><span>Zırh</span><b id="gearArmor" data-rarity="normal">Gözcü Zırhı</b></div>
+      <div><span>Tılsım</span><b id="gearCharm" data-rarity="normal">Tılsım yok</b></div>
+    </section>
+    <section id="boss" class="boss" hidden aria-label="Muhafızın canı"><b>Gece Muhafızı</b><div class="bar boss-bar"><i id="bossBar"></i></div></section>
+    <p class="desktop-keys">WASD / yön tuşları · Otomatik saldırı · Boşluk atıl · H iksir · F Bilgi Vuruşu</p>
+  </div>
+  <button id="pauseBtn" class="pause secondary" type="button" hidden aria-label="Oyunu durdur">Ⅱ</button>
+  <div id="damage" aria-hidden="true"></div><div id="hurtVeil" aria-hidden="true"></div>
+  <div id="combo" aria-live="off"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="touch" class="touch" hidden>
+    <div id="joystick" class="joystick" role="img" aria-label="Hareket joystick'i">
+      <div class="stick-guide"></div><div id="stickKnob" class="stick-knob"></div>
+    </div>
+    <div class="actions" aria-label="Yetenekler">
+      <button id="dodgeBtn" type="button" class="action dodge" data-act="takla" aria-label="Atıl"><span>Atıl</span><small id="dodgeTime"></small></button>
+      <button id="bilgiBtn" type="button" class="action skill" data-act="bilgi" aria-label="Bilgi Vuruşu"><span>Bilgi</span><small>Vuruşu</small></button>
+      <button id="potionBtn" type="button" class="action potion" data-act="iksir" aria-label="İksir iç"><span>İksir</span><small id="potBtnCount">3</small></button>
+      <button type="button" class="action attack" id="attackBtn" aria-label="Saldır"><span>Saldır</span><small>Otomatik</small></button>
+    </div>
+  </div>
+  <section id="intro" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="panel centered">
+      <p class="eyebrow">Hayatta kalma</p><h1 id="introTitle">Gece Hücumu</h1>
+      <p>Üç dakika hayatta kal. Sürülerden ruh cevherleri ve ekipman topla, kendi savaş stilini kur ve Gece Muhafızını yen.</p>
+      <p class="hint" id="controlHint">Kılıçların yakındaki düşmanlara otomatik vurur; ruh kıvılcımları uzaktakileri takip eder. Hareket et, cevherleri topla ve sürülerin arasından atıl.</p>
+      <button id="begin" class="primary" type="button">Geceye gir</button>
+      <a class="secondary" href="/avci-horde.html">Geri dön</a>
+    </div>
+  </section>
+  <section id="quiz" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="qzText">
+    <div class="panel quiz-panel">
+      <p class="eyebrow" id="qzCat">Bilgi Vuruşu</p><h2 id="qzText">Soru geliyor…</h2>
+      <div id="qzOpts" class="options"></div><div class="progress"><i id="qzBar"></i></div>
+    </div>
+  </section>
+  <section id="upgrade" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="upgradeTitle">
+    <div class="panel upgrade-panel">
+      <p class="eyebrow">Yeni güç</p><h2 id="upgradeTitle">Seviye 2</h2>
+      <p class="muted">Bu koşu için bir yetenek seç.</p>
+      <div id="upgradeOpts" class="upgrade-options"></div>
+    </div>
+  </section>
+  <section id="loot" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="lootTitle">
+    <div class="panel loot-panel">
+      <p class="eyebrow" id="lootRarity">Ganimet</p>
+      <h2 id="lootTitle">Yeni ekipman</h2>
+      <div class="loot-compare">
+        <article class="loot-card"><small>TAKILI</small><div id="currentArt" class="gear-art" hidden></div><strong id="currentName"></strong><p id="currentDetail"></p></article>
+        <article class="loot-card new" id="offeredCard"><small>BULUNAN</small><div id="offeredArt" class="gear-art" hidden></div><strong id="offeredName"></strong><p id="offeredDetail"></p></article>
+      </div>
+      <div class="loot-actions"><button type="button" id="leaveLoot" class="secondary">Bırak</button><button type="button" id="equipLoot" class="primary">Kuşan</button></div>
+      <p class="muted">Bu koşu boyunca geçerlidir.</p>
+    </div>
+  </section>
+  <section id="paused" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="panel centered"><h2 id="pauseTitle">Durduruldu</h2><button type="button" id="resume" class="primary">Devam et</button><a class="secondary" href="/avci-horde.html">Önceki sürüm</a></div>
+  </section>
+  <section id="end" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="panel centered"><p id="endStatus" class="eyebrow">Koşu sonucu</p><h1 id="endTitle">Avcı düştü</h1><p id="endText"></p><button id="again" class="primary" type="button">Yeniden oyna</button><a class="secondary" href="/">Ana menü</a></div>
+  </section>
+  <script defer src="/xp-toast.js"></script>
+  <script type="module" src="/avci-arpg/arpg.mjs?v=3"></script>
+</body>
+</html>

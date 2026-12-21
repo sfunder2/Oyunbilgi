@@ -94,3 +94,22 @@ body[data-mode=horde] .action.dodge{width:clamp(68px,16vw,84px);height:clamp(68p
 .upgrade-options span{color:#d4e6db;font-size:.82rem}
 .upgrade-options small{color:#9bd9b9;font-size:.72rem}
 @media(max-height:420px) and (orientation:landscape){.upgrade-options{grid-template-columns:repeat(3,minmax(0,1fr))}.upgrade-panel{width:min(94vw,720px)}.upgrade-options button{padding:9px}.upgrade-options strong{font-size:.94rem}body[data-mode=horde] .boss{top:calc(max(12px,env(safe-area-inset-top)) + 86px)}}
+
+/* Forge equipment is real run state; the atlas is rendered from the exact glTF attachments. */
+.gear-strip{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 109px);left:max(12px,env(safe-area-inset-left));display:grid;gap:3px;max-width:min(27vw,200px);background:#111a17b8;border-left:1px solid #c7aa7555;padding:6px 8px}
+.gear-strip div{display:grid;gap:1px}
+.gear-strip span{font-size:.58rem;text-transform:uppercase;letter-spacing:.04em;color:#c7bca5}
+.gear-strip b{font-size:clamp(.58rem,1.7vw,.76rem);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-rarity=rare]{color:#9edbff}
+[data-rarity=epic]{color:#d8aeff}
+.loot-panel{display:grid;gap:12px;width:min(100%,530px)}
+.loot-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.loot-card{display:grid;align-content:start;justify-items:start;gap:7px;padding:11px;background:#101b19;border:1px solid #97876d50;border-radius:5px;min-width:0}
+.loot-card.new[data-rarity=rare]{border-color:#6daed0;background:linear-gradient(150deg,#243d45,#10201c)}
+.loot-card.new[data-rarity=epic]{border-color:#a772d7;background:linear-gradient(150deg,#41264b,#201b2d)}
+.loot-card small{font-size:.62rem;font-weight:700;letter-spacing:.12em;color:#c4c2b5}
+.loot-card p{font-size:.78rem;color:#e2dcd0;line-height:1.4}
+.gear-art{width:min(100%,104px);aspect-ratio:1;background-image:url('/avci/models/forge/gear-atlas.webp');background-size:300% 200%;background-repeat:no-repeat;align-self:center;justify-self:center}
+.loot-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media(max-width:600px){.gear-strip{padding:4px 6px;max-width:28vw;top:calc(max(12px,env(safe-area-inset-top)) + 108px)}.gear-strip span{font-size:.50rem}.loot-card{padding:9px}}
+@media(max-height:420px) and (orientation:landscape){.loot-panel{padding:12px;gap:7px}.loot-compare{gap:8px}.gear-art{width:64px}.loot-card{padding:6px;gap:4px}.loot-card p{font-size:.7rem}.gear-strip{top:calc(max(12px,env(safe-area-inset-top)) + 97px);max-width:19vw}}
