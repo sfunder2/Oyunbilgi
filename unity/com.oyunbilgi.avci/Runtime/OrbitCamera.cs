@@ -2,41 +2,47 @@ using UnityEngine;
 
 namespace Oyunbilgi.Avci
 {
-    /// <summary>Üçüncü şahıs kamera: oyuncunun arkasında, fare ya da dokunmayla döner, darbede sarsılır.</summary>
+    /// <summary>Fixed isometric-style orthographic framing. Movement is relative to the screen, not the hero.</summary>
+    [RequireComponent(typeof(Camera))]
     public class OrbitCamera : MonoBehaviour
     {
         public Transform target;
-        public float yaw = 180f, pitch = 16f, distance = 6f;
-        float shake;
+        const float Yaw = 45f, Pitch = 55f, Distance = 24f;
+        Camera view;
+        Vector3 focus;
+        float shake, baseSize;
+        bool initialized;
+        public bool ReducedMotion { get; set; }
 
-        public void Shake(float amount) => shake = Mathf.Max(shake, amount);
-
-        public void Rotate(Vector2 delta)
+        void Awake()
         {
-            yaw += delta.x; pitch = Mathf.Clamp(pitch - delta.y, -5f, 55f);
+            view = GetComponent<Camera>();
+            view.orthographic = true;
+            view.orthographicSize = 8f;
         }
+
+        public void Shake(float amount) { if (!ReducedMotion) shake = Mathf.Max(shake, amount); }
 
         void LateUpdate()
         {
             if (!target) return;
-            var rot = Quaternion.Euler(pitch, yaw, 0);
-            var focus = target.position + Vector3.up * 1.5f;
-            var pos = focus - rot * Vector3.forward * distance;
-            float ground = World.Height(pos.x, pos.z) + 0.4f;
-            if (pos.y < ground) pos.y = ground;
-            transform.position = Vector3.Lerp(transform.position, pos, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
-            transform.rotation = Quaternion.LookRotation(focus - transform.position);
-            if (shake > 0f)
-            {
-                transform.position += Random.insideUnitSphere * shake * 0.25f;
-                shake = Mathf.MoveTowards(shake, 0f, Time.unscaledDeltaTime * 3f);
-            }
+            if (ReducedMotion) shake = 0;
+            var rotation = Quaternion.Euler(Pitch, Yaw, 0);
+            var next = target.position + Vector3.up * .5f;
+            // The arena is still legible in portrait, but landscape gives a wider tactical view.
+            float desiredSize = Mathf.Max(7.0f, 4.8f / Mathf.Max(.35f, view.aspect));
+            if (!initialized) { focus = next; baseSize = desiredSize; initialized = true; }
+            float t = 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime);
+            focus = Vector3.Lerp(focus, next, t);
+            baseSize = Mathf.Lerp(baseSize, desiredSize, t);
+            view.orthographicSize = baseSize;
+            var offset = ReducedMotion ? Vector3.zero : new Vector3(
+                Mathf.Sin(Time.unscaledTime * 63f), Mathf.Sin(Time.unscaledTime * 79f), 0) * shake * .12f;
+            transform.SetPositionAndRotation(focus - rotation * Vector3.forward * Distance + rotation * offset, rotation);
+            shake = Mathf.MoveTowards(shake, 0f, Time.unscaledDeltaTime * 7f);
         }
 
-        public Vector3 Flat(Vector2 input)
-        {
-            var f = Quaternion.Euler(0, yaw, 0);
-            return f * new Vector3(input.x, 0, input.y);
-        }
+        public Vector3 Flat(Vector2 input) => Quaternion.Euler(0, Yaw, 0) * new Vector3(input.x, 0, input.y);
+        public Vector3 Viewport(Vector3 point) => view.WorldToViewportPoint(point);
     }
 }
