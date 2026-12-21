@@ -19,6 +19,7 @@ namespace Oyunbilgi.Avci
         public float SpiritBonus => Gear.charm.spirit;
         public float StormRadiusBonus => Gear.charm.radius;
         Renderer[] gearRenderers;
+        HitTint hitTint;
         public float AttackInterval { get; private set; } = .52f;
         public int StormRank { get; private set; }
 
@@ -36,13 +37,16 @@ namespace Oyunbilgi.Avci
             // The new humanoid has its own proportionate rig and authored animation clips.
             model.transform.localScale = Vector3.one * 1.13f;
             gearRenderers = model.GetComponentsInChildren<Renderer>(true);
+            hitTint = new HitTint(model);
             RefreshGearVisuals();
             anim.Loop("Idle", 1f, .05f);
         }
 
         void Update()
         {
-            if (game == null || game.Paused || Dead) return;
+            if (game == null) return;
+            hitTint?.Tick(Time.unscaledDeltaTime);
+            if (game.Paused || Dead) return;
             float dt = Time.deltaTime;
             Vector2 input = ReadMove();
             if (game.Paused) return;
@@ -53,15 +57,21 @@ namespace Oyunbilgi.Avci
             if (dodgeBuffer > 0 && dodgeCooldown <= 0 && dashT <= 0) StartDash(direction);
             if (dashT > 0)
             {
-                dashT -= dt;
-                Move(dashDir * 16f * dt);
+                float dashStep = Mathf.Min(dashT, dt);
+                dashT -= dashStep;
+                Move(dashDir * 16f * dashStep);
                 if (dashT <= 0) grace = Mathf.Max(grace, .12f);
                 return;
             }
 
             // Always respond immediately, including during swing windup and recovery.
             if (magnitude > .02f) Move(direction.normalized * speed * magnitude * dt);
-            anim.Loop(magnitude > .03f ? "Running_A" : "Idle", magnitude > .03f ? 1.35f : 1f, .065f);
+            // Use the authored walk cycle at small stick deflections; no movement smoothing
+            // or turn-in-place delay is applied to input itself.
+            string gait = magnitude > .57f ? "Running_A" : magnitude > .03f ? "Walking_A" : "Idle";
+            float gaitSpeed = gait == "Running_A" ? Mathf.Lerp(.95f,1.35f,magnitude) :
+                gait == "Walking_A" ? Mathf.Lerp(.5f,1.15f,magnitude/.57f) : 1f;
+            anim.Loop(gait, gaitSpeed, .075f);
             if (hitT >= 0)
             {
                 hitT -= dt;
@@ -73,7 +83,9 @@ namespace Oyunbilgi.Avci
             }
             if (attackCooldown <= 0 && hitT < 0)
             {
-                var target = game.PickTarget(transform.position, Vector3.zero, BladeReach - .20f);
+                var target = manualBuffer > 0 && magnitude > .12f
+                    ? game.PickTarget(transform.position, direction, BladeReach - .20f)
+                    : game.PickTarget(transform.position, Vector3.zero, BladeReach - .20f);
                 // Never auto-swing at empty space. Manual attacks remain possible.
                 if (target || manualBuffer > 0) StartAttack(target, direction);
             }
@@ -109,6 +121,7 @@ namespace Oyunbilgi.Avci
             anim.StopUpper(); hitT = -1; aimT = 0;
             dashT = .24f; dodgeCooldown = .95f; dodgeBuffer = 0;
             anim.Once("Dodge_Forward", 1.65f, .04f);
+            game.DashEffect(transform.position, dashDir);
             game.Sound("roll");
         }
 
@@ -147,7 +160,7 @@ namespace Oyunbilgi.Avci
             }
         }
 
-        public void Cast() { anim.Upper("Spellcast_Shoot", 2.1f); }
+        public void Cast() { hitT = -1; aimT = 0; attackCooldown = Mathf.Max(attackCooldown, .42f); anim.Upper("Spellcast_Shoot", 1.65f); }
         public void Cheer() { anim.StopUpper(); anim.Once("Cheer"); }
 
         void Drink()
@@ -161,6 +174,7 @@ namespace Oyunbilgi.Avci
             if (Dead || Invulnerable || game.Paused) return;
             float applied = dmg * (1f - Gear.armor.defense);
             hp = Mathf.Max(0, hp - applied); grace = .38f;
+            hitTint?.Pulse(new Color(1f,.32f,.20f), game.ReducedMotion);
             game.OnPlayerHurt(applied);
             // No stagger or input interruption when surrounded.
             if (hp <= 0f) { Dead = true; ClearInput(); anim.StopUpper(); anim.Once("Death_A"); game.OnPlayerDied(); }
@@ -175,7 +189,7 @@ namespace Oyunbilgi.Avci
         {
             var p = transform.position + delta;
             var flat = Vector2.ClampMagnitude(new Vector2(p.x, p.z), World.ArenaRadius);
-            transform.position = new Vector3(flat.x, World.Height(flat.x, flat.y), flat.y);
+            transform.position = new Vector3(flat.x, World.SurfaceHeight(flat.x, flat.y), flat.y);
         }
 
         public void ClearInput()

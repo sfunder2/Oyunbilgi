@@ -11,6 +11,7 @@ namespace Oyunbilgi.Avci
         Camera view;
         Vector3 focus;
         float shake, baseSize;
+        Vector3 impulse;
         bool initialized;
         public bool ReducedMotion { get; set; }
 
@@ -23,10 +24,18 @@ namespace Oyunbilgi.Avci
 
         public void Shake(float amount) { if (!ReducedMotion) shake = Mathf.Max(shake, amount); }
 
+        public void Impact(Vector3 direction, float amount)
+        {
+            if (ReducedMotion) return;
+            direction.y = 0;
+            impulse = Vector3.ClampMagnitude(impulse + direction.normalized * amount * .34f, .23f);
+            Shake(amount * .45f);
+        }
+
         void LateUpdate()
         {
             if (!target) return;
-            if (ReducedMotion) shake = 0;
+            if (ReducedMotion) { shake = 0; impulse = Vector3.zero; }
             var rotation = Quaternion.Euler(Pitch, Yaw, 0);
             var next = target.position + Vector3.up * .5f;
             // The arena is still legible in portrait, but landscape gives a wider tactical view.
@@ -38,8 +47,9 @@ namespace Oyunbilgi.Avci
             view.orthographicSize = baseSize;
             var offset = ReducedMotion ? Vector3.zero : new Vector3(
                 Mathf.Sin(Time.unscaledTime * 63f), Mathf.Sin(Time.unscaledTime * 79f), 0) * shake * .12f;
-            transform.SetPositionAndRotation(focus - rotation * Vector3.forward * Distance + rotation * offset, rotation);
+            transform.SetPositionAndRotation(focus - rotation * Vector3.forward * Distance + rotation * offset + impulse, rotation);
             shake = Mathf.MoveTowards(shake, 0f, Time.unscaledDeltaTime * 7f);
+            impulse *= Mathf.Exp(-18f * Time.unscaledDeltaTime);
         }
 
         public Vector3 Flat(Vector2 input) => Quaternion.Euler(0, Yaw, 0) * new Vector3(input.x, 0, input.y);

@@ -62,6 +62,13 @@ async function run(){
       await page.getByText('AĞIR 31',{exact:true}).waitFor();
       await page.locator('#pauseBtn').tap();await page.locator('#paused').waitFor();
       assert.equal(await page.locator('#touch').isVisible(),false);
+      if(forge){
+        await page.locator('#audioToggle').tap();
+        assert.equal(await page.locator('#audioToggle').getAttribute('aria-pressed'),'false');
+        assert.equal(await page.evaluate(()=>localStorage.getItem('oyunbilgi.muted')),'1');
+        await page.locator('#audioToggle').tap();
+        assert.equal(await page.locator('#audioToggle').getAttribute('aria-pressed'),'true');
+      }
       await page.locator('#resume').tap();await page.locator('#touch').waitFor({state:'visible'});
       if(horde){
         assert.equal(await page.locator('#survivalTime').textContent(),'02:53');

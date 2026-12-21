@@ -97,3 +97,7 @@ Verify all four avci-forge loader/framework/data/wasm files. Open
   a Unity/mobile result. Target 30 FPS on midrange devices; not measured.
 - Add new WebGL binaries and genuine game screenshots/video; run CI. Only
   merge after PR #79 (or coordinate a squash) and independent validation.
+
+A follow-up source branch adds [combat presentation and verification](unity-combat-polish.md):
+the editor geometry checks and device playtest are required before the new
+Forge binary can be considered release-ready.

@@ -88,7 +88,7 @@ test('HTTP: isolated ARPG beta HTML, ES modules, stylesheet, old Unity route and
   try{
     await new Promise(resolve=>srv.server.listen(0,resolve));
     const base='http://127.0.0.1:'+srv.server.address().port;
-    for(const p of ['/avci-arpg.html','/avci-horde.html','/avci-forge.html','/avci-arpg/arpg.mjs','/avci-arpg/input.mjs','/avci-arpg/horde-ui.mjs','/avci-arpg/forge-ui.mjs','/avci-arpg/arpg.css','/avci-unity.html']){
+    for(const p of ['/avci-arpg.html','/avci-horde.html','/avci-forge.html','/avci-arpg/arpg.mjs','/avci-arpg/input.mjs','/avci-arpg/horde-ui.mjs','/avci-arpg/forge-ui.mjs','/avci-arpg/combat-audio.mjs','/avci-arpg/arpg.css','/avci-unity.html']){
       const response=await fetch(base+p);
       assert.equal(response.status,200,p);
       if(p.endsWith('.mjs'))assert.match(response.headers.get('content-type'),/javascript/);
@@ -100,7 +100,7 @@ test('HTTP: isolated ARPG beta HTML, ES modules, stylesheet, old Unity route and
     for(const id of ['joystick','attackBtn','dodgeBtn','bilgiBtn','potionBtn','upgrade','upgradeOpts','essenceBar','survivalTime','runBar']) assert.ok(horde.includes('id="'+id+'"'),id);
     assert.match(horde,/data-mode="horde"/);
     const forge=await(await fetch(base+'/avci-forge.html')).text();
-    for(const id of ['gearWeapon','gearArmor','gearCharm','loot','equipLoot','leaveLoot','offeredArt'])assert.ok(forge.includes('id="'+id+'"'),id);
+    for(const id of ['gearWeapon','gearArmor','gearCharm','loot','equipLoot','leaveLoot','offeredArt','audioToggle'])assert.ok(forge.includes('id="'+id+'"'),id);
     assert.match(forge,/data-forge="true"/);
     for(const asset of ['hero.glb','revenant.glb','guardian.glb','gear-atlas.webp']){
       const r=await fetch(base+'/avci/models/forge/'+asset);assert.equal(r.status,200,asset);

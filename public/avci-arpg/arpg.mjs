@@ -1,6 +1,7 @@
 import { joystickVector, moveMessage, readHit } from './input.mjs';
 import { clock, upgradeChoices } from './horde-ui.mjs';
 import { readOffer, readLoadout, rarityLabel, gearArt } from './forge-ui.mjs';
+import { createCombatAudio } from './combat-audio.mjs';
 const HORDE = document.body.dataset.mode === 'horde';
 const FORGE = document.body.dataset.forge === 'true';
 const BUILD = FORGE ? '/unity/avci-forge/Build/avci-forge' : HORDE ? '/unity/avci-horde/Build/avci-horde' : '/unity/avci-arpg/Build/avci-arpg';
@@ -36,35 +37,11 @@ function toast(msg, ms = 1500) {
 }
 function ratio(a,b) { return Math.max(0, Math.min(1, Number(a)/(Number(b)||1))); }
 function bar(id, value) { $(id).style.transform = 'scaleX(' + ratio(value,1) + ')'; }
-/* ---------- Ses: dosyasız, Web Audio ---------- */
-const SND = (() => {
-  let ctx = null; const muted = () => localStorage.getItem('oyunbilgi.muted') === '1';
-  const ac = () => { if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A(); } if (ctx.state === 'suspended') ctx.resume(); return ctx; };
-  function noise(dur, freq, vol, type = 'bandpass') {
-    const c = ac(); if (!c || muted()) return; const n = Math.floor(c.sampleRate * dur); const b = c.createBuffer(1, n, c.sampleRate); const d = b.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq;
-    const g = c.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(c.destination); s.start();
-  }
-  function tone(freq, dur, type = 'sine', vol = 0.1, at = 0, slide = 0) {
-    const c = ac(); if (!c || muted()) return; const t = c.currentTime + at; const o = c.createOscillator(); const g = c.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
-  }
-  const lib = {
-    swing: () => noise(0.14, 1900, 0.22), roll: () => noise(0.25, 600, 0.18, 'lowpass'),
-    hit: () => { noise(.09, 1250, .30); noise(.13, 350, .42, 'lowpass'); tone(118,.11,'triangle',.12,0,-65); },
-    agir: () => { noise(.14, 900, .48); noise(.20, 260, .52, 'lowpass'); tone(105,.22,'triangle',.15,0,-58); tone(420,.10,'sine',.07,.025); },
-    hurt: () => tone(170, 0.25, 'sawtooth', 0.08, 0, -90), telegraph: () => tone(240, 0.12, 'triangle', 0.04, 0, 120),
-    potion: () => { tone(520, 0.15, 'sine', 0.08); tone(780, 0.2, 'sine', 0.06, 0.1); },
-    crit: () => { noise(0.35, 300, 0.6, 'lowpass'); tone(90, 0.45, 'sawtooth', 0.1, 0, -40); tone(880, 0.3, 'triangle', 0.06, 0.05); },
-    fail: () => { tone(300, 0.2, 'square', 0.06); tone(200, 0.3, 'square', 0.06, 0.16); },
-    wave: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.28, 'triangle', 0.08, i * 0.11)),
-    ok: () => { tone(660, 0.12, 'triangle', 0.1); tone(990, 0.2, 'triangle', 0.09, 0.1); },
-  };
-  return { play: (n) => lib[n]?.(), unlock: ac };
-})();
+/* ---------- Özgün, sınırlı ses karışımı ---------- */
+const SND = createCombatAudio({
+  AudioContextClass: window.AudioContext || window.webkitAudioContext,
+  isMuted: () => localStorage.getItem('oyunbilgi.muted') === '1'
+});
 
 /* ---------------- Unity events: real state only ---------------- */
 function showHit(data) {
@@ -342,7 +319,21 @@ function pause(on) {
   releaseInputs(); $('#paused').hidden=!on; action(on?'durdur':'devam'); setTouch(touch);
   if(on)$('#resume').focus();else canvas.focus();
 }
-$('#pauseBtn').onclick=()=>pause(true); $('#resume').onclick=()=>pause(false);
+$('#pauseBtn').onclick=()=>pause(true); $('#resume').onclick=()=>{SND.unlock();pause(false);};
+const audioToggle=$('#audioToggle');
+if(audioToggle) {
+  const updateAudioToggle=()=>{
+    const enabled=localStorage.getItem('oyunbilgi.muted')!=='1';
+    audioToggle.textContent=enabled?'Ses açık':'Ses kapalı';
+    audioToggle.setAttribute('aria-pressed',String(enabled));
+  };
+  audioToggle.onclick=()=>{
+    const enabled=localStorage.getItem('oyunbilgi.muted')!=='1';
+    localStorage.setItem('oyunbilgi.muted',enabled?'1':'0');
+    SND.refreshMute(); if(!enabled)SND.unlock(); updateAudioToggle();
+  };
+  updateAudioToggle();
+}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseInputs();if(playing&&!lootOpen()&&!upgradeOpen()&&$('#quiz').hidden&&$('#end').hidden)pause(true);}});
 function showEnd(json) {
   let s={};try{s=JSON.parse(json);}catch{}
