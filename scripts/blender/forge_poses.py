@@ -70,3 +70,96 @@ CLIPS = {
         ("Death_A", .9, death, False), ("Cheer", 1.15, CHEER, False), ("Hit_A", .36, HERO_HIT, False),
     ],
 }
+
+
+# ---------------- horde enemies ----------------
+# Same clip names for every enemy (Skeleton.cs); contact stays at 58 % of each attack clip.
+
+def _layer(base, extra):
+    out = dict(base)
+    for name, value in extra.items():
+        if name == "_bob":
+            out[name] = out.get(name, 0) + value
+        else:
+            out[name] = tuple(v(out.get(name, (0, 0, 0))) + v(value))
+    return out
+
+
+def gallop(t, amp=1):
+    """Hortlak: bounding run, both arms reach together and the torso pumps."""
+    a, b = math.sin(2 * PI * t), math.cos(2 * PI * t)
+    p = {"hips": (8 + 9 * b, 0, 3 * a), "spine": (6 - 10 * b, 0, 0), "chest": (-5 * b, 5 * a, 0), "head": (-14 + 6 * b, 0, 0), "_bob": .03 + .07 * abs(a)}
+    for s, k in (("l", 1), ("r", -1)):
+        lag = math.sin(2 * PI * t + k * .45)
+        p["thigh." + s] = (lag * 50 * amp, 0, 2 * k)
+        p["shin." + s] = (max(0, math.cos(2 * PI * t + k * .45)) * 58 * amp + 6, 0, 0)
+        p["foot." + s] = (-lag * 20, 0, 0)
+        p["upperarm." + s] = (-20 - lag * -46 * amp, 0, -k * 8)
+        p["lowerarm." + s] = (-24 - 22 * b, 0, 0)
+        p["hand." + s] = (-10 * b, 0, 0)
+    return p
+
+
+def lumber(t, amp=1):
+    """Gulyabani: heavy side-to-side stomp."""
+    p = run(t, .62 * amp)
+    a = math.sin(2 * PI * t)
+    return _layer(p, {"hips": (0, 0, 7 * a), "spine": (-3, 0, -6 * a), "head": (4, 0, 0), "_bob": .03 * abs(math.cos(2 * PI * t)),
+                      "upperarm.r": (-16, 0, 12), "upperarm.l": (6, 0, -14)})
+
+
+def glide(t, amp=1):
+    """Cazi: hovers, robe trailing; legs barely move."""
+    a, b = math.sin(2 * PI * t), math.cos(2 * PI * t)
+    return {"hips": (9, 3 * a, 2 * b), "spine": (4 + 2 * a, 0, 0), "head": (-10, 4 * b, 0), "_bob": .10 + .035 * a,
+            "thigh.l": (10 + 4 * a, 0, 0), "thigh.r": (13 - 4 * a, 0, 0), "shin.l": (14, 0, 0), "shin.r": (18, 0, 0),
+            "upperarm.r": (-24 + 3 * a, 0, 14), "lowerarm.r": (-34, 0, 0), "upperarm.l": (10 + 6 * b, 0, -30), "lowerarm.l": (-30, 0, 0)}
+
+
+def waddle(t, amp=1):
+    """Kor Ceset: hurried, unstable waddle with raised arms."""
+    p = run(t, .55 * amp)
+    a = math.sin(2 * PI * t)
+    return _layer(p, {"hips": (0, 0, 11 * a), "spine": (-6, 0, -7 * a), "head": (0, 0, 9 * a),
+                      "upperarm.l": (-28, 0, -34 - 8 * a), "upperarm.r": (-28, 0, 34 - 8 * a)})
+
+
+def pounce(t):
+    """Hortlak attack: crouch, then both claws rake forward at contact."""
+    return keypose(t, [(0, idle(0)), (.40, {"hips": (-14, 0, 0), "spine": (-10, 0, 0), "head": (-16, 0, 0), "_bob": -.16, "thigh.l": (-34, 0, 0), "thigh.r": (-26, 0, 0), "shin.l": (58, 0, 0), "shin.r": (48, 0, 0),
+                                                "upperarm.l": (34, 0, -30), "upperarm.r": (34, 0, 30), "lowerarm.l": (-70, 0, 0), "lowerarm.r": (-70, 0, 0)}),
+                       (.58, {"hips": (24, 0, 0), "spine": (10, 0, 0), "head": (-26, 0, 0), "_bob": .10, "thigh.l": (34, 0, 0), "thigh.r": (18, 0, 0), "upperarm.l": (-96, 0, 6), "upperarm.r": (-96, 0, -6), "lowerarm.l": (-8, 0, 0), "lowerarm.r": (-8, 0, 0)}),
+                       (.75, {"hips": (16, 0, 0), "upperarm.l": (-60, 0, 10), "upperarm.r": (-60, 0, -10)}), (1, idle(0))])
+
+
+def hex_cast(t):
+    """Cazi attack: staff raised, release at contact."""
+    return keypose(t, [(0, glide(0)), (.42, {"spine": (-12, 10, 0), "head": (-8, 0, 0), "_bob": .20, "upperarm.r": (-150, 0, 14), "lowerarm.r": (-22, 0, 0), "upperarm.l": (-40, 0, -46), "lowerarm.l": (-40, 0, 0)}),
+                       (.58, {"spine": (16, -8, 0), "_bob": .08, "upperarm.r": (-84, 0, 0), "lowerarm.r": (-6, 0, 0), "upperarm.l": (-86, 0, -8), "lowerarm.l": (-10, 0, 0)}), (1, glide(0))])
+
+
+def swell(t):
+    """Kor Ceset fuse: shakes and arches open until it bursts."""
+    k = min(1, t / .58)
+    s = math.sin(t * 2 * PI * 11) * k
+    return {"hips": (0, 0, 4 * s), "spine": (-20 * k, 6 * s, 5 * s), "chest": (-14 * k, 0, 0), "head": (-26 * k, 0, 8 * s), "_bob": .03 * k,
+            "upperarm.l": (-40 * k, 0, -78 * k), "upperarm.r": (-40 * k, 0, 78 * k), "lowerarm.l": (-20 * k, 0, 0), "lowerarm.r": (-20 * k, 0, 0)}
+
+
+SPAWN = lambda t: keypose(t, [(0, {"hips": (35, 0, 0), "_bob": -.36}), (.7, idle(0)), (1, idle(0))])
+STAGGER = lambda t: keypose(t, [(0, idle(0)), (.4, {"spine": (-15, 0, -8)}), (1, idle(0))])
+
+
+def _enemy(move, light, heavy, stride=.75):
+    return [("Running_C", stride, move, True), ("Walking_D_Skeletons", 1.0, lambda t: move(t, .55), True),
+            ("1H_Melee_Attack_Chop", .82, light, False), ("2H_Melee_Attack_Chop", 1.17, heavy, False),
+            ("Death_C_Skeletons", 1.12, death, False), ("Spawn_Ground_Skeletons", .65, SPAWN, False),
+            ("Taunt", 1.15, spell, False), ("Hit_A", .35, STAGGER, False)]
+
+
+CLIPS.update({
+    "hortlak": _enemy(gallop, pounce, pounce, .52),
+    "gulyabani": _enemy(lumber, lambda t: enemy_swing(t, 0), lambda t: enemy_swing(t, 2), .95),
+    "cazi": _enemy(glide, hex_cast, hex_cast, 1.6),
+    "kor-ceset": _enemy(waddle, swell, swell, .60),
+})

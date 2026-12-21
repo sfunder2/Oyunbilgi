@@ -52,12 +52,13 @@ test('Horde source: continuous pressure, movement during swings, bounded objects
   assert.match(game,/public void OnPlayerDied\(\) => Finish\(false\)/);
   assert.match(game,/liveCap = low \? 28 : 46/);
   assert.match(game,/live < target && spawnPending < 2/);
-  assert.match(game,/pooled\.Push\(s\)/);
+  assert.match(game,/ReturnPooled\(s\)/);
   assert.match(game,/drops.Count >= DropCap/);
   assert.match(game,/bolts.Count < 5/);
   assert.match(game,/e.Generation == bolt.generation/);
-  assert.match(game,/essence -= nextEssence/);
-  assert.match(game,/!upgradeOpen \|\| option < 0 \|\| option > 2/);
+  const upgrades=read('unity/com.oyunbilgi.avci/Runtime/AvciGame.Upgrades.cs');
+  assert.match(upgrades,/essence -= nextEssence/);
+  assert.match(upgrades,/!upgradeOpen \|\| offer == null \|\| option < 0 \|\| option >= offer\.options\.Length/);
   assert.match(game,/bridge\.Event\("surum", "horde-forge-1"\)/);
   assert.match(ui,/data === 'horde-survivor-1'/);
   assert.match(ui,/data === 'isometric-arpg-1'/);
@@ -67,7 +68,7 @@ test('Horde source: continuous pressure, movement during swings, bounded objects
   assert.ok(hunter.indexOf('Move(direction.normalized') < hunter.indexOf('if (hitT >= 0)'));
   assert.match(hunter,/anim.Upper\(clip, anim.Length\(clip\) \/ duration\)/);
   assert.match(models,/AddMixingTransform\(spine, true\)/);
-  assert.match(game,/models.Preload\("forge\/hero.glb", "forge\/revenant.glb", "forge\/guardian.glb"\)/);
+  assert.match(game,/models.Preload\(PlayerClasses.Default.model, EnemyKinds.Iskelet.model, "forge\/guardian.glb"\)/);
   assert.match(models,/GearNode\(r\)/);
   assert.match(ui,/data === 'horde-forge-1'/);
   assert.match(hunter,/webMoveExpires = Time\.unscaledTime \+ \.35f/);

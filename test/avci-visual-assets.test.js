@@ -38,7 +38,7 @@ test('sahne üretimi PBR materyallerini bağlar ve PR75 WebGL uyumluluk ayarın�
   const world = read('Runtime/World.cs');
   const art = read('Runtime/CemeteryScenery.cs');
   const kit = read('Runtime/SceneryKit.cs');
-  for (const name of ['cemetery-ground', 'weathered-stone', 'ancient-bark']) assert.ok(build.includes(name));
+  for (const name of ['grave-ground', 'snow-ground', 'weathered-stone', 'ancient-bark']) assert.ok(build.includes(name));
   assert.match(build, /TextureImporterType\.NormalMap/);
   assert.match(build, /EnableKeyword\("_NORMALMAP"\)/);
   assert.match(build, /PlayerSettings\.WebGL\.wasm2023 = false/);

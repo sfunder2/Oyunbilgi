@@ -70,7 +70,7 @@ test('C#: dünya bölgeyi veriden kurar, mezarlık varsayılan kalır', () => {
   assert.match(world, /default: CemeteryScenery\.Build\(/);
   assert.match(world, /sky = new Material\(sky\)/, 'gökyüzü varlığı çalışma anında değiştirilmez');
   assert.match(game, /public partial class AvciGame/);
-  assert.match(game, /World\.Build\(transform, litTemplate, particle, skybox, low, groundTemplate, stoneTemplate, barkTemplate, Region\)/);
+  assert.match(game, /World\.Build\(transform, litTemplate, particle, skybox, low, Region\.snowfall && snowGroundTemplate \? snowGroundTemplate : groundTemplate, stoneTemplate, barkTemplate, Region\)/);
   assert.match(game, /sk\.Activate\(elapsed\); ApplyRegion\(sk\);/);
   assert.match(game, /bridge\.Event\("surum", "horde-forge-1"\);\n\s*SendRegion\(\);/, 'Forge protokolü korunur');
   assert.match(regions, /if \(!boss\.Scripted\) return;/);

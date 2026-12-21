@@ -24,7 +24,7 @@ namespace Oyunbilgi.Avci
             {
                 if (cache.ContainsKey(n)) continue;
                 var gltf = new GltfImport(materialGenerator: new LitMaterialGenerator(litTemplate));
-                var settings = new ImportSettings { AnimationMethod = AnimationMethod.Legacy };
+                var settings = new ImportSettings { AnimationMethod = AnimationMethod.Legacy, GenerateMipMaps = true, AnisotropicFilterLevel = 2 };
                 bool ok = await gltf.Load(baseUrl + n, settings);
                 if (!ok) { Debug.LogError("Model yüklenemedi: " + baseUrl + n); return false; }
                 cache[n] = gltf;
@@ -94,8 +94,12 @@ namespace Oyunbilgi.Avci
             a.CrossFade(n, .035f, PlayMode.StopSameLayer); upper = n;
         }
 
+        // Buz: poz olduğu gibi kalır, bileşen açılınca kaldığı yerden sürer.
+        public void Freeze(bool on) { if (a) a.enabled = !on; }
+
         public void Reset()
         {
+            Freeze(false);
             if (a) a.Stop();
             cur = upper = null;
         }

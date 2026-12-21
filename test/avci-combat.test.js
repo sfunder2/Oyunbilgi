@@ -90,7 +90,7 @@ test('combat presentation source and Unity editor check: exact shared sectors, p
   assert.match(world,/u\+v <= 1f/);
   assert.match(fx,/float radius = s.AttackRadius, half = s.AttackHalfAngle, progress = s.WindupProgress/);
   assert.match(skeleton,/CombatRules.InSector\(transform.forward, toP, AttackRadius, AttackHalfAngle\)/);
-  assert.match(skeleton,/if \(!elite \|\| t > \.23f\) Face/);
+  assert.match(skeleton,/if \(!Telegraphed \|\| t > \.23f\) Face/);
   assert.match(fx,/CombatRules.BladeHalfAngle\(e.combo\)/);
   assert.match(game,/CombatRules.BladeHalfAngle\(combo\)/);
   assert.match(rules,/RecoilDisplacement/);

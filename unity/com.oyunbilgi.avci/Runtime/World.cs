@@ -15,7 +15,9 @@ namespace Oyunbilgi.Avci
         public static Light Fire;
         public static float FireBase = 5.5f, FireFlicker = 2.5f;
         public static RegionDef Region { get; private set; } = Regions.Cemetery;
-        const float GroundSpan = 200f;
+        const float GroundSpan = 200f, GroundTile = 11f;
+        // Kahramanı ve çevresini zeminden ayıran, oyuncuyu izleyen yumuşak ışık (AvciGame taşır).
+        public static Light HeroLight;
         static float[] groundHeights;
         static int groundResolution;
 
@@ -107,6 +109,22 @@ namespace Oyunbilgi.Avci
             moon.transform.rotation = Quaternion.Euler(region.sunEuler);
             RenderSettings.sun = moon;
 
+            // Kameranın karşısından gelen soğuk kenar ışığı: koyu düşmanların silüetini zeminden ayırır.
+            var rim = new GameObject("Kenar ışığı").AddComponent<Light>();
+            rim.transform.SetParent(root);
+            rim.type = LightType.Directional; rim.color = region.rim; rim.intensity = region.rimIntensity;
+            rim.shadows = LightShadows.None; rim.transform.rotation = Quaternion.Euler(32f, 215f, 0f);
+            HeroLight = new GameObject("Avcı ışığı").AddComponent<Light>();
+            HeroLight.transform.SetParent(root);
+            HeroLight.type = LightType.Point; HeroLight.color = region.heroLight; HeroLight.range = 11f;
+            HeroLight.intensity = region.heroLightIntensity; HeroLight.shadows = LightShadows.None;
+
+            // Metal yüzeyler yansıtacak bir şey olmadan simsiyah kalır; sahne kodla kurulduğu için pişmiş yansıma yoktur.
+            var reflection = SkyReflection(region); owner.Own(reflection);
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            RenderSettings.customReflectionTexture = reflection;
+            RenderSettings.reflectionIntensity = 1f;
+
             var vol = new GameObject("Son işlem").AddComponent<Volume>();
             vol.transform.SetParent(root);
             vol.isGlobal = true;
@@ -120,6 +138,35 @@ namespace Oyunbilgi.Avci
             owner.Own(p);
         }
 
+        // Küçük, elle kurulmuş gökyüzü küresi: üstte ay ışığı, ufukta sis, altta zemin rengi.
+        static Cubemap SkyReflection(RegionDef region)
+        {
+            const int s = 32;
+            var cube = new Cubemap(s, TextureFormat.RGBA32, true) { name = "Bölge yansıması" };
+            var toMoon = -(Quaternion.Euler(region.sunEuler) * Vector3.forward);
+            var px = new Color[s * s];
+            for (int f = 0; f < 6; f++)
+            {
+                for (int y = 0; y < s; y++) for (int x = 0; x < s; x++)
+                    {
+                        float a = 2f * (x + .5f) / s - 1f, b = 1f - 2f * (y + .5f) / s;
+                        var d = (CubemapFace)f switch
+                        {
+                            CubemapFace.PositiveX => new Vector3(1, b, -a), CubemapFace.NegativeX => new Vector3(-1, b, a),
+                            CubemapFace.PositiveY => new Vector3(a, 1, -b), CubemapFace.NegativeY => new Vector3(a, -1, b),
+                            CubemapFace.PositiveZ => new Vector3(a, b, 1), _ => new Vector3(-a, b, -1),
+                        };
+                        d.Normalize();
+                        var c = d.y > 0 ? Color.Lerp(region.ambientEquator, region.ambientSky, Mathf.Sqrt(d.y)) : Color.Lerp(region.ambientEquator, region.ambientGround, Mathf.Sqrt(-d.y));
+                        c += region.sun * (Mathf.Pow(Mathf.Clamp01(Vector3.Dot(d, toMoon)), 14f) * .8f);
+                        c.a = 1f; px[y * s + x] = c;
+                    }
+                cube.SetPixels(px, (CubemapFace)f);
+            }
+            cube.Apply(true);
+            return cube;
+        }
+
         static void Ground(Transform root, Material lit, Material ground, bool low)
         {
             int n = low ? 120 : 160; const float size = GroundSpan;
@@ -130,7 +177,7 @@ namespace Oyunbilgi.Avci
                 {
                     float px = (x / (float)n - 0.5f) * size, pz = (z / (float)n - 0.5f) * size;
                     groundHeights[i] = Height(px, pz);
-                    v[i] = new Vector3(px, groundHeights[i], pz); uv[i] = new Vector2(px, pz) / 3.8f;
+                    v[i] = new Vector3(px, groundHeights[i], pz); uv[i] = new Vector2(px, pz) / GroundTile;
                 }
             for (int z = 0, k = 0; z < n; z++)
                 for (int x = 0; x < n; x++)

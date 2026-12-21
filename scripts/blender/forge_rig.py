@@ -134,7 +134,7 @@ PART_BONES = {
 }
 
 
-def bind(rig, parts, J):
+def bind(rig, parts, J, target=12500):
     for o in parts:
         if "bone" in o:
             rigid(o, o["bone"])
@@ -147,7 +147,7 @@ def bind(rig, parts, J):
             bones = list(o["bones"]) if "bones" in o else PART_BONES.get(base)
             auto_weights(o, J, bones, sharp=.06 if bones else .04)
     body = join("Forge body", parts)
-    decimate(body, 12500)
+    decimate(body, target)
     body.parent = rig
     mod = body.modifiers.new("Armature", 'ARMATURE')
     mod.object = rig
@@ -208,12 +208,12 @@ def _gl_quat(x, y, z):
     return Quaternion((qw, qx, qy, qz))
 
 
-def animate(rig):
+def animate(rig, kind="hero"):
     poses = _load_poses()
     rig.animation_data_create()
     rest = {b.name: b.matrix_local.to_3x3() for b in rig.data.bones}
     fps = bpy.context.scene.render.fps
-    for name, duration, fn, loop in poses.CLIPS["hero"]:
+    for name, duration, fn, loop in poses.CLIPS[kind]:
         action = bpy.data.actions.new(name)
         rig.animation_data.action = action
         frames = round(duration * 24) + 1

@@ -13,6 +13,7 @@ namespace Oyunbilgi.Avci
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly int Emission = Shader.PropertyToID("_EmissionColor");
         float remaining;
+        Color? status; // buz gibi süren durumların rengi; kısa vuruş parlaması bitince geri gelir
         public HitTint(GameObject model)
         {
             foreach(var r in model.GetComponentsInChildren<Renderer>(true))
@@ -30,24 +31,38 @@ namespace Oyunbilgi.Avci
         {
             if(reducedMotion) return;
             remaining=.10f;
+            Apply(color,.35f,.5f);
+        }
+        void Apply(Color color,float mix,float glow)
+        {
             foreach(var s in slots)
             {
                 if(!s.renderer || !s.renderer.enabled) continue;
                 block.Clear();
-                block.SetColor(BaseColor,Color.Lerp(s.baseColor,color,.35f));
-                block.SetColor(Emission,s.emission+color*.5f);
+                block.SetColor(BaseColor,Color.Lerp(s.baseColor,color,mix));
+                block.SetColor(Emission,s.emission+color*glow);
                 s.renderer.SetPropertyBlock(block,s.index);
             }
         }
+        public void Status(Color? color)
+        {
+            if(status==color) return;
+            status=color;
+            if(remaining<=0) Restore();
+        }
+        void Restore() { if(status.HasValue) Apply(status.Value,.45f,.16f); else Wipe(); }
         public void Tick(float dt)
         {
             if(remaining<=0) return;
             remaining-=dt;
-            if(remaining<=0) Clear();
+            if(remaining<=0) Restore();
         }
         public void Clear()
         {
-            remaining=0;
+            remaining=0; status=null; Wipe();
+        }
+        void Wipe()
+        {
             foreach(var s in slots) if(s.renderer) s.renderer.SetPropertyBlock(null,s.index);
         }
     }
