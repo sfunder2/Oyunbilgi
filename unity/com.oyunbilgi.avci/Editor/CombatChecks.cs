@@ -27,6 +27,17 @@ namespace Oyunbilgi.Avci.Editor
             for(int i=0;i<12;i++) { split+=CombatRules.RecoilDisplacement(v,.2f/12); v*=CombatRules.RecoilDecay(.2f/12); }
             Check((full-split).magnitude<.0001f,"recoil frame independence");
 
+            // Sınıflar: veri tutarlılığı ve arkadan vuruş yayı.
+            Check(PlayerClasses.All.Length==3 && PlayerClasses.All.Select(c=>c.id).Distinct().Count()==3,"three distinct classes");
+            Check(PlayerClasses.Savasci.maxHp>PlayerClasses.Suikastci.maxHp && PlayerClasses.Suikastci.maxHp>PlayerClasses.Buyucu.maxHp,"class health order");
+            Check(PlayerClasses.Buyucu.maxMana>0 && PlayerClasses.Savasci.maxMana==0 && PlayerClasses.Suikastci.maxMana==0,"only mage uses mana");
+            Check(PlayerClasses.All.All(c=>c.combo.Length==3 && c.combo.All(a=>a.Length>0) && c.evadeClip.Length>0),"class clip lists");
+            Check(PlayerClass.Create(PlayerClasses.Savasci) is WarriorClass && PlayerClass.Create(PlayerClasses.Buyucu) is MageClass && PlayerClass.Create(PlayerClasses.Suikastci) is AssassinClass,"class factory");
+            Check(CombatRules.IsBehind(Vector3.forward,Vector3.back),"backstab from behind");
+            Check(!CombatRules.IsBehind(Vector3.forward,Vector3.forward) && !CombatRules.IsBehind(Vector3.forward,Vector3.right),"no backstab from front or side");
+            Check(CombatRules.BladeHalfAngle(6)>CombatRules.BladeHalfAngle(3) && CombatRules.BladeHalfAngle(4)>CombatRules.BladeHalfAngle(1),"warrior arc wider");
+            Check(CombatRules.IsHeavy(3) && CombatRules.IsHeavy(6) && !CombatRules.IsHeavy(4),"heavy combo codes");
+
             var shader=Shader.Find("Oyunbilgi/CombatVertex");
             Check(shader && shader.isSupported,"combat shader unavailable");
             var material=new Material(shader);
@@ -57,7 +68,7 @@ namespace Oyunbilgi.Avci.Editor
                 fx.RenderFrame(hero,enemies,.02f);
                 Check(mesh.vertexCount==baseline,"reduced motion removes secondary effects");
                 Check(fx.GetComponent<MeshFilter>().sharedMesh==mesh,"mesh reused");
-                Debug.Log("COMBAT_CHECKS_OK: sector, recoil, shader, shadows, slash tint, expiry, budget, reduced motion");
+                Debug.Log("COMBAT_CHECKS_OK: sector, recoil, classes, shader, shadows, slash tint, expiry, budget, reduced motion");
             }
             finally
             {

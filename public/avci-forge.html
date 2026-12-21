@@ -7,7 +7,7 @@
   <meta name="description" content="İzometrik hayatta kalma: sürüleri yen, ruh cevherleri topla ve Gece Muhafızını alt et.">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#111715">
-  <link rel="stylesheet" href="/avci-arpg/arpg.css?v=3">
+  <link rel="stylesheet" href="/avci-arpg/arpg.css?v=4">
 </head>
 <body data-mode="horde" data-forge="true">
   <canvas id="unity" tabindex="-1" aria-label="Gölge Avcısı izometrik oyun alanı"></canvas>
@@ -21,10 +21,12 @@
   </div>
   <div id="hud" class="hud" hidden>
     <section class="vitals" aria-label="Karakter durumu">
-      <div class="vital-label"><span>AVCI · <span id="level">1</span></span><span id="hpTxt">100 / 100</span></div>
+      <div class="vital-label"><span><span id="classTitle">AVCI</span> · <span id="level">1</span></span><span id="hpTxt">100 / 100</span></div>
       <div class="bar hp" aria-label="Can"><i id="hpBar"></i></div>
       <div class="vital-label focus-label"><span>ODAK</span><span id="focusTxt">0%</span></div>
       <div class="bar focus" aria-label="Odak"><i id="focBar"></i></div>
+      <div class="vital-label mana-label" id="manaLabel" hidden><span>MANA</span><span id="manaTxt">100</span></div>
+      <div class="bar mana" id="manaWrap" aria-label="Mana" hidden><i id="manaBar"></i></div>
       <div class="vital-label essence-label"><span>RUH</span><span id="essence">0 / 5</span></div>
       <div class="bar essence" aria-label="Seviye ilerlemesi"><i id="essenceBar"></i></div>
     </section>
@@ -44,7 +46,7 @@
       <div><span>Tılsım</span><b id="gearCharm" data-rarity="normal">Tılsım yok</b></div>
     </section>
     <section id="boss" class="boss" hidden aria-label="Muhafızın canı"><b>Gece Muhafızı</b><div class="bar boss-bar"><i id="bossBar"></i></div></section>
-    <p class="desktop-keys">WASD / yön tuşları · Otomatik saldırı · Boşluk atıl · H iksir · F Bilgi Vuruşu</p>
+    <p class="desktop-keys" id="desktopKeys">WASD / yön tuşları · Otomatik saldırı · Boşluk atıl · H iksir · F Bilgi Vuruşu</p>
   </div>
   <button id="pauseBtn" class="pause secondary" type="button" hidden aria-label="Oyunu durdur">Ⅱ</button>
   <div id="damage" aria-hidden="true"></div><div id="hurtVeil" aria-hidden="true"></div>
@@ -55,7 +57,7 @@
       <div class="stick-guide"></div><div id="stickKnob" class="stick-knob"></div>
     </div>
     <div class="actions" aria-label="Yetenekler">
-      <button id="dodgeBtn" type="button" class="action dodge" data-act="takla" aria-label="Atıl"><span>Atıl</span><small id="dodgeTime"></small></button>
+      <button id="dodgeBtn" type="button" class="action dodge" data-act="takla" aria-label="Atıl"><span id="dodgeName">Atıl</span><small id="dodgeTime"></small></button>
       <button id="bilgiBtn" type="button" class="action skill" data-act="bilgi" aria-label="Bilgi Vuruşu"><span>Bilgi</span><small>Vuruşu</small></button>
       <button id="potionBtn" type="button" class="action potion" data-act="iksir" aria-label="İksir iç"><span>İksir</span><small id="potBtnCount">3</small></button>
       <button type="button" class="action attack" id="attackBtn" aria-label="Saldır"><span>Saldır</span><small>Otomatik</small></button>
@@ -65,6 +67,7 @@
     <div class="panel centered">
       <p class="eyebrow">Hayatta kalma</p><h1 id="introTitle">Gece Hücumu</h1>
       <p>Üç dakika hayatta kal. Sürülerden ruh cevherleri ve ekipman topla, kendi savaş stilini kur ve Gece Muhafızını yen.</p>
+      <div id="classPick" class="class-pick" role="radiogroup" aria-label="Sınıf seç" hidden></div>
       <p class="hint" id="controlHint">Kılıçların yakındaki düşmanlara otomatik vurur; ruh kıvılcımları uzaktakileri takip eder. Hareket et, cevherleri topla ve sürülerin arasından atıl.</p>
       <button id="begin" class="primary" type="button">Geceye gir</button>
       <a class="secondary" href="/avci-horde.html">Geri dön</a>
@@ -102,6 +105,6 @@
     <div class="panel centered"><p id="endStatus" class="eyebrow">Koşu sonucu</p><h1 id="endTitle">Avcı düştü</h1><p id="endText"></p><button id="again" class="primary" type="button">Yeniden oyna</button><a class="secondary" href="/">Ana menü</a></div>
   </section>
   <script defer src="/xp-toast.js"></script>
-  <script type="module" src="/avci-arpg/arpg.mjs?v=4"></script>
+  <script type="module" src="/avci-arpg/arpg.mjs?v=5"></script>
 </body>
 </html>

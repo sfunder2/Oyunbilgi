@@ -63,9 +63,9 @@ test('Horde source: continuous pressure, movement during swings, bounded objects
   assert.match(ui,/data === 'isometric-arpg-1'/);
   assert.match(camera,/view\.orthographic = true/);
   assert.match(hunter,/speed = 8\.2f/);
-  assert.match(hunter,/Move\(direction.normalized \* speed \* magnitude \* dt\)/);
+  assert.match(hunter,/Move\(direction.normalized \* speed \* Kit.MoveScale \* magnitude \* dt\)/);
   assert.ok(hunter.indexOf('Move(direction.normalized') < hunter.indexOf('if (hitT >= 0)'));
-  assert.match(hunter,/anim.Upper\(Combo/);
+  assert.match(hunter,/anim.Upper\(clip, anim.Length\(clip\) \/ duration\)/);
   assert.match(models,/AddMixingTransform\(spine, true\)/);
   assert.match(game,/models.Preload\("forge\/hero.glb", "forge\/revenant.glb", "forge\/guardian.glb"\)/);
   assert.match(models,/GearNode\(r\)/);
@@ -88,7 +88,7 @@ test('HTTP: isolated ARPG beta HTML, ES modules, stylesheet, old Unity route and
   try{
     await new Promise(resolve=>srv.server.listen(0,resolve));
     const base='http://127.0.0.1:'+srv.server.address().port;
-    for(const p of ['/avci-arpg.html','/avci-horde.html','/avci-forge.html','/avci-arpg/arpg.mjs','/avci-arpg/input.mjs','/avci-arpg/horde-ui.mjs','/avci-arpg/forge-ui.mjs','/avci-arpg/combat-audio.mjs','/avci-arpg/arpg.css','/avci-unity.html']){
+    for(const p of ['/avci-arpg.html','/avci-horde.html','/avci-forge.html','/avci-arpg/arpg.mjs','/avci-arpg/input.mjs','/avci-arpg/horde-ui.mjs','/avci-arpg/forge-ui.mjs','/avci-arpg/classes.mjs','/avci-arpg/combat-audio.mjs','/avci-arpg/arpg.css','/avci-unity.html']){
       const response=await fetch(base+p);
       assert.equal(response.status,200,p);
       if(p.endsWith('.mjs'))assert.match(response.headers.get('content-type'),/javascript/);
