@@ -3,11 +3,13 @@ import { clock, upgradeChoices } from './horde-ui.mjs';
 import { readOffer, readLoadout, rarityLabel, gearArt } from './forge-ui.mjs';
 import { createCombatAudio } from './combat-audio.mjs';
 import { REGIONS, readRegion, regionSearch, bossPhaseText, bossSkillText } from './region-ui.mjs';
+import { createBag } from './bag-ui.mjs';
 const HORDE = document.body.dataset.mode === 'horde';
 const FORGE = document.body.dataset.forge === 'true';
 const BUILD = FORGE ? '/unity/avci-forge/Build/avci-forge' : HORDE ? '/unity/avci-horde/Build/avci-horde' : '/unity/avci-arpg/Build/avci-arpg';
 const $ = s => document.querySelector(s);
 const canvas = $('#unity');
+const BAG = FORGE ? createBag({ $, token: () => localStorage.getItem('oyunbilgi.token'), toast: (m, ms) => toast(m, ms) }) : null; // kalıcı çanta (sunucu)
 let unity = null, ready = false, protocol = false, playing = false, focusFull = false;
 // Set only when the Unity build reports its region; older builds keep the original texts.
 let region = null;
@@ -19,7 +21,7 @@ const send = (method, arg = '') => unity?.SendMessage('OyunBridge', method, arg)
 const action = a => send('OnHtmlAction', a);
 const upgradeOpen = () => HORDE && !$('#upgrade').hidden;
 const lootOpen = () => FORGE && !$('#loot').hidden;
-const canInput = () => !lootOpen() && !upgradeOpen() && ready && protocol && playing && $('#intro').hidden && $('#quiz').hidden && $('#paused').hidden && $('#end').hidden;
+const canInput = () => !BAG?.isOpen() && !lootOpen() && !upgradeOpen() && ready && protocol && playing && $('#intro').hidden && $('#quiz').hidden && $('#paused').hidden && $('#end').hidden;
 function setTouch(value) {
   touch = value;
   document.body.classList.toggle('touch-mode', touch);
@@ -348,7 +350,7 @@ if(FORGE){$('#equipLoot').onclick=()=>chooseLoot(true);$('#leaveLoot').onclick=(
 $('#begin').onclick=()=>{
   if (!ready || !protocol) return;
   SND.unlock(); releaseInputs(); $('#intro').hidden=true; playing=true; $('#pauseBtn').hidden=false;
-  action('basla'); setTouch(touch); canvas.focus(); toast(HORDE?'Ruh cevherlerini topla':'Birinci mührü koruyanları yen');
+  action('basla'); BAG?.start(); setTouch(touch); canvas.focus(); toast(HORDE?'Ruh cevherlerini topla':'Birinci mührü koruyanları yen');
 };
 function pause(on) {
   if (!playing || lootOpen() || upgradeOpen() || !$('#quiz').hidden || !$('#end').hidden) return;
@@ -378,7 +380,7 @@ function showEnd(json) {
   setTouch(touch); $('#endStatus').textContent=s.success?(HORDE?'Gece atlatıldı':'Görev tamamlandı'):(HORDE?'Koşu sona erdi':'Görev başarısız');
   $('#endTitle').textContent=s.success?(regional()?region.boss+' yenildi':HORDE?'Muhafız yenildi':'Mezarlık kurtarıldı'):'Avcı düştü';
   $('#endText').textContent=HORDE ? clock(s.seconds)+' hayatta kaldın · Seviye '+(s.level||1)+' · '+(s.kills||0)+' düşman yenildi' : (s.seals||0)+'/3 mühür kırıldı · '+(s.kills||0)+' düşman yenildi';
-  $('#end').hidden=false; $('#again').focus();
+  $('#end').hidden=false; $('#again').focus(); BAG?.finish(s);
 }
 $('#again').onclick=()=>{
   releaseInputs(); playing=false; ready=false; protocol=false; clearQuiz(); $('#end').hidden=true;

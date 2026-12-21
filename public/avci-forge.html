@@ -7,7 +7,7 @@
   <meta name="description" content="İzometrik hayatta kalma: sürüleri yen, ruh cevherleri topla ve Gece Muhafızını alt et.">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#111715">
-  <link rel="stylesheet" href="/avci-arpg/arpg.css?v=4">
+  <link rel="stylesheet" href="/avci-arpg/arpg.css?v=5">
 </head>
 <body data-mode="horde" data-forge="true">
   <canvas id="unity" tabindex="-1" aria-label="Gölge Avcısı izometrik oyun alanı"></canvas>
@@ -68,6 +68,7 @@
       <p id="introText">Üç dakika hayatta kal. Sürülerden ruh cevherleri ve ekipman topla, kendi savaş stilini kur ve Gece Muhafızını yen.</p>
       <p class="hint" id="controlHint">Kılıçların yakındaki düşmanlara otomatik vurur; ruh kıvılcımları uzaktakileri takip eder. Hareket et, cevherleri topla ve sürülerin arasından atıl.</p>
       <button id="begin" class="primary" type="button">Geceye gir</button>
+      <button class="secondary" type="button" data-open-bag>Çanta</button>
       <a class="secondary" href="/avci-horde.html">Geri dön</a>
     </div>
   </section>
@@ -100,9 +101,17 @@
     <div class="panel centered"><h2 id="pauseTitle">Durduruldu</h2><button type="button" id="resume" class="primary">Devam et</button><button type="button" id="audioToggle" class="secondary" aria-pressed="true">Ses açık</button><a class="secondary" href="/avci-horde.html">Önceki sürüm</a></div>
   </section>
   <section id="end" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
-    <div class="panel centered"><p id="endStatus" class="eyebrow">Koşu sonucu</p><h1 id="endTitle">Avcı düştü</h1><p id="endText"></p><button id="again" class="primary" type="button">Yeniden oyna</button><a class="secondary" href="/">Ana menü</a></div>
+    <div class="panel centered"><p id="endStatus" class="eyebrow">Koşu sonucu</p><h1 id="endTitle">Avcı düştü</h1><p id="endText"></p><div id="endLoot" class="end-loot" hidden aria-live="polite"></div><button id="again" class="primary" type="button">Yeniden oyna</button><button class="secondary" type="button" data-open-bag>Çanta</button><a class="secondary" href="/">Ana menü</a></div>
+  </section>
+  <section id="bag" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="bagTitle">
+    <div class="panel bag-panel">
+      <div class="bag-head"><div><p class="eyebrow">Kalıcı ekipman</p><h2 id="bagTitle">Çanta</h2></div><button type="button" id="bagClose" class="secondary" aria-label="Çantayı kapat">Kapat</button></div>
+      <p id="bagGold" class="bag-gold"></p><p id="bagStats" class="muted"></p>
+      <div id="bagList" class="bag-list"></div>
+      <p class="muted">Ganimet koşu sonunda sunucuda atılır ve hesabına kaydedilir. Kalıcı setin koşuya etkisi bir sonraki Unity derlemesiyle gelecek.</p>
+    </div>
   </section>
   <script defer src="/xp-toast.js"></script>
-  <script type="module" src="/avci-arpg/arpg.mjs?v=5"></script>
+  <script type="module" src="/avci-arpg/arpg.mjs?v=6"></script>
 </body>
 </html>
