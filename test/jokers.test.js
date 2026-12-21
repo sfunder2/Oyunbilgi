@@ -21,9 +21,11 @@ test('50:50 iki yanlış şıkkı gizler, doğruyu asla gizlemez ve bir kez kull
     for (let i = 0; i < 20; i++) {
       room.players.get('ali').jokers.fifty = true;
       const { hidden } = room.useJoker('ali', 'fifty');
-      assert.strictEqual(hidden.length, 2);
+      // Rastgele soru iki ya da üç şıklı da olabilir: en az iki şık her zaman görünür kalır.
+      const expected = Math.max(0, Math.min(2, room.current.q.options.length - 2));
+      assert.strictEqual(hidden.length, expected);
       assert.ok(!hidden.includes(room.current.q.answer));
-      assert.strictEqual(new Set(hidden).size, 2);
+      assert.strictEqual(new Set(hidden).size, expected);
     }
     assert.throws(() => room.useJoker('ali', 'fifty'), /zaten kullandın/);
   } finally { room.stop(); }
