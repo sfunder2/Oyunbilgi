@@ -2,12 +2,16 @@ import { joystickVector, moveMessage, readHit } from './input.mjs';
 import { clock, upgradeChoices } from './horde-ui.mjs';
 import { readOffer, readLoadout, rarityLabel, gearArt } from './forge-ui.mjs';
 import { createCombatAudio } from './combat-audio.mjs';
+import { REGIONS, readRegion, regionSearch, bossPhaseText, bossSkillText } from './region-ui.mjs';
 const HORDE = document.body.dataset.mode === 'horde';
 const FORGE = document.body.dataset.forge === 'true';
 const BUILD = FORGE ? '/unity/avci-forge/Build/avci-forge' : HORDE ? '/unity/avci-horde/Build/avci-horde' : '/unity/avci-arpg/Build/avci-arpg';
 const $ = s => document.querySelector(s);
 const canvas = $('#unity');
 let unity = null, ready = false, protocol = false, playing = false, focusFull = false;
+// Set only when the Unity build reports its region; older builds keep the original texts.
+let region = null;
+const regional = () => FORGE && region && region.id !== 'mezarlik';
 let touch = matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints > 0;
 const reduceMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const token = () => localStorage.getItem('oyunbilgi.token');
@@ -85,7 +89,7 @@ window.OyunUnity = {
       bar('#essenceBar', ratio(h.essence,h.nextEssence));
       const remaining=Math.max(0,(Number(h.duration)||180)-(Number(h.seconds)||0));
       $('#survivalTime').textContent=clock(remaining); bar('#runBar',ratio(h.seconds,h.duration));
-      $('#objective').textContent=remaining<=0 ? 'Muhafızı yen!' : h.bossDefeated ? 'Geceyi tamamla' : h.bossMax>0 ? 'Muhafız ortaya çıktı' : 'Hayatta kal';
+      $('#objective').textContent=remaining<=0 ? (regional()?region.boss+' ile savaş!':'Muhafızı yen!') : h.bossDefeated ? 'Geceyi tamamla' : h.bossMax>0 ? (regional()?region.boss+' ortaya çıktı':'Muhafız ortaya çıktı') : 'Hayatta kal';
       $('#left').textContent=(h.left||0)+' düşman · '+(h.kills||0)+' yenildi';
     } else {
     const seals = Math.min(3,Math.max(0,Number(h.seals)||0));
@@ -117,14 +121,46 @@ window.OyunUnity = {
       case 'ganimet-onay': if(FORGE) queueMicrotask(()=>closeLoot(data)); break;
       case 'gelisim': if(HORDE) queueMicrotask(()=>showUpgrade(data)); break;
       case 'gelisim-onay': if(HORDE) queueMicrotask(()=>closeUpgrade(data)); break;
-      case 'elit': toast(HORDE?'Gece Muhafızı ortaya çıktı!':'Mezarlığın Muhafızı ortaya çıktı!',2000); break;
-      case 'elit-yenildi': toast('Muhafız yenildi!',1800); break;
+      case 'elit': toast(regional()?region.boss+' ortaya çıktı!':HORDE?'Gece Muhafızı ortaya çıktı!':'Mezarlığın Muhafızı ortaya çıktı!',2000); break;
+      case 'elit-yenildi': toast(regional()?region.boss+' yenildi!':'Muhafız yenildi!',1800); break;
+      case 'bolge': if(FORGE) showRegion(data); break;
+      case 'boss-yetenek': { const t=bossSkillText(data); if(t&&region) toast(region.boss+': '+t,1300); break; }
+      case 'boss-faz': { const t=region&&bossPhaseText(region.boss,data); if(t) toast(t,2200); break; }
       case 'odak-az': toast('Odak dolmadı. Önce düşmanları vur.'); break;
       case 'bitti': showEnd(data); break;
       case 'hata': fail(data); break;
     }
   }
 };
+
+/* ---------------- Regions: chosen before load, built by Unity ---------------- */
+function showRegion(data) {
+  const r = readRegion(data); if (!r) return;
+  region = r;
+  document.body.dataset.region = r.id;
+  $('#missionTitle').textContent = r.title;
+  $('#bossName').textContent = r.boss;
+  $('#introEyebrow').textContent = r.title;
+  if (r.subtitle) $('#introText').textContent = r.subtitle + '. Üç dakika hayatta kal, ekipman topla ve ' + r.boss + ' ile yüzleş.';
+  const pick = $('#regionPick');
+  pick.replaceChildren(...REGIONS.map(item => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'region-card'; b.dataset.region = item.id;
+    b.setAttribute('aria-pressed', String(item.id === r.id));
+    const t = document.createElement('strong'); t.textContent = item.title;
+    const boss = document.createElement('small'); boss.textContent = 'Boss: ' + item.boss;
+    const p = document.createElement('span'); p.textContent = item.text;
+    b.append(t, boss, p);
+    b.onclick = () => {
+      if (item.id === region?.id) return;
+      // The world is generated at load: reload the same build with the chosen region.
+      pick.querySelectorAll('button').forEach(n => { n.disabled = true; });
+      location.assign(location.pathname + regionSearch(location.search, item.id));
+    };
+    return b;
+  }));
+  pick.hidden = false;
+}
 
 /* ---------------- Touch: pointer capture + release + heartbeat ---------------- */
 let stickId = null, stick = {x:0,y:0}, attackId = null, lastMove = '';
@@ -340,7 +376,7 @@ function showEnd(json) {
   releaseInputs(); clearQuiz(); playing=false; $('#quiz').hidden=true; $('#paused').hidden=true; $('#pauseBtn').hidden=true;
   if(HORDE)$('#upgrade').hidden=true; if(FORGE)resetLoot();
   setTouch(touch); $('#endStatus').textContent=s.success?(HORDE?'Gece atlatıldı':'Görev tamamlandı'):(HORDE?'Koşu sona erdi':'Görev başarısız');
-  $('#endTitle').textContent=s.success?(HORDE?'Muhafız yenildi':'Mezarlık kurtarıldı'):'Avcı düştü';
+  $('#endTitle').textContent=s.success?(regional()?region.boss+' yenildi':HORDE?'Muhafız yenildi':'Mezarlık kurtarıldı'):'Avcı düştü';
   $('#endText').textContent=HORDE ? clock(s.seconds)+' hayatta kaldın · Seviye '+(s.level||1)+' · '+(s.kills||0)+' düşman yenildi' : (s.seals||0)+'/3 mühür kırıldı · '+(s.kills||0)+' düşman yenildi';
   $('#end').hidden=false; $('#again').focus();
 }
