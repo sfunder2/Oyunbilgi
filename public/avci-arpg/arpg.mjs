@@ -57,6 +57,11 @@ function pickClass(id, remember = true) {
   if (remember) { try { localStorage.setItem(STORAGE_KEY, id); } catch {} $('#classPick [aria-checked=true]')?.focus({preventScroll:true}); }
   applyClassLabels(findClass(id));
 }
+// Giriş yapmış oyuncunun sınıfı hesaba yazılır (yetenek ağacı "Etkin" sınıfı buradan okur). Hata oyunu durdurmaz.
+function saveClass(id) {
+  const t = token(); if (!t) return;
+  fetch('/api/avci/yetenek', { method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer '+t}, body:JSON.stringify({islem:'sec',sinif:id}) }).catch(()=>{});
+}
 function applyClassLabels(c) {
   if (!FORGE || !c) return;
   document.body.dataset.class = c.id;
@@ -379,7 +384,7 @@ if(FORGE){$('#equipLoot').onclick=()=>chooseLoot(true);$('#leaveLoot').onclick=(
 $('#begin').onclick=()=>{
   if (!ready || !protocol) return;
   SND.unlock(); releaseInputs(); $('#intro').hidden=true; playing=true; $('#pauseBtn').hidden=false;
-  if (FORGE && offeredClasses.includes(pickedClass)) action('sinif|'+pickedClass);
+  if (FORGE && offeredClasses.includes(pickedClass)) { action('sinif|'+pickedClass); saveClass(pickedClass); }
   action('basla'); BAG?.start(); setTouch(touch); canvas.focus(); toast(HORDE?'Ruh cevherlerini topla':'Birinci mührü koruyanları yen');
 };
 function pause(on) {

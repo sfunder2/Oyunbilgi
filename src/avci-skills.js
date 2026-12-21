@@ -402,9 +402,18 @@ function reset(store, user, input = {}) {
   return snapshot(user, classId);
 }
 
-/** Tek uç: POST /api/avci/yetenek { islem: 'ac' | 'uzman' | 'sifirla', sinif, dugum?, dal? } */
+/** Oyuncunun oynadığı sınıfı kaydeder (Gece Hücumu sınıf seçimi). Ağaçlar ve puanlar değişmez. */
+function choose(store, user, input = {}) {
+  const classId = needClass(input);
+  const a = profile(user);
+  if (a.class !== classId) { a.class = classId; store?.save(); }
+  return snapshot(user, classId);
+}
+
+/** Tek uç: POST /api/avci/yetenek { islem: 'ac' | 'uzman' | 'sifirla' | 'sec', sinif, dugum?, dal? } */
 function act(store, user, input = {}) {
   const op = String(input.islem ?? 'ac');
+  if (op === 'sec') return choose(store, user, input);
   if (op === 'ac') return learn(store, user, input);
   if (op === 'uzman') return specialize(store, user, input);
   if (op === 'sifirla') return reset(store, user, input);
@@ -413,5 +422,5 @@ function act(store, user, input = {}) {
 
 module.exports = {
   MAX_POINTS, SPEC_LEVEL, SPEC_TIER, TIER_POINTS, RESET_STEP, RESET_MAX, STATS, TREES,
-  validateTrees, pointsFor, resetCost, snapshot, effects, learn, specialize, reset, act, profile,
+  validateTrees, pointsFor, resetCost, snapshot, effects, learn, specialize, reset, choose, act, profile,
 };

@@ -51,8 +51,10 @@ Protokol sürümü değişmedi (`horde-forge-1`). Yeni olaylar:
 | Unity → sayfa | `sinif` = `<id>` | Seçim uygulandı |
 | Unity → sayfa | `kritik`, `karsi-saldiri` | Arkadan kritik / kalkan karşılığı geri bildirimi |
 
-Seçim tarayıcıda `oyunbilgi.avci.sinif` anahtarıyla hatırlanır. Hesaba kayıt (`user.avci.class`)
-kalıcı envanter şemasıyla birlikte gelecek; bu PR sunucuya dokunmaz.
+Seçim tarayıcıda `oyunbilgi.avci.sinif` anahtarıyla hatırlanır. Giriş yapmış oyuncuda koşu başlarken
+`POST /api/avci/yetenek { islem: 'sec', sinif }` ile `user.avci.class` alanına da yazılır; yetenek ağacı
+sayfası "Etkin" sınıfı buradan okur. Sınıf kimlikleri yetenek ağacıyla aynıdır (`savasci`, `suikastci`, `buyucu`).
+Yetenek düğümlerinin savaş değerlerine uygulanması ayrı bir iştir.
 
 ## Model sözleşmesi (klipler ve soketler)
 

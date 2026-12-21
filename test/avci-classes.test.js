@@ -85,8 +85,19 @@ test('Unity source: class kit drives attacks, evasion and damage; selection only
 test('Forge page: class picker, mana bar and class labels are wired; old build path untouched',()=>{
   const html=read('public/avci-forge.html'), ui=read('public/avci-arpg/arpg.mjs');
   for(const id of ['classPick','manaWrap','manaBar','manaTxt','classTitle','dodgeName','desktopKeys'])assert.match(html,new RegExp('id="'+id+'"'));
-  assert.match(html,/arpg\.mjs\?v=5/);assert.match(html,/arpg\.css\?v=4/);
+  assert.match(html,/arpg\.mjs\?v=6/);assert.match(html,/arpg\.css\?v=5/);
   assert.match(ui,/case 'siniflar': if\(FORGE\)/);
-  assert.match(ui,/if \(FORGE && offeredClasses\.includes\(pickedClass\)\) action\('sinif\|'\+pickedClass\);\n  action\('basla'\);/);
+  assert.match(ui,/if \(FORGE && offeredClasses\.includes\(pickedClass\)\) \{ action\('sinif\|'\+pickedClass\); saveClass\(pickedClass\); \}\n  action\('basla'\);/);
   assert.match(ui,/data === 'horde-forge-1'/);
+});
+
+test('server: chosen class is stored on the account for the skill tree, unknown classes rejected',()=>{
+  const skills=require('../src/avci-skills');
+  const user={username:'oyuncu',platform:{xp:0}};let saves=0;const store={save(){saves++;}};
+  const snap=skills.act(store,user,{islem:'sec',sinif:'buyucu'});
+  assert.equal(user.avci.class,'buyucu');assert.equal(snap.activeClass,'buyucu');assert.equal(saves,1);
+  skills.act(store,user,{islem:'sec',sinif:'buyucu'});assert.equal(saves,1,'no rewrite when unchanged');
+  assert.throws(()=>skills.act(store,user,{islem:'sec',sinif:'__proto__'}));
+  assert.equal(user.avci.class,'buyucu');
+  assert.deepEqual(Object.keys(skills.TREES),['savasci','suikastci','buyucu'],'skill trees use the same class ids');
 });
