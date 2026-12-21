@@ -159,6 +159,7 @@ test('HTTP: GET/POST /api/avci/yetenek, oturum ve kalıcılık', async () => {
     const page = await fetch(url + '/avci-yetenek.html');
     assert.strictEqual(page.status, 200);
     assert.match(await page.text(), /Yetenek ağacı/);
+    assert.match(await (await fetch(url + '/avci-forge.html')).text(), /href="\/avci-yetenek\.html"/, 'oyundan ağaca bağlantı');
   } finally {
     srv.server.closeAllConnections?.();
     await new Promise((r) => srv.server.close(r));

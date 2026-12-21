@@ -15,7 +15,7 @@ const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, n
   const srv = createApp({});
   await new Promise((r) => srv.server.listen(0, r));
   const base = `http://localhost:${srv.server.address().port}`;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.ARENA_CHROMIUM });
   const errors = [];
   try {
     const reg = await (await fetch(base + '/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'agacci', password: 'gizli123' }) })).json();
