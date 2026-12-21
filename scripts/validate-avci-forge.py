@@ -2,7 +2,7 @@
 import bpy, math
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-for kind,count in (("hero",11),("revenant",8),("guardian",8)):
+for kind,count in (("hero",11),("hero-v2",11),("revenant",8),("guardian",8)):
     bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
     bpy.ops.import_scene.gltf(filepath=str(ROOT/"public/avci/models/forge"/(kind+".glb")))
     rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
