@@ -9,6 +9,7 @@
     "test:browser": "node test/browser/arena-smoke.cjs",
     "test:arpg-shell": "node test/browser/arpg-shell-smoke.cjs",
     "test:avci-classes": "node test/browser/avci-classes-smoke.cjs",
+    "test:region-shell": "node test/browser/region-shell-smoke.cjs",
     "test:avci-bag": "node test/browser/avci-bag-smoke.cjs"
   },
   "engines": {

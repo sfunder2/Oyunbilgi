@@ -3,6 +3,7 @@ import { clock, upgradeChoices } from './horde-ui.mjs';
 import { readOffer, readLoadout, rarityLabel, gearArt } from './forge-ui.mjs';
 import { createCombatAudio } from './combat-audio.mjs';
 import { CLASSES, STORAGE_KEY, findClass, readClassList, savedClass } from './classes.mjs';
+import { REGIONS, readRegion, regionSearch, bossPhaseText, bossSkillText } from './region-ui.mjs';
 import { createBag } from './bag-ui.mjs';
 const HORDE = document.body.dataset.mode === 'horde';
 const FORGE = document.body.dataset.forge === 'true';
@@ -11,6 +12,9 @@ const $ = s => document.querySelector(s);
 const canvas = $('#unity');
 const BAG = FORGE ? createBag({ $, token: () => localStorage.getItem('oyunbilgi.token'), toast: (m, ms) => toast(m, ms) }) : null; // kalıcı çanta (sunucu)
 let unity = null, ready = false, protocol = false, playing = false, focusFull = false;
+// Set only when the Unity build reports its region; older builds keep the original texts.
+let region = null;
+const regional = () => FORGE && region && region.id !== 'mezarlik';
 let touch = matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints > 0;
 const reduceMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const token = () => localStorage.getItem('oyunbilgi.token');
@@ -19,12 +23,25 @@ const action = a => send('OnHtmlAction', a);
 const upgradeOpen = () => HORDE && !$('#upgrade').hidden;
 /* ---------- Sınıf seçimi: Unity "siniflar" olayını gönderirse görünür (eski derleme etkilenmez) ---------- */
 let offeredClasses = [], pickedClass = null, activeClass = null;
+// Sabit simgeler: DOM ile kurulur, HTML metni olarak yazılmaz.
 const ICONS = {
-  savasci: '<path d="M12 3v12M8 11h8M12 15v6"/><path d="M5 5c0 7 3 11 7 13 4-2 7-6 7-13l-7-2z" opacity=".55"/>',
-  suikastci: '<path d="M6 18 15 5l2 2L8 20z"/><path d="M18 18 9 5 7 7l9 13z" opacity=".55"/>',
-  buyucu: '<path d="M7 21 16 8"/><circle cx="17.5" cy="6.5" r="3"/><path d="M5 6l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>'
+  savasci: [['path',{d:'M12 3v12M8 11h8M12 15v6'}],['path',{d:'M5 5c0 7 3 11 7 13 4-2 7-6 7-13l-7-2z',opacity:'.55'}]],
+  suikastci: [['path',{d:'M6 18 15 5l2 2L8 20z'}],['path',{d:'M18 18 9 5 7 7l9 13z',opacity:'.55'}]],
+  buyucu: [['path',{d:'M7 21 16 8'}],['circle',{cx:'17.5',cy:'6.5',r:'3'}],['path',{d:'M5 6l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'}]]
 };
-function pips(n) { return Array.from({length:5},(_,i)=>'<i'+(i<n?' class="on"':'')+'></i>').join(''); }
+const SVG = 'http://www.w3.org/2000/svg';
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function sigil(id) {
+  const wrap = el('span','sigil'), svg = document.createElementNS(SVG,'svg');
+  svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true');
+  for (const [tag, attrs] of ICONS[id] || []) {
+    const n = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    svg.append(n);
+  }
+  wrap.append(svg); return wrap;
+}
+function pips(n) { const dd = el('dd'); for (let i = 0; i < 5; i++) dd.append(el('i', i < n ? 'on' : '')); return dd; }
 function renderClassPick() {
   const box = $('#classPick'); if (!box) return;
   box.replaceChildren();
@@ -34,16 +51,15 @@ function renderClassPick() {
   if (!list.length) return;
   if (!offeredClasses.includes(pickedClass)) pickedClass = savedClass(localStorage, offeredClasses);
   for (const c of list) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'class-card'; b.dataset.class = c.id;
+    const b = el('button','class-card');
+    b.type = 'button'; b.dataset.class = c.id;
     b.setAttribute('role','radio');
-    const s = c.stats;
-    // Sabit, bizim yazdığımız içerik: kullanıcı verisi yok.
-    b.innerHTML = '<span class="sigil"><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[c.id]+'</svg></span>'
-      + '<span class="name"><span class="weapon">'+c.weapon+'</span><strong>'+c.title+'</strong></span>'
-      + '<p>'+c.summary+'</p>'
-      + '<dl><dt>Can</dt><dd>'+pips(s.can)+'</dd><dt>Hasar</dt><dd>'+pips(s.hasar)+'</dd><dt>Hız</dt><dd>'+pips(s.hiz)+'</dd><dt>Menzil</dt><dd>'+pips(s.menzil)+'</dd></dl>'
-      + '<span class="skills"><span>'+c.primary+'</span><span>'+c.evade+'</span><span>'+c.special+'</span></span>';
+    const name = el('span','name'); name.append(el('span','weapon',c.weapon), el('strong','',c.title));
+    const dl = el('dl');
+    for (const [label, key] of [['Can','can'],['Hasar','hasar'],['Hız','hiz'],['Menzil','menzil']]) dl.append(el('dt','',label), pips(c.stats[key]));
+    const skills = el('span','skills');
+    for (const t of [c.primary, c.evade, c.special]) skills.append(el('span','',t));
+    b.append(sigil(c.id), name, el('p','',c.summary), dl, skills);
     b.setAttribute('aria-label', c.title+': '+c.summary);
     b.onclick = () => pickClass(c.id);
     box.append(b);
@@ -152,7 +168,7 @@ window.OyunUnity = {
       bar('#essenceBar', ratio(h.essence,h.nextEssence));
       const remaining=Math.max(0,(Number(h.duration)||180)-(Number(h.seconds)||0));
       $('#survivalTime').textContent=clock(remaining); bar('#runBar',ratio(h.seconds,h.duration));
-      $('#objective').textContent=remaining<=0 ? 'Muhafızı yen!' : h.bossDefeated ? 'Geceyi tamamla' : h.bossMax>0 ? 'Muhafız ortaya çıktı' : 'Hayatta kal';
+      $('#objective').textContent=remaining<=0 ? (regional()?region.boss+' ile savaş!':'Muhafızı yen!') : h.bossDefeated ? 'Geceyi tamamla' : h.bossMax>0 ? (regional()?region.boss+' ortaya çıktı':'Muhafız ortaya çıktı') : 'Hayatta kal';
       $('#left').textContent=(h.left||0)+' düşman · '+(h.kills||0)+' yenildi';
     } else {
     const seals = Math.min(3,Math.max(0,Number(h.seals)||0));
@@ -188,14 +204,46 @@ window.OyunUnity = {
       case 'ganimet-onay': if(FORGE) queueMicrotask(()=>closeLoot(data)); break;
       case 'gelisim': if(HORDE) queueMicrotask(()=>showUpgrade(data)); break;
       case 'gelisim-onay': if(HORDE) queueMicrotask(()=>closeUpgrade(data)); break;
-      case 'elit': toast(HORDE?'Gece Muhafızı ortaya çıktı!':'Mezarlığın Muhafızı ortaya çıktı!',2000); break;
-      case 'elit-yenildi': toast('Muhafız yenildi!',1800); break;
+      case 'elit': toast(regional()?region.boss+' ortaya çıktı!':HORDE?'Gece Muhafızı ortaya çıktı!':'Mezarlığın Muhafızı ortaya çıktı!',2000); break;
+      case 'elit-yenildi': toast(regional()?region.boss+' yenildi!':'Muhafız yenildi!',1800); break;
+      case 'bolge': if(FORGE) showRegion(data); break;
+      case 'boss-yetenek': { const t=bossSkillText(data); if(t&&region) toast(region.boss+': '+t,1300); break; }
+      case 'boss-faz': { const t=region&&bossPhaseText(region.boss,data); if(t) toast(t,2200); break; }
       case 'odak-az': toast('Odak dolmadı. Önce düşmanları vur.'); break;
       case 'bitti': showEnd(data); break;
       case 'hata': fail(data); break;
     }
   }
 };
+
+/* ---------------- Regions: chosen before load, built by Unity ---------------- */
+function showRegion(data) {
+  const r = readRegion(data); if (!r) return;
+  region = r;
+  document.body.dataset.region = r.id;
+  $('#missionTitle').textContent = r.title;
+  $('#bossName').textContent = r.boss;
+  $('#introEyebrow').textContent = r.title;
+  if (r.subtitle) $('#introText').textContent = r.subtitle + '. Üç dakika hayatta kal, ekipman topla ve ' + r.boss + ' ile yüzleş.';
+  const pick = $('#regionPick');
+  pick.replaceChildren(...REGIONS.map(item => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'region-card'; b.dataset.region = item.id;
+    b.setAttribute('aria-pressed', String(item.id === r.id));
+    const t = document.createElement('strong'); t.textContent = item.title;
+    const boss = document.createElement('small'); boss.textContent = 'Boss: ' + item.boss;
+    const p = document.createElement('span'); p.textContent = item.text;
+    b.append(t, boss, p);
+    b.onclick = () => {
+      if (item.id === region?.id) return;
+      // The world is generated at load: reload the same build with the chosen region.
+      pick.querySelectorAll('button').forEach(n => { n.disabled = true; });
+      location.assign(location.pathname + regionSearch(location.search, item.id));
+    };
+    return b;
+  }));
+  pick.hidden = false;
+}
 
 /* ---------------- Touch: pointer capture + release + heartbeat ---------------- */
 let stickId = null, stick = {x:0,y:0}, attackId = null, lastMove = '';
@@ -414,7 +462,7 @@ function showEnd(json) {
   if(HORDE)$('#upgrade').hidden=true; if(FORGE)resetLoot();
   setTouch(touch); $('#endStatus').textContent=s.success?(HORDE?'Gece atlatıldı':'Görev tamamlandı'):(HORDE?'Koşu sona erdi':'Görev başarısız');
   const fallen=(FORGE&&offeredClasses.length&&findClass(s.cls)?.title)||'Avcı';
-  $('#endTitle').textContent=s.success?(HORDE?'Muhafız yenildi':'Mezarlık kurtarıldı'):fallen+' düştü';
+  $('#endTitle').textContent=s.success?(regional()?region.boss+' yenildi':HORDE?'Muhafız yenildi':'Mezarlık kurtarıldı'):fallen+' düştü';
   $('#endText').textContent=HORDE ? clock(s.seconds)+' hayatta kaldın · Seviye '+(s.level||1)+' · '+(s.kills||0)+' düşman yenildi' : (s.seals||0)+'/3 mühür kırıldı · '+(s.kills||0)+' düşman yenildi';
   $('#end').hidden=false; $('#again').focus(); BAG?.finish(s);
 }

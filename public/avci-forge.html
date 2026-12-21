@@ -7,7 +7,7 @@
   <meta name="description" content="İzometrik hayatta kalma: sürüleri yen, ruh cevherleri topla ve Gece Muhafızını alt et.">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#111715">
-  <link rel="stylesheet" href="/avci-arpg/arpg.css?v=5">
+  <link rel="stylesheet" href="/avci-arpg/arpg.css?v=6">
 </head>
 <body data-mode="horde" data-forge="true">
   <canvas id="unity" tabindex="-1" aria-label="Gölge Avcısı izometrik oyun alanı"></canvas>
@@ -31,7 +31,7 @@
       <div class="bar essence" aria-label="Seviye ilerlemesi"><i id="essenceBar"></i></div>
     </section>
     <section class="mission" aria-label="Görev">
-      <b>Gece Hücumu</b>
+      <b id="missionTitle">Gece Hücumu</b>
       <strong id="survivalTime">03:00</strong>
       <span id="objective">Hayatta kal</span>
       <div class="progress run-progress"><i id="runBar"></i></div>
@@ -45,7 +45,7 @@
       <div><span>Zırh</span><b id="gearArmor" data-rarity="normal">Gözcü Zırhı</b></div>
       <div><span>Tılsım</span><b id="gearCharm" data-rarity="normal">Tılsım yok</b></div>
     </section>
-    <section id="boss" class="boss" hidden aria-label="Muhafızın canı"><b>Gece Muhafızı</b><div class="bar boss-bar"><i id="bossBar"></i></div></section>
+    <section id="boss" class="boss" hidden aria-label="Bölge sonu canavarının canı"><b id="bossName">Gece Muhafızı</b><div class="bar boss-bar"><i id="bossBar"></i></div></section>
     <p class="desktop-keys" id="desktopKeys">WASD / yön tuşları · Otomatik saldırı · Boşluk atıl · H iksir · F Bilgi Vuruşu</p>
   </div>
   <button id="pauseBtn" class="pause secondary" type="button" hidden aria-label="Oyunu durdur">Ⅱ</button>
@@ -65,8 +65,9 @@
   </div>
   <section id="intro" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="introTitle">
     <div class="panel centered">
-      <p class="eyebrow">Hayatta kalma</p><h1 id="introTitle">Gece Hücumu</h1>
-      <p>Üç dakika hayatta kal. Sürülerden ruh cevherleri ve ekipman topla, kendi savaş stilini kur ve Gece Muhafızını yen.</p>
+      <p class="eyebrow" id="introEyebrow">Hayatta kalma</p><h1 id="introTitle">Gece Hücumu</h1>
+      <div id="regionPick" class="region-pick" hidden aria-label="Bölge seç"></div>
+      <p id="introText">Üç dakika hayatta kal. Sürülerden ruh cevherleri ve ekipman topla, kendi savaş stilini kur ve Gece Muhafızını yen.</p>
       <div id="classPick" class="class-pick" role="radiogroup" aria-label="Sınıf seç" hidden></div>
       <p class="hint" id="controlHint">Kılıçların yakındaki düşmanlara otomatik vurur; ruh kıvılcımları uzaktakileri takip eder. Hareket et, cevherleri topla ve sürülerin arasından atıl.</p>
       <button id="begin" class="primary" type="button">Geceye gir</button>
@@ -114,6 +115,6 @@
     </div>
   </section>
   <script defer src="/xp-toast.js"></script>
-  <script type="module" src="/avci-arpg/arpg.mjs?v=6"></script>
+  <script type="module" src="/avci-arpg/arpg.mjs?v=7"></script>
 </body>
 </html>
