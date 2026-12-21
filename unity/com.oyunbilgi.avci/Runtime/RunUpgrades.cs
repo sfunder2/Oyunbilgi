@@ -31,9 +31,9 @@ namespace Oyunbilgi.Avci
         public string LastElement { get; private set; } = "";
         public int Rank(string id) => ranks.TryGetValue(id, out int r) ? r : 0;
 
-        // İlk seviye boyunca hızlı bir ödül gelir, sonra her seviye bir öncekinden 10 ruh pahalıdır.
+        // İlk seviye boyunca hızlı bir ödül gelir, sonra her seviye bir öncekinden 12 ruh pahalıdır.
         // Eski eğri 5 + 3·(seviye-1) idi: üç dakikalık koşuda yaklaşık iki kat fazla seviye veriyordu.
-        public static int EssenceFor(int level) => 12 + (level - 1) * 10;
+        public static int EssenceFor(int level) => 18 + (level - 1) * 12;
 
         /// <summary>roll(n) 0..n-1 arasında bir sayı verir. Dolmuş yetenekler ve aynı kart iki kez sunulmaz.</summary>
         public UpgradeOffer Offer(int level, Func<int, int> roll)

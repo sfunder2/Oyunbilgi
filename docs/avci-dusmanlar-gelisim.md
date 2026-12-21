@@ -20,7 +20,7 @@ Modeller arka planda iner; inmemiş tür seçilmez, yerine iskelet gelir.
 
 ## Seviye ödülü
 
-- Seviye eşiği `12 + (seviye - 1) * 10` ruhtur (eskisi `5 + (seviye - 1) * 3`).
+- Seviye eşiği `18 + (seviye - 1) * 12` ruhtur (eskisi `5 + (seviye - 1) * 3`).
 - Her seviyede 3 rastgele yetenek ve 1 rastgele silah elementi (Ateş, Buz,
   Yıldırım, Kan) birlikte sunulur; oyuncu dördünden birini seçer.
 - Bütün elementler dolduysa dördüncü kart `bileme` olur.
