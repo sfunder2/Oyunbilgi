@@ -79,7 +79,7 @@ namespace Oyunbilgi.Avci
         {
             if (!Has(n)) return;
             var s = a[n]; s.wrapMode = WrapMode.Loop; s.speed = speed;
-            if (cur == n) return;
+            if (cur == n && a.IsPlaying(n)) return;
             a.CrossFade(n, fade, PlayMode.StopSameLayer); cur = n;
         }
 
@@ -92,6 +92,12 @@ namespace Oyunbilgi.Avci
             if (s.layer != 1) { s.AddMixingTransform(spine, true); s.layer = 1; }
             s.wrapMode = WrapMode.Once; s.speed = speed; s.time = 0f;
             a.CrossFade(n, .035f, PlayMode.StopSameLayer); upper = n;
+        }
+
+        public void Reset()
+        {
+            if (a) a.Stop();
+            cur = upper = null;
         }
 
         public void StopUpper()

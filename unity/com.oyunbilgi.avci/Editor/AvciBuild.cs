@@ -43,6 +43,7 @@ namespace Oyunbilgi.Avci.Editor
                 m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.EnableKeyword("_BLENDMODE_ADD");
                 m.renderQueue = (int)RenderQueue.Transparent;
             });
+            var combat = MakeMaterial("CombatVertex", "Oyunbilgi/CombatVertex", m => { });
             var sky = MakeMaterial("Gokyuzu", "Skybox/Procedural", m =>
             {
                 m.SetFloat("_SunSize", 0.03f); m.SetFloat("_AtmosphereThickness", 0.55f);
@@ -53,7 +54,7 @@ namespace Oyunbilgi.Avci.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var go = new GameObject("Avcı Oyunu");
             var game = go.AddComponent<AvciGame>();
-            game.litTemplate = lit; game.particleTemplate = particle; game.skybox = sky;
+            game.litTemplate = lit; game.particleTemplate = particle; game.combatTemplate = combat; game.skybox = sky;
             game.groundTemplate = ground; game.stoneTemplate = stone; game.barkTemplate = bark;
             var repo = RepoRoot();
             if (repo != null) game.editorModelUrl = new Uri(Path.Combine(repo, "public", "avci", "models") + Path.DirectorySeparatorChar).AbsoluteUri;

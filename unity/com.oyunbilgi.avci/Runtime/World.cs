@@ -12,6 +12,25 @@ namespace Oyunbilgi.Avci
         public const float ArenaRadius = 17f;
         public static readonly List<Vector3> Graves = new();
         public static Light Fire;
+        const float GroundSpan = 200f;
+        static float[] groundHeights;
+        static int groundResolution;
+
+        // Interpolate the exact triangles used to render the ground; prevents floating or
+        // buried shadow/telegraph vertices and avoids thousands of noise evaluations per frame.
+        public static float SurfaceHeight(float x, float z)
+        {
+            if (groundHeights == null || groundResolution <= 0) return Height(x,z);
+            int n = groundResolution;
+            float gx = Mathf.Clamp((x/GroundSpan+.5f)*n,0,n);
+            float gz = Mathf.Clamp((z/GroundSpan+.5f)*n,0,n);
+            int ix = Mathf.Min(n-1, Mathf.FloorToInt(gx)), iz = Mathf.Min(n-1, Mathf.FloorToInt(gz));
+            float u = gx-ix, v = gz-iz;
+            int i = iz*(n+1)+ix;
+            float a = groundHeights[i], b = groundHeights[i+1];
+            float c = groundHeights[i+n+1], d = groundHeights[i+n+2];
+            return u+v <= 1f ? a+(b-a)*u+(c-a)*v : d+(c-d)*(1f-u)+(b-d)*(1f-v);
+        }
 
         public static float Height(float x, float z)
         {
@@ -41,9 +60,9 @@ namespace Oyunbilgi.Avci
         {
             RenderSettings.skybox = sky;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.34f, 0.41f, 0.60f);
-            RenderSettings.ambientEquatorColor = new Color(0.25f, 0.26f, 0.34f);
-            RenderSettings.ambientGroundColor = new Color(0.08f, 0.08f, 0.07f);
+            RenderSettings.ambientSkyColor = new Color(0.35f, 0.43f, 0.57f);
+            RenderSettings.ambientEquatorColor = new Color(0.24f, 0.27f, 0.33f);
+            RenderSettings.ambientGroundColor = new Color(0.11f, 0.10f, 0.085f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = new Color(0.14f, 0.17f, 0.23f);
@@ -52,11 +71,11 @@ namespace Oyunbilgi.Avci
             var moon = new GameObject("Ay").AddComponent<Light>();
             moon.transform.SetParent(root);
             moon.type = LightType.Directional;
-            moon.color = new Color(0.62f, 0.72f, 1f);
-            moon.intensity = 1.45f;
+            moon.color = new Color(0.78f, 0.85f, 1f);
+            moon.intensity = 1.68f;
             moon.shadows = low ? LightShadows.None : LightShadows.Soft;
             moon.shadowStrength = 0.85f;
-            moon.transform.rotation = Quaternion.Euler(38f, -35f, 0f);
+            moon.transform.rotation = Quaternion.Euler(48f, -65f, 0f);
             RenderSettings.sun = moon;
 
             var vol = new GameObject("Son işlem").AddComponent<Volume>();
@@ -64,22 +83,24 @@ namespace Oyunbilgi.Avci
             vol.isGlobal = true;
             var p = ScriptableObject.CreateInstance<VolumeProfile>();
             var tm = p.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
-            var bl = p.Add<Bloom>(true); bl.intensity.Override(low ? 0.6f : 1.0f); bl.threshold.Override(0.85f); bl.scatter.Override(0.72f);
-            var ca = p.Add<ColorAdjustments>(true); ca.postExposure.Override(0.40f); ca.contrast.Override(12f); ca.saturation.Override(3f);
+            var bl = p.Add<Bloom>(true); bl.intensity.Override(low ? 0.38f : 0.65f); bl.threshold.Override(1.05f); bl.scatter.Override(0.58f);
+            var ca = p.Add<ColorAdjustments>(true); ca.postExposure.Override(0.30f); ca.contrast.Override(17f); ca.saturation.Override(-3f);
             var wb = p.Add<WhiteBalance>(true); wb.temperature.Override(-8f);
-            var vg = p.Add<Vignette>(true); vg.intensity.Override(0.32f); vg.smoothness.Override(0.45f);
+            var vg = p.Add<Vignette>(true); vg.intensity.Override(0.23f); vg.smoothness.Override(0.45f);
             vol.profile = p;
         }
 
         static void Ground(Transform root, Material lit, Material ground, bool low)
         {
-            int n = low ? 120 : 160; const float size = 200f;
+            int n = low ? 120 : 160; const float size = GroundSpan;
+            groundResolution = n; groundHeights = new float[(n + 1) * (n + 1)];
             var v = new Vector3[(n + 1) * (n + 1)]; var uv = new Vector2[v.Length]; var t = new int[n * n * 6];
             for (int z = 0, i = 0; z <= n; z++)
                 for (int x = 0; x <= n; x++, i++)
                 {
                     float px = (x / (float)n - 0.5f) * size, pz = (z / (float)n - 0.5f) * size;
-                    v[i] = new Vector3(px, Height(px, pz), pz); uv[i] = new Vector2(px, pz) / 3.8f;
+                    groundHeights[i] = Height(px, pz);
+                    v[i] = new Vector3(px, groundHeights[i], pz); uv[i] = new Vector2(px, pz) / 3.8f;
                 }
             for (int z = 0, k = 0; z < n; z++)
                 for (int x = 0; x < n; x++)

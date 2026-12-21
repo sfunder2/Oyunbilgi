@@ -16,6 +16,7 @@ namespace Oyunbilgi.Avci
         [Header("Editörde sahne kurulumu doldurur")]
         public Material litTemplate;
         public Material particleTemplate;
+        public Material combatTemplate;
         public Material groundTemplate, stoneTemplate, barkTemplate;
         public Material skybox;
         [Tooltip("Editörde modellerin klasörü (file://...). Web derlemesinde sitenin /avci/models/ yolu kullanılır.")]
@@ -47,8 +48,9 @@ namespace Oyunbilgi.Avci
         LineRenderer stormRing; float stormUntil;
         Models models; OrbitCamera cam; Bridge bridge;
         ParticleSystem sparks, souls, burst;
-        LineRenderer playerRing, targetRing, slash;
-        float slashUntil;
+        LineRenderer playerRing, targetRing;
+        CombatPresentation presentation;
+        public bool ReducedMotion => cam && cam.ReducedMotion;
         Material particle;
         bool quizOpen, upgradeOpen, paused, loading = true, over, started, buildFailed, bossSpawned, bossDefeated;
         int wave = 1, kills, spawnPending, level = 1, essence, nextEssence = 5;
@@ -82,20 +84,22 @@ namespace Oyunbilgi.Avci
             data.renderPostProcessing = true;
             data.antialiasing = low ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             cam = camGo.AddComponent<OrbitCamera>();
+            if (!combatTemplate) { loading = false; buildFailed = true; bridge.Event("hata", "Savaş malzemesi eksik; Unity sahnesini yeniden kur."); return; }
+            var fx = new GameObject("Savaş sunumu"); fx.transform.SetParent(transform, false);
+            presentation = fx.AddComponent<CombatPresentation>(); presentation.Init(combatTemplate, low);
 
             string url = Application.platform == RuntimePlatform.WebGLPlayer ? Origin() + "/avci/models/" : editorModelUrl;
             models = new Models(url, litTemplate);
             if (!await models.Preload("forge/hero.glb", "forge/revenant.glb", "forge/guardian.glb")) { bridge.Event("hata", "Modeller yüklenemedi."); return; }
 
             var h = new GameObject("Avcı");
-            h.transform.position = new Vector3(0, World.Height(0, -4), -4);
+            h.transform.position = new Vector3(0, World.SurfaceHeight(0, -4), -4);
             var model = await models.Spawn("forge/hero.glb", h.transform);
             Hunter = h.AddComponent<Hunter>();
             Hunter.Init(this, model, cam);
             cam.target = h.transform;
             playerRing = MakeIndicator("Avcı halkası", .045f);
             targetRing = MakeIndicator("Hedef halkası", .07f);
-            slash = MakeIndicator("Bıçak yayı", .18f);
             stormRing = MakeIndicator("Ruh fırtınası", .22f);
             soulMaterial = World.Tint(litTemplate, new Color(.30f,.95f,1f), .7f);
             soulMaterial.EnableKeyword("_EMISSION");
@@ -193,7 +197,7 @@ namespace Oyunbilgi.Avci
                 {
                     var dir = Random.insideUnitCircle.normalized * Random.Range(9.5f, 14f);
                     var flat = Vector2.ClampMagnitude(new Vector2(player.x + dir.x, player.z + dir.y), World.ArenaRadius - .6f);
-                    var candidate = new Vector3(flat.x, World.Height(flat.x, flat.y), flat.y);
+                    var candidate = new Vector3(flat.x, World.SurfaceHeight(flat.x, flat.y), flat.y);
                     float score = Mathf.Min(11.5f, Vector3.Distance(player, candidate));
                     if (score > best) { best = score; near = candidate; }
                 }
@@ -272,7 +276,7 @@ namespace Oyunbilgi.Avci
                     if ((t.position - target).sqrMagnitude > .22f * .22f) continue;
                     float damage = Mathf.Min(e.hp, 11f + stormRank * 4f + Hunter.SpiritBonus);
                     e.Hit(damage, Hunter.transform.position);
-                    Emit(sparks, target, 5); HitFeedback(target + Vector3.up * .5f, damage, false);
+                    Emit(sparks, target, 5); presentation.Impact(e.transform.position, target - Hunter.transform.position, false, true); HitFeedback(target + Vector3.up * .5f, damage, false);
                     Hunter.focus = Mathf.Min(100f, Hunter.focus + 2f);
                 }
                 bolt.go.SetActive(false); boltPool.Push(bolt.go); bolts.RemoveAt(i);
@@ -435,21 +439,25 @@ namespace Oyunbilgi.Avci
         public void PlayerStrike(Vector3 pos, Vector3 fwd, float mult, float reach, int combo)
         {
             bool heavy = combo == 3, any = false; int visibleHits = 0;
-            DrawSlash(pos, fwd, reach, heavy);
+            presentation.Slash(pos, fwd, reach, combo, Hunter.Gear.weapon.id);
             foreach (var e in enemies)
             {
                 if (!e || !e.Targetable) continue;
                 var d = e.transform.position - pos; d.y = 0;
-                if (d.magnitude > reach + (e.elite ? .4f : 0f) || Vector3.Angle(fwd, d) > (heavy ? 120f : 87f)) continue;
+                if (!CombatRules.InSector(fwd, d, reach + (e.elite ? .4f : 0f), CombatRules.BladeHalfAngle(combo))) continue;
                 float damage = Mathf.Min(e.hp, (Hunter.BladeDamage + Random.Range(0f, 4f)) * mult);
                 e.Hit(damage, pos); any = true;
                 Emit(sparks, e.transform.position + Vector3.up * 1.1f, heavy ? 12 : 6);
-                if (visibleHits++ < 8) HitFeedback(e.transform.position + Vector3.up * 1.6f, damage, heavy);
+                if (visibleHits++ < 8)
+                {
+                    presentation.Impact(e.transform.position, d, heavy);
+                    HitFeedback(e.transform.position + Vector3.up * 1.6f, damage, heavy);
+                }
             }
             if (any)
             {
                 Hunter.focus = Mathf.Min(100f, Hunter.focus + 7f * mult);
-                if (heavy) cam.Shake(.28f); // never slow or stop ordinary movement for impact
+                cam.Impact(fwd, heavy ? .38f : .16f); // local camera feedback only; movement and encounter clock never stop
                 Sound(heavy ? "agir" : "hit");
                 bridge.Event("kombo", combo.ToString());
             }
@@ -464,6 +472,7 @@ namespace Oyunbilgi.Avci
         }
 
         public void Telegraph(Skeleton s) => Sound("telegraph");
+        public void DashEffect(Vector3 p, Vector3 direction) => presentation.Dash(p, direction);
 
         public void Killed(Skeleton s)
         {
@@ -471,7 +480,8 @@ namespace Oyunbilgi.Avci
             DropEssence(s.transform.position, s.elite ? 12 : 1);
             DropGear(s.transform.position, ForgeGear.DropAt(kills));
             Emit(souls, s.transform.position + Vector3.up, s.elite ? 28 : 6);
-            if (s.elite) { bossDefeated = true; Hunter.hp = Mathf.Min(Hunter.maxHp, Hunter.hp + 25); bridge.Event("elit-yenildi", ""); }
+            if (s.elite) { bossDefeated = true; Hunter.hp = Mathf.Min(Hunter.maxHp, Hunter.hp + 25); bridge.Event("elit-yenildi", ""); presentation.Shock(s.transform.position, 3.5f, new Color(1f,.54f,.18f)); Sound("elite-down"); }
+            else Sound("kill");
         }
 
         public void OnPlayerHurt(float dmg) { cam.Shake(.65f); Sound("hurt"); bridge.Event("yara", Mathf.RoundToInt(dmg).ToString()); }
@@ -511,7 +521,8 @@ namespace Oyunbilgi.Avci
             if (over || Hunter.Dead) yield break;
             var p = Hunter.transform.position;
             Emit(burst, p + Vector3.up * 0.5f, 120);
-            cam.Shake(1f); Sound("crit");
+            presentation.Shock(p, 7f, new Color(1f,.72f,.24f));
+            cam.Shake(.65f); Sound("crit");
             foreach (var e in enemies)
                 if (e && e.Targetable && (e.transform.position - p).magnitude < 7f)
                 {
@@ -524,6 +535,7 @@ namespace Oyunbilgi.Avci
         {
             if (Paused) return;
             DrawRing(stormRing, p, radius, new Color(.22f, .85f, 1f, .95f));
+            presentation.Shock(p, radius, new Color(.22f,.85f,1f));
             stormUntil = Time.unscaledTime + .24f;
             Emit(burst, p + Vector3.up * .6f, 35);
             int hit = 0;
@@ -556,7 +568,7 @@ namespace Oyunbilgi.Avci
                 case "bilgi": TryBilgiVurusu(); break;
                 case "durdur": if (!quizOpen && !upgradeOpen && !lootOpen && started && !over) { Hunter.ClearInput(); paused = true; Time.timeScale = 0f; } break;
                 case "devam": if (!quizOpen && !upgradeOpen && !lootOpen && started && !over) { paused = false; Time.timeScale = 1f; } break;
-                case "az-hareket": if (cam) cam.ReducedMotion = true; break;
+                case "az-hareket": if (cam) cam.ReducedMotion = true; if (presentation) presentation.ReducedMotion = true; break;
                 case "yeniden": Time.timeScale = 1f; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); break;
                 default: Hunter?.HtmlAction(a); break;
             }
@@ -595,36 +607,22 @@ namespace Oyunbilgi.Avci
             {
                 float angle = i / (float)line.positionCount * Mathf.PI * 2f;
                 float x = center.x + Mathf.Cos(angle) * radius, z = center.z + Mathf.Sin(angle) * radius;
-                line.SetPosition(i, new Vector3(x, World.Height(x, z) + .07f, z));
+                line.SetPosition(i, new Vector3(x, World.SurfaceHeight(x, z) + .07f, z));
             }
-        }
-
-        void DrawSlash(Vector3 pos, Vector3 fwd, float reach, bool heavy)
-        {
-            slash.loop = false; slash.widthMultiplier = heavy ? .24f : .16f;
-            var color = heavy ? new Color(1f,.57f,.16f,1f) : new Color(.95f,.86f,.55f,1f);
-            slash.startColor = color; slash.endColor = new Color(color.r,color.g,color.b,.12f);
-            for (int i = 0; i < slash.positionCount; i++)
-            {
-                float a = Mathf.Lerp(heavy ? -115f : -83f, heavy ? 115f : 83f, i / (float)(slash.positionCount - 1));
-                var dir = Quaternion.AngleAxis(a, Vector3.up) * fwd;
-                slash.SetPosition(i, pos + dir * reach * .83f + Vector3.up * .95f);
-            }
-            slash.enabled = true; slashUntil = Time.unscaledTime + (heavy ? .22f : .14f);
         }
 
         void LateUpdate()
         {
             if (loading || !Hunter) return;
-            if (slash && Time.unscaledTime >= slashUntil) slash.enabled = false;
+            if (presentation) presentation.RenderFrame(Hunter, enemies, Time.unscaledDeltaTime);
             if (stormRing && Time.unscaledTime >= stormUntil) stormRing.enabled = false;
             if (over || Hunter.Dead)
             {
                 playerRing.enabled = false; targetRing.enabled = false; return;
             }
-            DrawRing(playerRing, Hunter.transform.position, .62f, new Color(.35f,.85f,.91f,.85f));
+            DrawRing(playerRing, Hunter.transform.position, .62f, new Color(.35f,.85f,.91f,.65f));
             var target = PickTarget(Hunter.transform.position, Vector3.zero, Hunter.BladeReach);
-            if (target) DrawRing(targetRing, target.transform.position, target.elite ? .85f : .55f, new Color(1f,.64f,.26f,.9f));
+            if (target) DrawRing(targetRing, target.transform.position, target.elite ? .85f : .55f, new Color(1f,.64f,.26f,.75f));
             else targetRing.enabled = false;
         }
 
