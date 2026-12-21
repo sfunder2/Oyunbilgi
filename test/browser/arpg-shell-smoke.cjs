@@ -16,7 +16,8 @@ async function run(){
     server.listen(0,'127.0.0.1');await once(server,'listening');
     const origin='http://127.0.0.1:'+server.address().port;
     browser=await chromium.launch({executablePath:process.env.ARENA_CHROMIUM});
-    for(const viewport of [{width:390,height:844},{width:844,height:390}]){
+    for(const mode of ["arpg","horde"]) for(const viewport of [{width:390,height:844},{width:844,height:390}]){
+      const horde=mode==="horde";
       const context=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1});
       const page=await context.newPage();
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -25,13 +26,16 @@ async function run(){
         const original=HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext=function(type,...rest){return type==='webgl2'?{}:original.call(this,type,...rest);};
       });
-      await page.route('**/unity/avci-arpg/Build/avci-arpg.loader.js',route=>{
+      await page.route('**/unity/avci-'+mode+'/Build/avci-'+mode+'.loader.js',route=>{
         if(route.request().method()==='HEAD')return route.fulfill({status:200,body:''});
+        const version=horde?'horde-survivor-1':'isometric-arpg-1';
+        const hud=horde?{hp:80,maxHp:100,focus:100,potions:2,wave:1,kills:4,left:14,level:1,essence:4,nextEssence:5,seconds:7,duration:180,bossHp:0,bossMax:0,dodge:0}
+          :{hp:80,maxHp:100,focus:100,potions:2,wave:1,kills:0,left:3,seals:0,bossHp:0,bossMax:0,dodge:0};
         return route.fulfill({status:200,contentType:'application/javascript',body:
-          "window.mockMessages=[]; window.createUnityInstance=async()=>{setTimeout(()=>{window.OyunUnity.event('surum','isometric-arpg-1');window.OyunUnity.ready();window.OyunUnity.hud(JSON.stringify({hp:80,maxHp:100,focus:100,potions:2,wave:1,kills:0,left:3,seals:0,bossHp:0,bossMax:0,dodge:0}));},50);return {SendMessage:(o,m,a)=>window.mockMessages.push([m,a])};};"
+          "window.mockMessages=[]; window.createUnityInstance=async()=>{setTimeout(()=>{window.OyunUnity.event('surum',"+JSON.stringify(version)+");window.OyunUnity.ready();window.OyunUnity.hud("+JSON.stringify(JSON.stringify(hud))+");},50);return {SendMessage:(o,m,a)=>window.mockMessages.push([m,a])};};"
         });
       });
-      await page.goto(origin+'/avci-arpg.html');
+      await page.goto(origin+'/avci-'+mode+'.html');
       await page.locator('#begin').waitFor({state:'visible'});
       await page.locator('#begin').tap();
       await page.locator('#touch').waitFor({state:'visible'});
@@ -51,19 +55,32 @@ async function run(){
       const messages=await page.evaluate(()=>window.mockMessages.map(m=>m[1]));
       assert.ok(messages.includes('basla'));
       assert.ok(messages.some(x=>x.startsWith('hareket|')&&!x.startsWith('hareket|0.000|0.000')));
-      assert.ok(messages.includes('saldir-basla'));assert.ok(messages.includes('saldir-bitir'));
+      if(horde)assert.ok(messages.includes('saldir'));else assert.ok(messages.includes('saldir-basla'));
+      assert.ok(messages.includes('saldir-bitir'));
       assert.ok(messages.includes('hareket|0.000|0.000'));
       await page.evaluate(()=>window.OyunUnity.event('hasar',JSON.stringify({x:.5,y:.5,amount:31,heavy:true})));
       await page.getByText('AĞIR 31',{exact:true}).waitFor();
       await page.locator('#pauseBtn').tap();await page.locator('#paused').waitFor();
       assert.equal(await page.locator('#touch').isVisible(),false);
       await page.locator('#resume').tap();await page.locator('#touch').waitFor({state:'visible'});
-      await page.evaluate(()=>window.OyunUnity.event('bitti',JSON.stringify({wave:3,seals:3,kills:12,success:true})));
-      await page.getByRole('heading',{name:'Mezarlık kurtarıldı'}).waitFor();
+      if(horde){
+        assert.equal(await page.locator('#survivalTime').textContent(),'02:53');
+        await page.evaluate(()=>window.OyunUnity.event('gelisim','2|0|0|0'));
+        await page.locator('#upgrade').waitFor();
+        assert.equal(await page.locator('#touch').isVisible(),false);
+        await page.getByRole('button',{name:/Ruh Fırtınası/}).tap();
+        assert.equal(await page.locator('#upgradeOpts button:disabled').count(),3);
+        assert.equal(await page.evaluate(()=>window.mockMessages.filter(m=>m[1]==='gelisim|2').length),1);
+        await page.evaluate(()=>window.OyunUnity.event('gelisim-onay','2'));
+        await page.locator('#upgrade').waitFor({state:'hidden'});
+        await page.locator('#touch').waitFor({state:'visible'});
+      }
+      await page.evaluate(()=>window.OyunUnity.event('bitti',JSON.stringify({wave:3,seals:3,kills:12,level:4,seconds:180,success:true})));
+      await page.getByRole('heading',{name:horde?'Muhafız yenildi':'Mezarlık kurtarıldı'}).waitFor();
       assert.deepEqual(errors,[]);
       await context.close();
     }
-    console.log('ARPG shell portrait + landscape: PASS (mock bridge; no Unity gameplay)');
+    console.log('ARPG + Horde shell portrait + landscape: PASS (mock bridge; no Unity gameplay)');
   }finally{
     if(browser)await browser.close();
     server.closeAllConnections?.();

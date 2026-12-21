@@ -97,10 +97,10 @@ namespace Oyunbilgi.Avci
             var ember = World.Tint(lit, new Color(.52f,.29f,.12f));
             // No extra point lights: these jewel-colored lantern inserts are decorative.
 
-            // Preserve the same twelve spawn positions and inward offset as the previous release.
+            // Keep gravestones beyond the walkable boundary: a horde run needs unobstructed lanes.
             for (int i = 0; i < 12; i++)
             {
-                float a = i / 12f * Mathf.PI * 2f + .2f, r = World.ArenaRadius - 2.5f + (i % 2) * 1.5f;
+                float a = i / 12f * Mathf.PI * 2f + .2f, r = World.ArenaRadius + 1.6f + (i % 2) * 1.3f;
                 var p = new Vector3(Mathf.Cos(a)*r, 0, Mathf.Sin(a)*r);
                 graves.Add(p + (Vector3.zero - p).normalized * 1.3f);
                 var pos = AtGround(p);
@@ -117,6 +117,23 @@ namespace Oyunbilgi.Avci
                 // Grave bed extends outward; no tall obstacle at the skeleton's inward spawn.
                 Local(b, block, stone, pos, face, new Vector3(0,.04f,-.82f), new Vector3(.96f,.14f,1.35f));
                 Local(b, block, moss, pos, face, new Vector3(0,.115f,-.82f), new Vector3(.75f,.035f,1.05f));
+            }
+
+            // Low broken stone rim makes the movement boundary readable even on a phone.
+            // A flat concentric ritual floor marks the center without blocking characters.
+            for (int i = 0; i < 76; i++)
+            {
+                float angle = i * Mathf.PI * 2f / 76f;
+                var pos = AtGround(new Vector3(Mathf.Sin(angle) * World.ArenaRadius, 0, Mathf.Cos(angle) * World.ArenaRadius));
+                b.Add(block, i % 7 == 0 ? dark : stone, pos + Vector3.up * .04f,
+                    new Vector3(1.22f,.09f,.48f), Quaternion.Euler(0, angle * Mathf.Rad2Deg, 0));
+            }
+            for (int i = 0; i < 24; i++)
+            {
+                float angle = i * Mathf.PI * 2f / 24f;
+                var pos = AtGround(new Vector3(Mathf.Sin(angle) * 3.5f, 0, Mathf.Cos(angle) * 3.5f));
+                b.Add(block, i % 3 == 0 ? dark : stone, pos + Vector3.up * .025f,
+                    new Vector3(.78f,.05f,.30f), Quaternion.Euler(0, angle * Mathf.Rad2Deg, 0));
             }
 
             // A ruined ceremonial gate in the distance, fully outside the playable circle.

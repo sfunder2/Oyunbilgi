@@ -1,5 +1,6 @@
 # Gölge Avcısı 2.0 — izometrik ARPG, ilk oynanış dilimi
 
+> Bu belge PR #78 yayımlanmış sürümünü anlatır. Yeni kaynak ve bağımsız Gece Hücumu derlemesi için [unity-horde.md](unity-horde.md) kılavuzuna bakın.
 **Durum:** kaynak kodu denemesi. Unity Editor ile C# derlemesi, gerçek WebGL
 ve cihaz testi henüz zorunlu. Eski canlı sürüm ve WebGL dosyaları korunur;
 yeni deneme bağımsız olarak `/avci-arpg.html` adresini kullanır. Binary yoksa
