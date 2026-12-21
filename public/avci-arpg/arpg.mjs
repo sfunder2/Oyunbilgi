@@ -3,11 +3,13 @@ import { clock, upgradeChoices } from './horde-ui.mjs';
 import { readOffer, readLoadout, rarityLabel, gearArt } from './forge-ui.mjs';
 import { createCombatAudio } from './combat-audio.mjs';
 import { CLASSES, STORAGE_KEY, findClass, readClassList, savedClass } from './classes.mjs';
+import { createBag } from './bag-ui.mjs';
 const HORDE = document.body.dataset.mode === 'horde';
 const FORGE = document.body.dataset.forge === 'true';
 const BUILD = FORGE ? '/unity/avci-forge/Build/avci-forge' : HORDE ? '/unity/avci-horde/Build/avci-horde' : '/unity/avci-arpg/Build/avci-arpg';
 const $ = s => document.querySelector(s);
 const canvas = $('#unity');
+const BAG = FORGE ? createBag({ $, token: () => localStorage.getItem('oyunbilgi.token'), toast: (m, ms) => toast(m, ms) }) : null; // kalıcı çanta (sunucu)
 let unity = null, ready = false, protocol = false, playing = false, focusFull = false;
 let touch = matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints > 0;
 const reduceMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -66,7 +68,7 @@ function applyClassLabels(c) {
   if (t && offeredClasses.length) t.textContent = (touch ? 'Sol başparmakla hareket et; ' : 'WASD ile hareket et; ') + c.primary.toLocaleLowerCase('tr') + ' otomatik. ' + c.evade + (touch ? ' düğmesi' : ' için Boşluk') + ' sınıfına özgü kaçınmadır.';
 }
 const lootOpen = () => FORGE && !$('#loot').hidden;
-const canInput = () => !lootOpen() && !upgradeOpen() && ready && protocol && playing && $('#intro').hidden && $('#quiz').hidden && $('#paused').hidden && $('#end').hidden;
+const canInput = () => !BAG?.isOpen() && !lootOpen() && !upgradeOpen() && ready && protocol && playing && $('#intro').hidden && $('#quiz').hidden && $('#paused').hidden && $('#end').hidden;
 function setTouch(value) {
   touch = value;
   document.body.classList.toggle('touch-mode', touch);
@@ -378,7 +380,7 @@ $('#begin').onclick=()=>{
   if (!ready || !protocol) return;
   SND.unlock(); releaseInputs(); $('#intro').hidden=true; playing=true; $('#pauseBtn').hidden=false;
   if (FORGE && offeredClasses.includes(pickedClass)) action('sinif|'+pickedClass);
-  action('basla'); setTouch(touch); canvas.focus(); toast(HORDE?'Ruh cevherlerini topla':'Birinci mührü koruyanları yen');
+  action('basla'); BAG?.start(); setTouch(touch); canvas.focus(); toast(HORDE?'Ruh cevherlerini topla':'Birinci mührü koruyanları yen');
 };
 function pause(on) {
   if (!playing || lootOpen() || upgradeOpen() || !$('#quiz').hidden || !$('#end').hidden) return;
@@ -409,7 +411,7 @@ function showEnd(json) {
   const fallen=(FORGE&&offeredClasses.length&&findClass(s.cls)?.title)||'Avcı';
   $('#endTitle').textContent=s.success?(HORDE?'Muhafız yenildi':'Mezarlık kurtarıldı'):fallen+' düştü';
   $('#endText').textContent=HORDE ? clock(s.seconds)+' hayatta kaldın · Seviye '+(s.level||1)+' · '+(s.kills||0)+' düşman yenildi' : (s.seals||0)+'/3 mühür kırıldı · '+(s.kills||0)+' düşman yenildi';
-  $('#end').hidden=false; $('#again').focus();
+  $('#end').hidden=false; $('#again').focus(); BAG?.finish(s);
 }
 $('#again').onclick=()=>{
   releaseInputs(); playing=false; ready=false; protocol=false; clearQuiz(); $('#end').hidden=true;

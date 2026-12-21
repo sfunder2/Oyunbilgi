@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gölge Avcısı · Yetenek ağacı · Oyunbilgi</title>
+  <meta name="description" content="Gölge Avcısı yetenek ağacı: seviye atladıkça puan kazan, üç daldan birinde uzmanlaş.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0e1412">
+  <link rel="stylesheet" href="/avci-yetenek/yetenek.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="/avci-forge.html" aria-label="Oyuna dön">‹ Oyun</a>
+    <div class="title">
+      <p class="eyebrow">Gölge Avcısı</p>
+      <h1>Yetenek ağacı</h1>
+    </div>
+    <div class="points" aria-live="polite">
+      <span class="pt-big"><b id="ptAvail">0</b><small>puan</small></span>
+      <span class="pt-meta">Seviye <b id="ptLevel">1</b> · <span id="ptSpent">0</span>/<span id="ptMax">0</span> harcandı</span>
+    </div>
+  </header>
+
+  <nav class="classes" id="classTabs" role="tablist" aria-label="Sınıf"></nav>
+  <nav class="branch-chips" id="branchChips" aria-label="Dallar"></nav>
+
+  <main class="stage" id="stage" tabindex="-1" aria-label="Yetenek ağacı. Sürükleyerek kaydır, tekerlek ya da iki parmakla yakınlaştır.">
+    <div class="world" id="world">
+      <svg class="links" id="links" aria-hidden="true"></svg>
+      <div id="nodes"></div>
+    </div>
+  </main>
+
+
+  <aside class="detail" id="detail" hidden aria-live="polite">
+    <button type="button" class="close" id="detailClose" aria-label="Kapat">×</button>
+    <p class="eyebrow" id="dBranch"></p>
+    <h2 id="dName"></h2>
+    <div class="pips" id="dPips"></div>
+    <p id="dDesc"></p>
+    <p class="effect" id="dEffect"></p>
+    <p class="reason" id="dReason"></p>
+    <button type="button" class="primary" id="dLearn">Aç</button>
+  </aside>
+
+  <div class="zoom" aria-label="Yakınlaştırma">
+    <button type="button" id="zoomIn" aria-label="Yakınlaştır">+</button>
+    <button type="button" id="zoomOut" aria-label="Uzaklaştır">−</button>
+    <button type="button" id="zoomFit" aria-label="Tamamını göster">⤢</button>
+  </div>
+
+  <section class="sheet" id="footer">
+    <div class="summary" id="summary" aria-label="Toplam etkiler"></div>
+    <button type="button" class="secondary" id="resetBtn">Sıfırla</button>
+  </section>
+
+  <section id="guest" class="banner" hidden>
+    <span>Göz atıyorsun. Puan harcamak ve kaydetmek için giriş yap.</span>
+    <a class="primary small" href="/">Giriş yap</a>
+  </section>
+
+  <section id="confirm" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+    <div class="panel">
+      <h2 id="cfTitle"></h2>
+      <p id="cfText"></p>
+      <div class="row"><button type="button" class="secondary" id="cfNo">Vazgeç</button><button type="button" class="primary" id="cfYes">Onayla</button></div>
+    </div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/avci-yetenek/yetenek.mjs?v=1"></script>
+</body>
+</html>

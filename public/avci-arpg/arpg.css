@@ -162,3 +162,27 @@ body[data-class=buyucu] .action.dodge{background:radial-gradient(circle at 40% 3
 }
 body[data-mana=true] .gear-strip{transform:translateY(30px)}
 @media(max-height:420px) and (orientation:landscape){body[data-mana=true] .gear-strip{transform:translateY(24px)}}
+/* Kalıcı çanta ve koşu sonu ganimeti */
+[data-rarity=legendary]{color:#ffc874}
+.bag-panel{display:grid;gap:10px;width:min(100%,600px)}
+.bag-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bag-head .secondary{min-height:38px;padding:6px 14px}
+.bag-gold{color:var(--gold);font-weight:650}
+.bag-list{display:grid;gap:8px;max-height:min(56vh,520px);overflow:auto;padding-right:2px}
+.bag-item{display:grid;grid-template-columns:auto 1fr;gap:6px 11px;align-items:center;padding:9px;background:#101b19;border:1px solid #97876d50;border-radius:5px}
+.bag-item[data-rarity=rare]{border-color:#6daed080}
+.bag-item[data-rarity=epic]{border-color:#a772d790;background:linear-gradient(150deg,#2b1f35,#101b19)}
+.bag-item[data-rarity=legendary]{border-color:#e0a54ab0;background:linear-gradient(150deg,#3a2b15,#101b19)}
+.bag-item.equipped{box-shadow:inset 3px 0 0 var(--gold)}
+.bag-item .gear-art{width:58px}
+.bag-item .gear-art[hidden]{display:block;visibility:hidden}
+.bag-body{display:grid;gap:3px;min-width:0}
+.bag-body small{font-size:.68rem;color:#c4c2b5;letter-spacing:.04em}
+.bag-body p{margin:0;font-size:.78rem;color:#e2dcd0}
+.bag-actions{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+.bag-actions button{min-height:38px;padding:6px 14px}
+.end-loot{display:grid;gap:7px;width:100%;text-align:left}
+.end-loot .bag-item{padding:7px}
+@media(max-height:420px) and (orientation:landscape){.bag-list{max-height:48vh}.bag-item .gear-art{width:44px}}
+.end-loot{max-height:38vh;overflow:auto}
+@media(max-height:500px){.end-loot{max-height:30vh;gap:5px}.end-loot .bag-item{padding:4px 7px}.end-loot .bag-item p{display:none}.end-loot .gear-art{width:30px}}
