@@ -30,29 +30,54 @@ test('ARPG damage feedback rejects invalid viewport or damage; renders actual nu
   for (const invalid of ['3','{"x":-1,"y":0.5,"amount":20}','{"x":0.5,"y":1.1,"amount":20}','{"x":0.5,"y":0.5,"amount":"90"}','{"x":0.5,"y":0.5,"amount":-1}']) assert.equal(readHit(invalid),null);
 });
 
-test('ARPG source: finite mission, bridge version, input release and isolated build target',()=>{
+test('Horde UI formats elapsed time and validates upgrade offers without inventing progress',async()=>{
+  const {clock,upgradeChoices}=await import('../public/avci-arpg/horde-ui.mjs');
+  assert.equal(clock(180),'03:00');assert.equal(clock(61.9),'01:01');assert.equal(clock(-5),'00:00');assert.equal(clock(Infinity),'00:00');
+  const first=upgradeChoices('2|0|0|0');assert.equal(first.level,2);assert.equal(first.choices.length,3);
+  const third=upgradeChoices('4|1|0|1');assert.deepEqual(third.choices.map(c=>c[2]),[1,0,1]);
+  assert.match(upgradeChoices('11|0|9|0').choices[1][1],/azami can/);
+  for(const bad of [null,'2|||','2|1|0|0','3|-1|2|0','NaN|0|0|0','1|0|0|0','2|0|0|0|0'])assert.equal(upgradeChoices(bad),null);
+});
+
+test('Horde source: continuous pressure, movement during swings, bounded objects and distinct build',()=>{
   const game=read('unity/com.oyunbilgi.avci/Runtime/AvciGame.cs');
   const hunter=read('unity/com.oyunbilgi.avci/Runtime/Hunter.cs');
   const camera=read('unity/com.oyunbilgi.avci/Runtime/OrbitCamera.cs');
   const editor=read('unity/com.oyunbilgi.avci/Editor/AvciBuild.cs');
   const ui=read('public/avci-arpg/arpg.mjs');
-  assert.match(game,/FinalWave = 3/);
-  assert.match(game,/if \(wave == FinalWave\) \{ Finish\(true\)/);
+  const models=read('unity/com.oyunbilgi.avci/Runtime/Models.cs');
+  assert.match(game,/RunSeconds = 180f/);
+  assert.match(game,/BossAt = 150f/);
+  assert.match(game,/elapsed >= RunSeconds && bossDefeated/);
   assert.match(game,/public void OnPlayerDied\(\) => Finish\(false\)/);
-  assert.match(game,/spawnPending == 0/);
-  assert.match(game,/bridge\.Event\("surum", "isometric-arpg-1"\)/);
+  assert.match(game,/liveCap = low \? 28 : 46/);
+  assert.match(game,/live < target && spawnPending < 2/);
+  assert.match(game,/pooled\.Push\(s\)/);
+  assert.match(game,/drops.Count >= DropCap/);
+  assert.match(game,/bolts.Count < 5/);
+  assert.match(game,/e.Generation == bolt.generation/);
+  assert.match(game,/essence -= nextEssence/);
+  assert.match(game,/!upgradeOpen \|\| option < 0 \|\| option > 2/);
+  assert.match(game,/bridge\.Event\("surum", "horde-survivor-1"\)/);
+  assert.match(ui,/data === 'horde-survivor-1'/);
   assert.match(ui,/data === 'isometric-arpg-1'/);
   assert.match(camera,/view\.orthographic = true/);
-  assert.match(hunter,/MaxLunge = 1\.65f/);
+  assert.match(hunter,/speed = 8\.2f/);
+  assert.match(hunter,/Move\(direction.normalized \* speed \* magnitude \* dt\)/);
+  assert.ok(hunter.indexOf('Move(direction.normalized') < hunter.indexOf('if (hitT >= 0)'));
+  assert.match(hunter,/anim.Upper\(Combo/);
+  assert.match(models,/AddMixingTransform\(spine, true\)/);
+  assert.match(models,/RefineHeads\(root, name == "avci.glb" \? \.66f : \.78f\)/);
+  assert.match(models,/!mesh.isReadable/);
   assert.match(hunter,/webMoveExpires = Time\.unscaledTime \+ \.35f/);
-  assert.match(hunter,/webHeldExpires = Time\.unscaledTime \+ \.5f/);
+  assert.doesNotMatch(game,/Time\.timeScale = \.12f/);
   assert.doesNotMatch(hunter,/Cursor\.lockState/);
   assert.match(ui,/pointercancel/);assert.match(ui,/lostpointercapture/);assert.match(ui,/input-reset/);
   assert.match(ui,/\/api\/avci\/soru/);assert.match(ui,/\/api\/avci\/cevap/);
+  assert.match(ui,/\/unity\/avci-horde\/Build\/avci-horde/);
   assert.match(ui,/\/unity\/avci-arpg\/Build\/avci-arpg/);
-  assert.match(editor,/Path\.Combine\(repo, "public", "unity", "avci-arpg"\)/);
+  assert.match(editor,/Path\.Combine\(repo, "public", "unity", "avci-horde"\)/);
   assert.match(editor,/PlayerSettings\.WebGL\.wasm2023 = false/);
-  // The old page must still reference its original build and wrapper.
   assert.match(read('public/avci-unity/avci-unity.js'),/\/unity\/avci\/Build\//);
 });
 
@@ -62,7 +87,7 @@ test('HTTP: isolated ARPG beta HTML, ES modules, stylesheet, old Unity route and
   try{
     await new Promise(resolve=>srv.server.listen(0,resolve));
     const base='http://127.0.0.1:'+srv.server.address().port;
-    for(const p of ['/avci-arpg.html','/avci-arpg/arpg.mjs','/avci-arpg/input.mjs','/avci-arpg/arpg.css','/avci-unity.html']){
+    for(const p of ['/avci-arpg.html','/avci-horde.html','/avci-arpg/arpg.mjs','/avci-arpg/input.mjs','/avci-arpg/horde-ui.mjs','/avci-arpg/arpg.css','/avci-unity.html']){
       const response=await fetch(base+p);
       assert.equal(response.status,200,p);
       if(p.endsWith('.mjs'))assert.match(response.headers.get('content-type'),/javascript/);
@@ -70,6 +95,9 @@ test('HTTP: isolated ARPG beta HTML, ES modules, stylesheet, old Unity route and
     }
     const page=await(await fetch(base+'/avci-arpg.html')).text();
     for(const id of ['joystick','attackBtn','dodgeBtn','bilgiBtn','potionBtn','intro','end','seals','damage']) assert.ok(page.includes('id="'+id+'"'),id);
+    const horde=await(await fetch(base+'/avci-horde.html')).text();
+    for(const id of ['joystick','attackBtn','dodgeBtn','bilgiBtn','potionBtn','upgrade','upgradeOpts','essenceBar','survivalTime','runBar']) assert.ok(horde.includes('id="'+id+'"'),id);
+    assert.match(horde,/data-mode="horde"/);
     const previous=await fetch(base+'/unity/avci/Build/avci.wasm.br',{method:'HEAD'});
     assert.equal(previous.status,200);
     assert.equal(previous.headers.get('content-encoding'),'br');
@@ -77,6 +105,9 @@ test('HTTP: isolated ARPG beta HTML, ES modules, stylesheet, old Unity route and
     // New build can be supplied later from the Mac; before it exists the loader must clearly fail.
     if (!fs.existsSync(path.join(root,'public/unity/avci-arpg/Build/avci-arpg.loader.js'))) assert.equal(newLoader.status,404);
     else assert.equal(newLoader.status,200);
+    const hordeLoader=await fetch(base+'/unity/avci-horde/Build/avci-horde.loader.js',{method:'HEAD'});
+    if (!fs.existsSync(path.join(root,'public/unity/avci-horde/Build/avci-horde.loader.js'))) assert.equal(hordeLoader.status,404);
+    else assert.equal(hordeLoader.status,200);
   }finally{
     srv.server.closeAllConnections?.();
     await new Promise(resolve=>srv.server.close(resolve));

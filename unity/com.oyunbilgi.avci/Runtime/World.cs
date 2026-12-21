@@ -53,7 +53,7 @@ namespace Oyunbilgi.Avci
             moon.transform.SetParent(root);
             moon.type = LightType.Directional;
             moon.color = new Color(0.62f, 0.72f, 1f);
-            moon.intensity = 1.25f;
+            moon.intensity = 1.45f;
             moon.shadows = low ? LightShadows.None : LightShadows.Soft;
             moon.shadowStrength = 0.85f;
             moon.transform.rotation = Quaternion.Euler(38f, -35f, 0f);
@@ -163,7 +163,7 @@ namespace Oyunbilgi.Avci
         static void Campfire(Transform root, Material lit, Material particle, bool low)
         {
             cyl ??= prim(PrimitiveType.Cylinder);
-            var t = new GameObject("Kamp ateşi").transform; t.SetParent(root); t.position = new Vector3(0, Height(0, 0), 0);
+            var t = new GameObject("Kamp ateşi").transform; t.SetParent(root); t.position = new Vector3(-4f, Height(-4f, 18.2f), 18.2f);
             var wood = Tint(lit, new Color(0.22f, 0.14f, 0.09f));
             for (int i = 0; i < 5; i++)
                 Part(t, cyl, wood, new Vector3(0, 0.15f, 0), new Vector3(0.12f, 0.55f, 0.12f), Quaternion.Euler(70f, i * 72f, 0));

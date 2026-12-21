@@ -61,7 +61,7 @@ namespace Oyunbilgi.Avci.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
 
             PlayerSettings.companyName = "Oyunbilgi";
-            PlayerSettings.productName = "Gölge Avcısı 2.0";
+            PlayerSettings.productName = "Gölge Avcısı: Gece Hücumu";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = false;
@@ -94,10 +94,20 @@ namespace Oyunbilgi.Avci.Editor
         {
             if (!File.Exists(ScenePath)) Setup();
             var repo = RepoRoot();
-            outDir ??= repo != null ? Path.Combine(repo, "public", "unity", "avci-arpg") : "Builds/avci-arpg";
-            if (repo != null && string.Equals(Path.GetFullPath(outDir).TrimEnd(Path.DirectorySeparatorChar),
-                Path.GetFullPath(Path.Combine(repo, "public", "unity", "avci")), StringComparison.OrdinalIgnoreCase))
-                throw new Exception("ARPG denemesi mevcut Unity sürümünün üzerine derlenemez. avci-arpg klasörünü kullan.");
+            outDir ??= repo != null ? Path.Combine(repo, "public", "unity", "avci-horde") : "Builds/avci-horde";
+            if (repo != null)
+            {
+                // Protect the two published builds and their parent directories.
+                var output = Path.GetFullPath(outDir).TrimEnd(Path.DirectorySeparatorChar);
+                foreach (var old in new[] { "avci", "avci-arpg" })
+                {
+                    var published = Path.GetFullPath(Path.Combine(repo, "public", "unity", old));
+                    if (string.Equals(output, published, StringComparison.OrdinalIgnoreCase) ||
+                        output.StartsWith(published + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+                        published.StartsWith(output + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                        throw new Exception("Gece Hücumu mevcut Unity sürümlerinin üzerine derlenemez. avci-horde klasörünü kullan.");
+                }
+            }
             if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
@@ -109,7 +119,7 @@ namespace Oyunbilgi.Avci.Editor
             var s = report.summary;
             Debug.Log($"[Oyunbilgi] WebGL derlemesi: {s.result}, {s.totalSize / 1048576f:0.0} MB, {s.totalTime.TotalSeconds:0} sn -> {outDir}");
             if (s.result != BuildResult.Succeeded) return false;
-            // Siteye yalnızca Build klasörü gerekir: sayfa public/avci-arpg.html'dir.
+            // Siteye yalnızca Build klasörü gerekir: sayfa public/avci-horde.html'dir.
             foreach (var f in new[] { "index.html" }) { var p = Path.Combine(outDir, f); if (File.Exists(p)) File.Delete(p); }
             var tpl = Path.Combine(outDir, "TemplateData"); if (Directory.Exists(tpl)) Directory.Delete(tpl, true);
             return true;

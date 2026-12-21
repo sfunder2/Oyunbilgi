@@ -78,3 +78,19 @@ h2{font-size:clamp(1.25rem,3.5vw,1.8rem)}
 .touch-mode .desktop-keys{display:none}
 @media (max-height:420px) and (orientation:landscape){.panel{padding:13px 19px}.centered{gap:8px}.panel h1{font-size:1.6rem}.actions{width:174px;height:139px}.joystick{width:104px}.action.attack{width:74px;height:74px}.action.skill{width:55px;height:55px}.action.dodge{width:52px;height:52px}.action.potion{width:48px;height:48px}.boss{top:calc(max(12px,env(safe-area-inset-top)) + 76px)}}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}.damage-number{animation:none;opacity:1}#combo.on{animation:none;opacity:1}#hurtVeil.on{animation:none;opacity:.4}}
+
+/* Gece Hücumu only: compact encounter HUD and run upgrades. */
+body[data-mode=horde] .essence-label{color:#9bd9b9;font-size:.65rem}
+body[data-mode=horde] .essence i{background:linear-gradient(90deg,#308e83,#93edca)}
+body[data-mode=horde] #survivalTime{font-size:clamp(1.2rem,4vw,2rem);font-variant-numeric:tabular-nums;line-height:1}
+body[data-mode=horde] .run-progress{width:min(110px,100%)}
+body[data-mode=horde] .boss{top:calc(max(12px,env(safe-area-inset-top)) + 112px)}
+body[data-mode=horde] .action.attack{width:clamp(60px,14vw,78px);height:clamp(60px,14vw,78px);font-size:.82rem}
+body[data-mode=horde] .action.dodge{width:clamp(68px,16vw,84px);height:clamp(68px,16vw,84px);right:43%;bottom:18%}
+.upgrade-panel{display:grid;gap:10px;width:min(100%,560px)}
+.upgrade-options{display:grid;gap:9px}
+.upgrade-options button{display:grid;gap:4px;text-align:left;padding:12px 14px;background:linear-gradient(115deg,#263d35,#14231f);border:1px solid #8cb89d75;border-radius:5px;min-height:65px;touch-action:manipulation}
+.upgrade-options strong{color:#f3e0b6;font:700 1.12rem Georgia,serif}
+.upgrade-options span{color:#d4e6db;font-size:.82rem}
+.upgrade-options small{color:#9bd9b9;font-size:.72rem}
+@media(max-height:420px) and (orientation:landscape){.upgrade-options{grid-template-columns:repeat(3,minmax(0,1fr))}.upgrade-panel{width:min(94vw,720px)}.upgrade-options button{padding:9px}.upgrade-options strong{font-size:.94rem}body[data-mode=horde] .boss{top:calc(max(12px,env(safe-area-inset-top)) + 86px)}}

@@ -7,7 +7,7 @@ namespace Oyunbilgi.Avci
     public class OrbitCamera : MonoBehaviour
     {
         public Transform target;
-        const float Yaw = 45f, Pitch = 55f, Distance = 24f;
+        const float Yaw = 45f, Pitch = 58f, Distance = 28f;
         Camera view;
         Vector3 focus;
         float shake, baseSize;
@@ -18,7 +18,7 @@ namespace Oyunbilgi.Avci
         {
             view = GetComponent<Camera>();
             view.orthographic = true;
-            view.orthographicSize = 8f;
+            view.orthographicSize = 10f;
         }
 
         public void Shake(float amount) { if (!ReducedMotion) shake = Mathf.Max(shake, amount); }
@@ -30,9 +30,9 @@ namespace Oyunbilgi.Avci
             var rotation = Quaternion.Euler(Pitch, Yaw, 0);
             var next = target.position + Vector3.up * .5f;
             // The arena is still legible in portrait, but landscape gives a wider tactical view.
-            float desiredSize = Mathf.Max(7.0f, 4.8f / Mathf.Max(.35f, view.aspect));
+            float desiredSize = Mathf.Max(9.0f, 5.7f / Mathf.Max(.35f, view.aspect));
             if (!initialized) { focus = next; baseSize = desiredSize; initialized = true; }
-            float t = 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime);
+            float t = 1f - Mathf.Exp(-17f * Time.unscaledDeltaTime);
             focus = Vector3.Lerp(focus, next, t);
             baseSize = Mathf.Lerp(baseSize, desiredSize, t);
             view.orthographicSize = baseSize;
