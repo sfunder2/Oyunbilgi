@@ -167,6 +167,14 @@ function createApp({ dataFile = null, gameConfig = {}, now = Date.now } = {}) {
       res.json({ ...out, xpGrant });
     } catch (e) { res.status(400).json({ error: e.message }); }
   });
+  // Gölge Avcısı yetenek ağacı: puanlar hesap seviyesinden, kurallar src/avci-skills.js içinde.
+  // Giriş yapmayan oyuncu ağacı 1. seviyede salt okunur görür; harcamak için oturum gerekir.
+  app.get('/api/avci/yetenek', (req, res) => {
+    const u = auth.userFromToken(bearer(req));
+    try { res.json({ ...require('./avci-skills').snapshot(u || { avci: {} }, req.query.sinif === undefined ? undefined : String(req.query.sinif)), guest: !u }); }
+    catch (e) { res.status(400).json({ error: e.message }); }
+  });
+  app.post('/api/avci/yetenek', arenaRoute((user, req) => require('./avci-skills').act(store, user, req.body || {})));
   app.post('/api/xp/avci', arenaRoute((user, req) => { const xpGrant = require('./xp').avci(user, req.body || {}, now()); if (xpGrant) store.save(); return { xpGrant }; }));
   // Gölge Avcısı kalıcı envanter: ganimet yalnızca sunucunun açtığı koşunun sonunda, sunucuda atılır.
   const inv = require('./avci-inventory');
