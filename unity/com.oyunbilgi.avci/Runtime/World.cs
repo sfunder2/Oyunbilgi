@@ -1,5 +1,6 @@
-// Albastı'nın Mezarlığı: kodla kurulan orman açıklığı. Zemin, ağaçlar, kayalar, mezar taşları, kamp ateşi,
+// Bölge dünyası: kodla kurulan orman açıklığı. Zemin, bölge dekoru (RegionDef.scenery), merkez ışığı,
 // ay ışığı, sis, gökyüzü ve son işlem efektleri (bloom, ACES ton eşleme, renk ayarı, vinyet).
+// Renk ve atmosfer değerleri RegionDef'ten gelir; varsayılan bölge Albastı'nın Mezarlığı'dır.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -12,6 +13,8 @@ namespace Oyunbilgi.Avci
         public const float ArenaRadius = 17f;
         public static readonly List<Vector3> Graves = new();
         public static Light Fire;
+        public static float FireBase = 5.5f, FireFlicker = 2.5f;
+        public static RegionDef Region { get; private set; } = Regions.Cemetery;
         const float GroundSpan = 200f;
         static float[] groundHeights;
         static int groundResolution;
@@ -41,41 +44,67 @@ namespace Oyunbilgi.Avci
         }
 
         public static void Build(Transform root, Material lit, Material particle, Material sky, bool low,
-            Material ground = null, Material stone = null, Material bark = null)
+            Material ground = null, Material stone = null, Material bark = null, RegionDef region = null)
         {
+            Region = region ??= Regions.Cemetery;
             Graves.Clear();
-            Atmosphere(root, sky, low);
-            Ground(root, lit, ground, low);
+            var local = new GameObject("Bölge malzemeleri").AddComponent<CemeteryMeshOwner>();
+            local.transform.SetParent(root, false);
+            Atmosphere(root, sky, low, region, local);
+            Ground(root, lit, Surface(ground, region.groundTint, local), low);
             // Keep fallback materials for older generated scenes. Setup supplies the new PBR assets.
             bool ownStone = !stone, ownBark = !bark;
             if (ownStone) stone = Tint(lit, new Color(.38f,.39f,.42f), .15f);
             if (ownBark) bark = Tint(lit, new Color(.24f,.17f,.12f));
-            var owner = CemeteryScenery.Build(root, lit, stone, bark, low, Graves);
-            if (ownStone) owner.Own(stone); if (ownBark) owner.Own(bark);
-            Campfire(root, lit, particle, low);
-            Motes(root, particle, low);
+            if (ownStone) local.Own(stone); if (ownBark) local.Own(bark);
+            stone = Surface(stone, region.stoneTint, local); bark = Surface(bark, region.barkTint, local);
+            switch (region.scenery)
+            {
+                case RegionScenery.FrozenForest: FrozenForestScenery.Build(root, lit, stone, bark, low, Graves, region.seed); break;
+                default: CemeteryScenery.Build(root, lit, stone, bark, low, Graves, region.seed); break;
+            }
+            Campfire(root, lit, particle, low, region, local);
+            if (region.snowfall) Snowfall(root, particle, low, region.motes);
+            else Motes(root, particle, low, region.motes);
         }
 
-        static void Atmosphere(Transform root, Material sky, bool low)
+        // Region colour is multiplied over the shared editor PBR material; white keeps the asset itself.
+        static Material Surface(Material source, Color tint, CemeteryMeshOwner owner)
         {
+            if (!source || tint == Color.white) return source;
+            var m = new Material(source);
+            m.SetColor("_BaseColor", tint);
+            owner.Own(m);
+            return m;
+        }
+
+        static void Atmosphere(Transform root, Material sky, bool low, RegionDef region, CemeteryMeshOwner owner)
+        {
+            if (sky && sky.HasProperty("_SkyTint"))
+            {
+                // Per-region copy: the editor skybox asset is never modified at runtime.
+                sky = new Material(sky); owner.Own(sky);
+                sky.SetColor("_SkyTint", region.skyTint); sky.SetColor("_GroundColor", region.skyGround);
+                sky.SetFloat("_Exposure", region.skyExposure);
+            }
             RenderSettings.skybox = sky;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.35f, 0.43f, 0.57f);
-            RenderSettings.ambientEquatorColor = new Color(0.24f, 0.27f, 0.33f);
-            RenderSettings.ambientGroundColor = new Color(0.11f, 0.10f, 0.085f);
+            RenderSettings.ambientSkyColor = region.ambientSky;
+            RenderSettings.ambientEquatorColor = region.ambientEquator;
+            RenderSettings.ambientGroundColor = region.ambientGround;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.14f, 0.17f, 0.23f);
-            RenderSettings.fogDensity = 0.022f;
+            RenderSettings.fogColor = region.fog;
+            RenderSettings.fogDensity = region.fogDensity;
 
             var moon = new GameObject("Ay").AddComponent<Light>();
             moon.transform.SetParent(root);
             moon.type = LightType.Directional;
-            moon.color = new Color(0.78f, 0.85f, 1f);
-            moon.intensity = 1.68f;
+            moon.color = region.sun;
+            moon.intensity = region.sunIntensity;
             moon.shadows = low ? LightShadows.None : LightShadows.Soft;
             moon.shadowStrength = 0.85f;
-            moon.transform.rotation = Quaternion.Euler(48f, -65f, 0f);
+            moon.transform.rotation = Quaternion.Euler(region.sunEuler);
             RenderSettings.sun = moon;
 
             var vol = new GameObject("Son işlem").AddComponent<Volume>();
@@ -83,11 +112,12 @@ namespace Oyunbilgi.Avci
             vol.isGlobal = true;
             var p = ScriptableObject.CreateInstance<VolumeProfile>();
             var tm = p.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
-            var bl = p.Add<Bloom>(true); bl.intensity.Override(low ? 0.38f : 0.65f); bl.threshold.Override(1.05f); bl.scatter.Override(0.58f);
-            var ca = p.Add<ColorAdjustments>(true); ca.postExposure.Override(0.30f); ca.contrast.Override(17f); ca.saturation.Override(-3f);
-            var wb = p.Add<WhiteBalance>(true); wb.temperature.Override(-8f);
+            var bl = p.Add<Bloom>(true); bl.intensity.Override(low ? region.bloom * .58f : region.bloom); bl.threshold.Override(1.05f); bl.scatter.Override(0.58f);
+            var ca = p.Add<ColorAdjustments>(true); ca.postExposure.Override(region.exposure); ca.contrast.Override(region.contrast); ca.saturation.Override(region.saturation);
+            var wb = p.Add<WhiteBalance>(true); wb.temperature.Override(region.temperature);
             var vg = p.Add<Vignette>(true); vg.intensity.Override(0.23f); vg.smoothness.Override(0.45f);
             vol.profile = p;
+            owner.Own(p);
         }
 
         static void Ground(Transform root, Material lit, Material ground, bool low)
@@ -181,23 +211,24 @@ namespace Oyunbilgi.Avci
         }
         static Mesh cyl, sphere;
 
-        static void Campfire(Transform root, Material lit, Material particle, bool low)
+        // Region hearth: a campfire in the cemetery, a cold ayaz brazier in the frozen forest.
+        static void Campfire(Transform root, Material lit, Material particle, bool low, RegionDef region, CemeteryMeshOwner owner)
         {
             cyl ??= prim(PrimitiveType.Cylinder);
             var t = new GameObject("Kamp ateşi").transform; t.SetParent(root); t.position = new Vector3(-4f, Height(-4f, 18.2f), 18.2f);
-            var wood = Tint(lit, new Color(0.22f, 0.14f, 0.09f));
+            var wood = Tint(lit, region.snowfall ? new Color(0.30f, 0.27f, 0.25f) : new Color(0.22f, 0.14f, 0.09f)); owner.Own(wood);
             for (int i = 0; i < 5; i++)
                 Part(t, cyl, wood, new Vector3(0, 0.15f, 0), new Vector3(0.12f, 0.55f, 0.12f), Quaternion.Euler(70f, i * 72f, 0));
-            var ember = new Material(lit); ember.EnableKeyword("_EMISSION"); ember.SetColor("_BaseColor", Color.black); ember.SetColor("_EmissionColor", new Color(4f, 1.2f, 0.2f));
+            var ember = new Material(lit); ember.EnableKeyword("_EMISSION"); ember.SetColor("_BaseColor", Color.black); ember.SetColor("_EmissionColor", region.hearthEmission); owner.Own(ember);
             Part(t, sphere ??= prim(PrimitiveType.Sphere), ember, new Vector3(0, 0.08f, 0), new Vector3(0.6f, 0.15f, 0.6f), Quaternion.identity);
 
             var l = new GameObject("Ateş ışığı").AddComponent<Light>();
             l.transform.SetParent(t, false); l.transform.localPosition = new Vector3(0, 1.1f, 0);
-            l.type = LightType.Point; l.color = new Color(1f, 0.55f, 0.22f); l.range = 16f; l.intensity = 6f;
+            l.type = LightType.Point; l.color = region.hearthLight; l.range = 16f; l.intensity = region.hearthIntensity;
             l.shadows = low ? LightShadows.None : LightShadows.Soft;
-            Fire = l;
+            Fire = l; FireBase = region.hearthIntensity; FireFlicker = region.hearthFlicker;
 
-            var flames = Particles(t, "Alev", particle, new Color(3.5f, 1.3f, 0.3f), low ? 30 : 60);
+            var flames = Particles(t, region.snowfall ? "Ayaz alevi" : "Alev", particle, region.hearthFlame, low ? 30 : 60);
             var main = flames.main; main.startLifetime = 0.8f; main.startSpeed = 1.2f; main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.6f); main.gravityModifier = -0.15f;
             var sh = flames.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = 0.25f; sh.rotation = new Vector3(-90, 0, 0);
             var sz = flames.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1, 1, 0));
@@ -205,9 +236,9 @@ namespace Oyunbilgi.Avci
             flames.Play();
         }
 
-        static void Motes(Transform root, Material particle, bool low)
+        static void Motes(Transform root, Material particle, bool low, Color color)
         {
-            var ps = Particles(root, "Ateş böcekleri", particle, new Color(0.6f, 1.8f, 2.2f), low ? 40 : 120);
+            var ps = Particles(root, "Ateş böcekleri", particle, color, low ? 40 : 120);
             ps.transform.position = new Vector3(0, 1.5f, 0);
             var main = ps.main; main.startLifetime = 6f; main.startSpeed = 0.15f; main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(40, 3, 40);
@@ -215,6 +246,22 @@ namespace Oyunbilgi.Avci
             var noise = ps.noise; noise.enabled = true; noise.strength = 0.4f; noise.frequency = 0.3f;
             var col = ps.colorOverLifetime; col.enabled = true;
             var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.3f), new GradientAlphaKey(0, 1) });
+            col.color = g;
+            ps.Play();
+        }
+
+        // Slow, drifting snowfall over the play area; bounded particle count for mobile.
+        static void Snowfall(Transform root, Material particle, bool low, Color color)
+        {
+            var ps = Particles(root, "Kar yağışı", particle, color, low ? 160 : 420);
+            ps.transform.position = new Vector3(0, 9f, 0);
+            var main = ps.main; main.startLifetime = 9f; main.startSpeed = 0f; main.gravityModifier = .045f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.11f);
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(46, .5f, 46);
+            var em = ps.emission; em.rateOverTime = low ? 18 : 46;
+            var noise = ps.noise; noise.enabled = true; noise.strength = .55f; noise.frequency = .22f;
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(.85f, .15f), new GradientAlphaKey(.85f, .8f), new GradientAlphaKey(0, 1) });
             col.color = g;
             ps.Play();
         }

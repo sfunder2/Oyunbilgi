@@ -11,6 +11,9 @@ namespace Oyunbilgi.Avci
         public bool Dead => state == State.Dead;
         public bool Targetable => game != null && state != State.Spawn && !Dead;
         public bool WindingUp => state == State.Windup;
+        public bool Chasing => state == State.Chase;
+        // Set by BossBrain while an area pattern is being cast: no chase and no melee windup.
+        public bool Held;
         // Presentation and hit predicate use precisely the same sector dimensions.
         public float AttackRadius => reach + .25f;
         public float AttackHalfAngle => CombatRules.EliteHalfAngle;
@@ -33,7 +36,7 @@ namespace Oyunbilgi.Avci
         public void Activate(float elapsed)
         {
             gameObject.SetActive(true); Generation++;
-            pushVelocity = Vector3.zero; hitTint.Clear(); anim.Reset();
+            pushVelocity = Vector3.zero; hitTint.Clear(); anim.Reset(); Held = false;
             state = State.Spawn; t = elite ? .65f : .12f;
             float pressure = Mathf.Clamp01(elapsed / AvciGame.RunSeconds);
             maxHp = hp = elite ? 420f : 26f + pressure * 42f;
@@ -65,6 +68,7 @@ namespace Oyunbilgi.Avci
             {
                 case State.Spawn: if (t <= 0) state = State.Chase; break;
                 case State.Chase:
+                    if (Held) { Face(toP, dt, 4f); break; }
                     Face(toP, dt, 15f);
                     if (dist > reach * .88f)
                     {
@@ -95,6 +99,12 @@ namespace Oyunbilgi.Avci
                     if (t <= 0) game.Recycle(this);
                     return;
             }
+        }
+
+        public void Cast(string clip, float duration)
+        {
+            anim.StopUpper();
+            anim.Once(clip, anim.Length(clip) / Mathf.Max(.2f, duration), .06f);
         }
 
         public void Hit(float dmg, Vector3 from)

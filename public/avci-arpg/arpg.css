@@ -113,6 +113,19 @@ body[data-mode=horde] .action.dodge{width:clamp(68px,16vw,84px);height:clamp(68p
 .loot-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 @media(max-width:600px){.gear-strip{padding:4px 6px;max-width:28vw;top:calc(max(12px,env(safe-area-inset-top)) + 108px)}.gear-strip span{font-size:.50rem}.loot-card{padding:9px}}
 @media(max-height:420px) and (orientation:landscape){.loot-panel{padding:12px;gap:7px}.loot-compare{gap:8px}.gear-art{width:64px}.loot-card{padding:6px;gap:4px}.loot-card p{font-size:.7rem}.gear-strip{top:calc(max(12px,env(safe-area-inset-top)) + 97px);max-width:19vw}}
+/* Region choice on the intro panel (only rendered when the build reports regions). */
+.region-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;width:100%}
+.region-card{display:grid;gap:4px;text-align:left;padding:11px 12px;min-height:44px;border-radius:5px;border:1px solid #97876d50;background:#101b19;color:var(--paper);font:inherit;touch-action:manipulation;cursor:pointer}
+.region-card strong{font-size:.95rem}
+.region-card small{font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.region-card span{font-size:.78rem;color:var(--muted);line-height:1.35}
+.region-card[aria-pressed=true]{border-color:#e3c28b;background:linear-gradient(150deg,#2c3a33,#101b19);box-shadow:inset 0 0 0 1px #e3c28b55}
+.region-card[data-region=donmus-orman][aria-pressed=true]{border-color:#8ccbf0;background:linear-gradient(150deg,#26404f,#101b23);box-shadow:inset 0 0 0 1px #8ccbf055}
+.region-card:disabled{opacity:.6;cursor:progress}
+.region-card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+body[data-region=donmus-orman] .boss-bar{border-color:#5a9ccf}
+body[data-region=donmus-orman] .boss-bar i{background:linear-gradient(180deg,#bfe7ff,#3a8fd0)}
+@media(max-height:420px) and (orientation:landscape){.region-pick{grid-template-columns:1fr 1fr}.region-card span{display:none}}
 /* Kalıcı çanta ve koşu sonu ganimeti */
 [data-rarity=legendary]{color:#ffc874}
 .bag-panel{display:grid;gap:10px;width:min(100%,600px)}

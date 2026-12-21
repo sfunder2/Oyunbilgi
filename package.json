@@ -8,6 +8,7 @@
     "test": "node --test test/*.test.js",
     "test:browser": "node test/browser/arena-smoke.cjs",
     "test:arpg-shell": "node test/browser/arpg-shell-smoke.cjs",
+    "test:region-shell": "node test/browser/region-shell-smoke.cjs",
     "test:avci-bag": "node test/browser/avci-bag-smoke.cjs",
     "test:avci-yetenek": "node test/browser/avci-yetenek-smoke.cjs"
   },

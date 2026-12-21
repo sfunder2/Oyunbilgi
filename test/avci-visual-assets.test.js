@@ -37,6 +37,7 @@ test('sahne üretimi PBR materyallerini bağlar ve PR75 WebGL uyumluluk ayarın�
   const game = read('Runtime/AvciGame.cs');
   const world = read('Runtime/World.cs');
   const art = read('Runtime/CemeteryScenery.cs');
+  const kit = read('Runtime/SceneryKit.cs');
   for (const name of ['cemetery-ground', 'weathered-stone', 'ancient-bark']) assert.ok(build.includes(name));
   assert.match(build, /TextureImporterType\.NormalMap/);
   assert.match(build, /EnableKeyword\("_NORMALMAP"\)/);
@@ -48,6 +49,7 @@ test('sahne üretimi PBR materyallerini bağlar ve PR75 WebGL uyumluluk ayarın�
   assert.match(world, /CemeteryScenery\.Build\(/);
   assert.match(art, /i < 12; i\+\+/);
   assert.match(art, /graves\.Add\(p \+ \(Vector3\.zero - p\)\.normalized \* 1\.3f\)/);
-  assert.match(art, /mesh\.CombineMeshes\(/);
-  assert.match(art, /MaxVertices = 60000/);
+  assert.match(kit, /mesh\.CombineMeshes\(/);
+  assert.match(kit, /MaxVertices = 60000/);
+  assert.match(art, /new Batcher\(\)/);
 });

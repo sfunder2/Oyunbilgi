@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 
 namespace Oyunbilgi.Avci
 {
-    public class AvciGame : MonoBehaviour
+    public partial class AvciGame : MonoBehaviour
     {
         [Header("Editörde sahne kurulumu doldurur")]
         public Material litTemplate;
@@ -72,7 +72,8 @@ namespace Oyunbilgi.Avci
 
             particle = new Material(particleTemplate);
             particle.SetTexture("_BaseMap", SoftDot());
-            World.Build(transform, litTemplate, particle, skybox, low, groundTemplate, stoneTemplate, barkTemplate);
+            PickRegion();
+            World.Build(transform, litTemplate, particle, skybox, low, groundTemplate, stoneTemplate, barkTemplate, Region);
             sparks = Fx("Kıvılcım", new Color(4f, 2.2f, 0.8f), 0.35f, 7f, 0.08f);
             souls = Fx("Ruh", new Color(0.5f, 2.5f, 3.5f), 1.2f, 2f, 0.18f);
             burst = Fx("Bilgi", new Color(4f, 3.2f, 1.2f), 0.8f, 12f, 0.2f);
@@ -118,6 +119,7 @@ namespace Oyunbilgi.Avci
             }
             else BeginMission();
             bridge.Event("surum", "horde-forge-1");
+            SendRegion();
             bridge.Ready();
             SendHud(); SendGear();
         }
@@ -150,7 +152,7 @@ namespace Oyunbilgi.Avci
         void Update()
         {
             if (loading || over || buildFailed) return;
-            if (World.Fire) World.Fire.intensity = 5.5f + Mathf.PerlinNoise(Time.time * 6f, 0f) * 2.5f;
+            if (World.Fire) World.Fire.intensity = World.FireBase + Mathf.PerlinNoise(Time.time * 6f, 0f) * World.FireFlicker;
             if (started && !Paused)
             {
                 float dt = Time.deltaTime;
@@ -214,12 +216,12 @@ namespace Oyunbilgi.Avci
                     sk = go.AddComponent<Skeleton>();
                     var model = await models.Spawn(elite ? "forge/guardian.glb" : "forge/revenant.glb", go.transform);
                     if (over || buildFailed || !go) { if (go) Destroy(go); return; }
-                    sk.Init(this, model, elite);
+                    InitEnemy(sk, model, elite);
                 }
                 go.transform.position = near;
                 var facing = player - near; facing.y = 0;
                 if (facing.sqrMagnitude > .001f) go.transform.rotation = Quaternion.LookRotation(facing);
-                enemies.Add(sk); sk.Activate(elapsed);
+                enemies.Add(sk); sk.Activate(elapsed); ApplyRegion(sk);
                 Emit(souls, near + Vector3.up * .5f, elite ? 24 : 4);
                 if (elite) bridge.Event("elit", "");
             }
