@@ -21,6 +21,7 @@ SURFACES = {
     "edge": ((.62, .62, .60), .9, .26, None),
     "bronze": ((.42, .20, .07), .85, .38, None),
     "bone": ((.55, .49, .36), 0.0, .7, None),
+    "wood": ((.10, .055, .03), 0.0, .7, None),
     "black": ((.012, .012, .013), 0.0, .8, None),
     "soul": ((.06, .56, .58), .2, .3, (.15, 1.6, 1.7)),
     "ember": ((.72, .18, .035), .4, .3, (2.2, .5, .06)),
@@ -104,8 +105,14 @@ def material(name, rgb, metal, rough, emit):
     return m
 
 
-def materials():
-    return {name: material(name, *spec) for name, spec in SURFACES.items()}
+def materials(overrides=None):
+    """overrides: {surface: base rgb} for a class palette (e.g. a navy tabard)."""
+    specs = dict(SURFACES)
+    for name, rgb in (overrides or {}).items():
+        base = specs.get(name, ((.2, .2, .2), 0.0, .7, None))
+        specs[name] = (rgb,) + tuple(base[1:])
+    SURFACES.update(specs)
+    return {name: material(name, *spec) for name, spec in specs.items()}
 
 
 # ---------------- baking ----------------
@@ -179,7 +186,7 @@ def _emit_restore(saved):
         nt.nodes.remove(em)
 
 
-def bake(objs, M, size=1024):
+def bake(objs, M, size=1024, prefix="hero"):
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
@@ -209,14 +216,14 @@ def bake(objs, M, size=1024):
     emit[..., 3] = 1
     out = {}
     for key, data, cs in (("albedo", albedo, 'sRGB'), ("orm", orm, 'Non-Color'), ("emissive", emit, 'sRGB')):
-        img = bpy.data.images.new("hero " + key, size, size, alpha=False)
+        img = bpy.data.images.new(prefix + " " + key, size, size, alpha=False)
         img.colorspace_settings.name = cs
         img.pixels.foreach_set(data.astype(np.float32).ravel())
         if key != "albedo":
             img.scale(size // 2, size // 2)  # ORM/emission tolerate half resolution; saves download
         img.pack()
         out[key] = img
-    nrm_img.name = "hero normal"
+    nrm_img.name = prefix + " normal"
     nrm_img.pack()
     out["normal"] = nrm_img
     rewire(M, out)

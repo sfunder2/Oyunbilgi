@@ -27,7 +27,7 @@ def lerp(a, b, t):
     return tuple(x + (y - x) * t for x, y in zip(a, b))
 
 
-def body(M):
+def body(M, bulk=1.0, head_black=True):
     """Continuous anatomical base mesh from a skin-modifier skeleton (no segment seams)."""
     v, e, r = [], [], []
 
@@ -65,14 +65,16 @@ def body(M):
         ball = add((k * .108, .045, .085), (.040, .028), an)
         add((k * .110, .035, .15), (.034, .022), ball)
         add((k * .105, .045, -.04), (.032, .03), an)  # heel
+    r = [(a * bulk, b * bulk) for a, b in r]
     o = skin_body("Body", v, e, r, M["garment"])
     add_mod(o, "SUBSURF", levels=1)
     bake_modifiers(o)
     # The face stays in the hood's shadow: matte black under the glowing eyes.
     o.data.materials.append(M["black"])
-    for p in o.data.polygons:
-        if p.center.z > 1.56:
-            p.material_index = 1
+    if head_black:
+        for p in o.data.polygons:
+            if p.center.z > 1.56:
+                p.material_index = 1
     o["skin"] = True
     return [o]
 
@@ -157,7 +159,7 @@ def hood(M):
     return [h, mantle, wrap, eyes]
 
 
-def long_cape(M):
+def long_cape(M, length=1.0, width=1.0):
     """Tattered back cape on the cape joint; rows let automatic weights blend into the chest."""
     rows, cols = 12, 14
     verts, faces = [], []
@@ -165,9 +167,9 @@ def long_cape(M):
         t = j / rows
         for i in range(cols + 1):
             u = i / cols * 2 - 1
-            w = .20 + .17 * t
+            w = (.20 + .17 * t) * width
             tatter = .05 * t ** 3 * (math.sin(u * 23) + .6 * math.sin(u * 51)) if j == rows else 0
-            up = 1.47 - 1.0 * t + .08 * (abs(u) ** 2) * t + tatter
+            up = 1.47 - 1.0 * length * t + .08 * (abs(u) ** 2) * t + tatter
             front = -.15 - .13 * t - .07 * math.cos(u * PI) * t + .03 * math.cos(u * PI * 5) * t
             verts.append(P(u * w, up, front))
     for j in range(rows):
@@ -296,7 +298,7 @@ def limbs(M):
         sole = ellipsoid("Sole", (sh[0], .016, .068), (.05, .016, .13), M["black"], 16, 6)
         out.append(sole)
         out[-1]["bone"] = "foot." + s
-        knee = shell("Knee guard", (sh[0], .50, .035), (.05, .065, .045), M["dark"], cut=-.2, tilt=(-80, 0, 0), thickness=.008)
+        knee = shell("Knee guard", (sh[0], .50, .035), (.05, .065, .045), M["dark"], cut=-.2, tilt=(80, 0, 0), thickness=.008)
         out.append(knee)
         out[-1]["bone"] = "shin." + s
     return out

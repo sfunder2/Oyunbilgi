@@ -1,4 +1,6 @@
-"""Build the Gölge Avcısı hero in Blender and export public/avci/models/forge/hero-v2.glb.
+"""Build a Forge class character in Blender and export it to public/avci/models/forge/.
+
+--class hunter (default) -> hero-v2.glb · --class warrior -> warrior.glb · --class mage -> mage.glb
 
 Run with Blender 4.2+ (or the `bpy` Python module 4.2+):
   blender -b -t 4 --python scripts/blender/build_hero.py -- [--preview out.png] [--keep out.blend]
@@ -29,7 +31,45 @@ def arg(flag, default=None):
     return ARGS[ARGS.index(flag) + 1] if flag in ARGS else default
 
 
+CLASS = arg("--class", "hunter")
+OUTPUT = {"hunter": "hero-v2.glb", "warrior": "warrior.glb", "mage": "mage.glb"}
+PALETTE = {
+    "hunter": {},
+    "warrior": {"cloth": (.012, .022, .07), "garment": (.03, .03, .033)},
+    "mage": {"cloth": (.032, .016, .06), "garment": (.05, .03, .024)},
+}
+
+
+def build_warrior():
+    import warrior_parts as W
+    K.reset_scene()
+    M = B.materials(PALETTE["warrior"])
+    body = H.body(M, bulk=1.12)[0]
+    parts = [body]
+    parts += W.armour(M, body)
+    parts += W.helm(M)
+    parts += W.tabard(M)
+    parts += H.long_cape(M, length=1.05, width=1.15)
+    return M, parts, W.gear(M, body)
+
+
+def build_mage():
+    import mage_parts as G
+    K.reset_scene()
+    M = B.materials(PALETTE["mage"])
+    body = H.body(M, bulk=.95)[0]
+    parts = [body]
+    parts += G.robe(M, body)
+    parts += G.sleeves(M)
+    parts += G.cowl(M)
+    return M, parts, G.gear(M, body)
+
+
 def build():
+    if CLASS == "warrior":
+        return build_warrior()
+    if CLASS == "mage":
+        return build_mage()
     K.reset_scene()
     M = B.materials()
     parts = []
@@ -61,7 +101,7 @@ def main():
     body = R.bind(rig, parts, H.J)
     R.attach_gear(rig, gear)
     if "--no-bake" not in ARGS:
-        B.bake([body] + gear, M, int(arg("--size", "1024")))
+        B.bake([body] + gear, M, int(arg("--size", "1024")), prefix=CLASS)
     R.animate(rig)
     if arg("--preview"):
         import forge_preview
@@ -80,7 +120,7 @@ def main():
     if arg("--keep"):
         bpy.ops.wm.save_as_mainfile(filepath=str(Path(arg("--keep")).resolve()))
     if "--no-export" not in ARGS:
-        out = Path(arg("--out", str(ROOT / "public/avci/models/forge/hero-v2.glb")))
+        out = Path(arg("--out", str(ROOT / "public/avci/models/forge" / OUTPUT[CLASS])))
         R.export(out, [rig, body] + gear)
 
 

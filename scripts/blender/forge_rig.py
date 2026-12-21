@@ -144,7 +144,8 @@ def bind(rig, parts, J):
             ramp_weights(o, "chest", "cape", P(0, 1.30)[2], P(0, 1.45)[2])
         else:
             base = o.name.split(".")[0]
-            auto_weights(o, J, PART_BONES.get(base), sharp=.06 if base in PART_BONES else .04)
+            bones = list(o["bones"]) if "bones" in o else PART_BONES.get(base)
+            auto_weights(o, J, bones, sharp=.06 if bones else .04)
     body = join("Forge body", parts)
     decimate(body, 12500)
     body.parent = rig

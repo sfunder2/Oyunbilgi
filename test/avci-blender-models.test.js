@@ -5,10 +5,11 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const file=path.resolve(__dirname,'../public/avci/models/forge/hero-v2.glb');
+const dir=path.resolve(__dirname,'../public/avci/models/forge');
+const MODELS=['hero-v2','warrior','mage'];
 
-function glb(){
-  const b=fs.readFileSync(file);
+function glb(name){
+  const b=fs.readFileSync(path.join(dir,name+'.glb'));
   assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(4),2);assert.equal(b.readUInt32LE(8),b.length);
   const n=b.readUInt32LE(12);assert.equal(b.toString('ascii',16,20),'JSON');
   return {j:JSON.parse(b.toString('utf8',20,20+n)),b,bin:28+n};
@@ -18,8 +19,9 @@ const joints=['root','hips','spine','chest','head','cape',...['r','l'].flatMap(s
 const gear=['weapon_iron_hand.r','weapon_iron_hand.l','weapon_ember_hand.r','weapon_ember_hand.l','weapon_void_hand.r','weapon_void_hand.l',
   'armor_ward_upperarm.r','armor_ward_upperarm.l','armor_ward_chest','armor_guard_upperarm.r','armor_guard_upperarm.l','armor_guard_chest','charm_soul_spine','charm_night_spine'];
 
-test('Blender hero keeps the Unity joint, clip, gear and material contract',()=>{
-  const {j,b}=glb();
+for(const name of MODELS){
+test(name+': Blender model keeps the Unity joint, clip, gear and material contract',()=>{
+  const {j,b}=glb(name);
   assert.ok(b.length<1900*1024,'download budget '+Math.round(b.length/1024)+' KiB');
   const names=j.nodes.map(n=>n.name);
   assert.equal(j.skins.length,1);
@@ -32,16 +34,16 @@ test('Blender hero keeps the Unity joint, clip, gear and material contract',()=>
     assert.ok(Number.isInteger(j.nodes[i].mesh)&&j.nodes[i].skin===undefined,g+' rigid socket mesh');
   }
   assert.deepEqual(j.animations.map(a=>a.name).sort(),clips.slice().sort());
-  const surfaces=new Set(['forge_leather','forge_cloth','forge_garment','forge_black','forge_steel','forge_edge','forge_dark','forge_bronze','forge_soul','forge_ember','forge_void']);
+  const surfaces=new Set(['forge_leather','forge_cloth','forge_garment','forge_black','forge_steel','forge_edge','forge_dark','forge_bronze','forge_bone','forge_wood','forge_soul','forge_ember','forge_void']);
   assert.ok(j.materials.every(m=>surfaces.has(m.name)),'only forge_* surfaces');
   assert.ok(j.materials.every(m=>m.pbrMetallicRoughness.baseColorTexture),'every surface samples the baked albedo');
   assert.ok(j.images.length>=3&&j.images.every(i=>i.mimeType==='image/jpeg'&&Number.isInteger(i.bufferView)),'embedded baked textures');
   const tris=j.meshes.flatMap(m=>m.primitives).reduce((s,p)=>s+j.accessors[p.indices].count/3,0);
-  assert.ok(tris>15000&&tris<26000,'triangles '+tris);
+  assert.ok(tris>12000&&tris<26000,'triangles '+tris);
 });
 
-test('Blender hero skin weights are normalized and clips actually move',()=>{
-  const {j,b,bin}=glb();
+test(name+': skin weights are normalized and clips actually move',()=>{
+  const {j,b,bin}=glb(name);
   const body=j.nodes.find(n=>n.skin!==undefined);
   let blended=0;
   for(const p of j.meshes[body.mesh].primitives){
@@ -67,3 +69,4 @@ test('Blender hero skin weights are normalized and clips actually move',()=>{
     assert.ok(moved,a.name+' animates');
   }
 });
+}

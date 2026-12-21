@@ -1,4 +1,4 @@
-# Gölge Avcısı — Blender kahraman modeli (hero-v2)
+# Gölge Avcısı — Blender sınıf modelleri (Avcı, Savaşçı, Büyücü)
 
 `public/avci/models/forge/hero-v2.glb`, Blender'da kodla modellenmiş, iskelete
 bağlanmış ve dokuları pişirilmiş yeni kahraman modelidir. Tüm geometri, malzeme ve
@@ -8,6 +8,22 @@ Görseller (Blender Cycles render, Unity ekran görüntüsü değil):
 [dönüş](art/hero-v2-turnaround.webp) · [üç ekipman seti](art/hero-v2-loadouts.webp) ·
 [hareket kareleri](art/hero-v2-motion.webp) (koşu, kesme vuruşu, takla, büyü).
 Karşılaştırma için önceki model: [forge-lineup](art/forge-lineup.webp).
+
+## Sınıflar
+
+| Sınıf | Dosya | Görünüm | Ekipman soketleri (bugünkü adlarla) |
+|---|---|---|---|
+| Avcı (Suikastçı) | `hero-v2.glb` | Kapüşon, deri ceket, pelerin, çift hançer | `weapon_*` çift hançer, `armor_*` omuzluk + göğüs plakası, `charm_*` kemer tılsımı |
+| Savaşçı | `warrior.glb` | Plaka zırh, miğfer, lacivert tabard ve pelerin | `weapon_*_hand.r` kılıç, `weapon_*_hand.l` kalkan, `armor_*` dikenli omuzluk + göğüs plakası |
+| Büyücü | `mage.glb` | Mor cübbe, çan kollar, bronz maskeli kukuleta, grimoire | `weapon_*_hand.r` asa, `weapon_*_hand.l` odak küresi, `armor_*` yaka ve omuzluk, `charm_*` muska |
+
+Görseller: Savaşçı [dönüş](art/warrior-turnaround.webp) · [ekipman](art/warrior-loadouts.webp) · [hareket](art/warrior-motion.webp);
+Büyücü [dönüş](art/mage-turnaround.webp) · [ekipman](art/mage-loadouts.webp) · [hareket](art/mage-motion.webp).
+
+Üç model de aynı iskeleti ve aynı 11 klibi kullanır, yani bugünkü Forge koduyla
+yüklenip denenebilir. Savaşçı ve Büyücü için sınıfa özel saldırı animasyonları
+(kalkan bloğu, asa büyüsü) sınıf altyapısı işiyle birlikte eklenecek; şimdilik
+avcının hançer kombosunu oynatırlar.
 
 ## Önceki modelden farkı
 
@@ -43,23 +59,25 @@ yapılıp Mac mini'de yeniden derlenir, ya da dosya `hero.glb` adıyla değişti
 Blender 4.2+ ya da `pip install bpy` (Blender 5.3 ile denendi), NumPy ve Pillow:
 
 ```sh
-python scripts/blender/build_hero.py -- \
+python scripts/blender/build_hero.py -- --class hunter|warrior|mage \
   --preview docs/art/hero-v2-turnaround.webp \
   --motion docs/art/hero-v2-motion.webp \
   --loadouts docs/art/hero-v2-loadouts.webp
 # Blender uygulamasıyla:
 blender -b -t 4 --python scripts/blender/build_hero.py -- --keep /tmp/hero.blend
 python scripts/validate-avci-forge.py   # Blender ile içe aktarma ve deformasyon kontrolü
-node --test test/avci-hero-v2.test.js
+node --test test/avci-blender-models.test.js
 ```
 
-4 çekirdekli CPU'da yaklaşık 3,5 dakika (pişirme ve renderlar dahil). `--keep`
+Her sınıf 4 çekirdekli CPU'da yaklaşık 3,5 dakika (pişirme ve renderlar dahil). `--keep`
 ile .blend dosyası Blender'da açılıp elle düzenlenebilir.
 
 | Dosya | Görev |
 |---|---|
 | `scripts/blender/forge_kit.py` | Modelleme yardımcıları (loft, tüp, kabuk, skin gövde) |
-| `scripts/blender/hero_parts.py` | Kahramanın parçaları ve ekipman varyantları |
+| `scripts/blender/hero_parts.py` | Avcı parçaları, ortak gövde ve yardımcılar |
+| `scripts/blender/warrior_parts.py` | Savaşçı zırhı, miğfer, kılıç ve kalkan |
+| `scripts/blender/mage_parts.py` | Büyücü cübbesi, kukuleta, asa ve küre |
 | `scripts/blender/forge_rig.py` | İskelet, ağırlıklar, soketler, animasyon, glTF dışa aktarım |
 | `scripts/blender/forge_bake.py` | Prosedürel PBR malzemeler ve atlas pişirme |
 | `scripts/blender/forge_poses.py` | Klip pozları ve süreleri |
