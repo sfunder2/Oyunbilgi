@@ -87,5 +87,5 @@ ile .blend dosyası Blender'da açılıp elle düzenlenebilir.
 
 Kodla üretilen stilize bir model; elle heykel, yüz animasyonu, kumaş simülasyonu
 ya da hareket yakalama yok. Unity WebGL içinde görünümü, performansı ve
-mobil yükleme süresi henüz ölçülmedi. Sonraki adımlar: aynı iskeletle Savaşçı ve
-Büyücü modelleri, normal/ORM haritalarını okuyan malzeme üretici, Unity'de geçiş.
+mobil yükleme süresi henüz ölçülmedi. Her model ~1,6 MiB. Sonraki adımlar: sınıfa
+özel animasyonlar, normal/ORM haritalarını okuyan malzeme üretici, Unity'de geçiş.
