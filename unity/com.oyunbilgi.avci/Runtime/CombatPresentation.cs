@@ -63,7 +63,7 @@ namespace Oyunbilgi.Avci
             Color c = weapon == "void" ? new Color(.65f,.28f,1f) :
                 weapon == "ember" ? new Color(1f,.38f,.10f) : new Color(.97f,.77f,.42f);
             Add(new Effect { type = EffectType.Slash, pos = p, dir = Direction(direction),
-                color = c, radius = reach, combo = combo, duration = combo == 3 ? .27f : .19f });
+                color = c, radius = reach, combo = combo, duration = CombatRules.IsHeavy(combo) ? .27f : .19f });
         }
         public void Impact(Vector3 p, Vector3 direction, bool heavy, bool soul = false)
         {
@@ -163,7 +163,7 @@ namespace Oyunbilgi.Avci
             int n = low ? 16 : 24;
             for (int pass = 0; pass < (low ? 1 : 2); pass++)
             {
-                float side = e.combo == 2 ? -1 : 1;
+                float side = CombatRules.MirrorSwing(e.combo) ? -1 : 1;
                 if (pass == 1) side *= -1;
                 float r = e.radius * (pass == 0 ? .94f : .68f);
                 float height = pass == 0 ? .85f : 1.18f;
@@ -194,7 +194,7 @@ namespace Oyunbilgi.Avci
         void ImpactMesh(Effect e, float t)
         {
             int count = low ? 5 : 9;
-            float force = e.combo == 3 ? 1.45f : .85f;
+            float force = CombatRules.IsHeavy(e.combo) ? 1.45f : .85f;
             for(int i=0;i<count;i++)
             {
                 float angle = i*137.5f;

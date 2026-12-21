@@ -2,6 +2,7 @@ import { joystickVector, moveMessage, readHit } from './input.mjs';
 import { clock, upgradeChoices } from './horde-ui.mjs';
 import { readOffer, readLoadout, rarityLabel, gearArt } from './forge-ui.mjs';
 import { createCombatAudio } from './combat-audio.mjs';
+import { CLASSES, STORAGE_KEY, findClass, readClassList, savedClass } from './classes.mjs';
 import { REGIONS, readRegion, regionSearch, bossPhaseText, bossSkillText } from './region-ui.mjs';
 import { createBag } from './bag-ui.mjs';
 const HORDE = document.body.dataset.mode === 'horde';
@@ -20,6 +21,73 @@ const token = () => localStorage.getItem('oyunbilgi.token');
 const send = (method, arg = '') => unity?.SendMessage('OyunBridge', method, arg);
 const action = a => send('OnHtmlAction', a);
 const upgradeOpen = () => HORDE && !$('#upgrade').hidden;
+/* ---------- Sınıf seçimi: Unity "siniflar" olayını gönderirse görünür (eski derleme etkilenmez) ---------- */
+let offeredClasses = [], pickedClass = null, activeClass = null;
+// Sabit simgeler: DOM ile kurulur, HTML metni olarak yazılmaz.
+const ICONS = {
+  savasci: [['path',{d:'M12 3v12M8 11h8M12 15v6'}],['path',{d:'M5 5c0 7 3 11 7 13 4-2 7-6 7-13l-7-2z',opacity:'.55'}]],
+  suikastci: [['path',{d:'M6 18 15 5l2 2L8 20z'}],['path',{d:'M18 18 9 5 7 7l9 13z',opacity:'.55'}]],
+  buyucu: [['path',{d:'M7 21 16 8'}],['circle',{cx:'17.5',cy:'6.5',r:'3'}],['path',{d:'M5 6l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'}]]
+};
+const SVG = 'http://www.w3.org/2000/svg';
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function sigil(id) {
+  const wrap = el('span','sigil'), svg = document.createElementNS(SVG,'svg');
+  svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true');
+  for (const [tag, attrs] of ICONS[id] || []) {
+    const n = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    svg.append(n);
+  }
+  wrap.append(svg); return wrap;
+}
+function pips(n) { const dd = el('dd'); for (let i = 0; i < 5; i++) dd.append(el('i', i < n ? 'on' : '')); return dd; }
+function renderClassPick() {
+  const box = $('#classPick'); if (!box) return;
+  box.replaceChildren();
+  const list = offeredClasses.map(findClass).filter(Boolean);
+  box.hidden = list.length === 0;
+  box.closest('.panel')?.classList.toggle('picking', list.length > 0);
+  if (!list.length) return;
+  if (!offeredClasses.includes(pickedClass)) pickedClass = savedClass(localStorage, offeredClasses);
+  for (const c of list) {
+    const b = el('button','class-card');
+    b.type = 'button'; b.dataset.class = c.id;
+    b.setAttribute('role','radio');
+    const name = el('span','name'); name.append(el('span','weapon',c.weapon), el('strong','',c.title));
+    const dl = el('dl');
+    for (const [label, key] of [['Can','can'],['Hasar','hasar'],['Hız','hiz'],['Menzil','menzil']]) dl.append(el('dt','',label), pips(c.stats[key]));
+    const skills = el('span','skills');
+    for (const t of [c.primary, c.evade, c.special]) skills.append(el('span','',t));
+    b.append(sigil(c.id), name, el('p','',c.summary), dl, skills);
+    b.setAttribute('aria-label', c.title+': '+c.summary);
+    b.onclick = () => pickClass(c.id);
+    box.append(b);
+  }
+  pickClass(pickedClass, false);
+}
+function pickClass(id, remember = true) {
+  if (!offeredClasses.includes(id)) return;
+  pickedClass = id;
+  for (const b of $('#classPick').children) b.setAttribute('aria-checked', String(b.dataset.class === id));
+  if (remember) { try { localStorage.setItem(STORAGE_KEY, id); } catch {} $('#classPick [aria-checked=true]')?.focus({preventScroll:true}); }
+  applyClassLabels(findClass(id));
+}
+// Giriş yapmış oyuncunun sınıfı hesaba yazılır (yetenek ağacı "Etkin" sınıfı buradan okur). Hata oyunu durdurmaz.
+function saveClass(id) {
+  const t = token(); if (!t) return;
+  fetch('/api/avci/yetenek', { method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer '+t}, body:JSON.stringify({islem:'sec',sinif:id}) }).catch(()=>{});
+}
+function applyClassLabels(c) {
+  if (!FORGE || !c) return;
+  document.body.dataset.class = c.id;
+  $('#classTitle').textContent = c.title.toLocaleUpperCase('tr');
+  $('#dodgeName').textContent = c.evade;
+  $('#dodgeBtn').setAttribute('aria-label', c.evade);
+  $('#desktopKeys').textContent = 'WASD / yön tuşları · Otomatik saldırı · Boşluk '+c.evade.toLocaleLowerCase('tr')+' · H iksir · F Bilgi Vuruşu';
+  const t = $('#controlHint');
+  if (t && offeredClasses.length) t.textContent = (touch ? 'Sol başparmakla hareket et; ' : 'WASD ile hareket et; ') + c.primary.toLocaleLowerCase('tr') + ' otomatik. ' + c.evade + (touch ? ' düğmesi' : ' için Boşluk') + ' sınıfına özgü kaçınmadır.';
+}
 const lootOpen = () => FORGE && !$('#loot').hidden;
 const canInput = () => !BAG?.isOpen() && !lootOpen() && !upgradeOpen() && ready && protocol && playing && $('#intro').hidden && $('#quiz').hidden && $('#paused').hidden && $('#end').hidden;
 function setTouch(value) {
@@ -74,6 +142,7 @@ function afterReady() {
     : touch
     ? 'Sol başparmakla hareket et. Saldır düğmesini basılı tutarak kombo yap. Kırmızı alandan Kaçın ile çık.'
     : 'WASD veya yön tuşlarıyla hareket et, tıkla veya J ile saldır. Boşluk ile kırmızı saldırı alanından kaçın.';
+  if (FORGE && offeredClasses.length) { renderClassPick(); $('#classPick [aria-checked=true]')?.focus(); return; }
   $('#begin').focus();
 }
 window.OyunUnity = {
@@ -86,6 +155,14 @@ window.OyunUnity = {
     if (full && !focusFull && playing) toast('Bilgi Vuruşu hazır!');
     focusFull = full; document.body.classList.toggle('focus-full', full);
     $('#bilgiBtn').disabled = !full;
+    if (FORGE) {
+      const mana = Number(h.maxMana) > 0;
+      $('#manaLabel').hidden = $('#manaWrap').hidden = !mana;
+      document.body.dataset.mana = String(mana);
+      if (mana) { bar('#manaBar', ratio(h.mana,h.maxMana)); $('#manaTxt').textContent = Math.floor(h.mana)+' / '+h.maxMana; }
+      const c = findClass(h.cls);
+      if (playing && c && c !== activeClass && offeredClasses.length) { activeClass = c; applyClassLabels(c); }
+    }
     if (HORDE) {
       $('#level').textContent = h.level; $('#essence').textContent = h.essence+' / '+h.nextEssence;
       bar('#essenceBar', ratio(h.essence,h.nextEssence));
@@ -117,6 +194,10 @@ window.OyunUnity = {
       case 'yara': flash($('#hurtVeil'),'on',330); break;
       case 'hedef': if (Number(data)>1) toast(Number(data)===3?'Son mühür · Muhafız yaklaşıyor':'Yeni mühür'); break;
       case 'dalga': if(HORDE) { if(Number(data)>1)toast('Sürü güçleniyor',1200); } else toast(data+' / 3 mühür kırıldı',1800); break;
+      case 'siniflar': if(FORGE) { offeredClasses = readClassList(data); renderClassPick(); } break;
+      case 'sinif': if(FORGE) { activeClass = findClass(data); applyClassLabels(activeClass); } break;
+      case 'kritik': { const c=$('#combo'); c.textContent='ARKADAN KRİTİK'; flash(c,'on',900); } break;
+      case 'karsi-saldiri': { const c=$('#combo'); c.textContent='KARŞI SALDIRI'; flash(c,'on',900); } break;
       case 'ekipman': if(FORGE) renderGear(data); break;
       case 'ganimet-dustu': if(FORGE) toast('Ganimet: '+data,1800); break;
       case 'ganimet': if(FORGE) queueMicrotask(()=>showLoot(data)); break;
@@ -286,7 +367,8 @@ function showUpgrade(data) {
   const offer=upgradeChoices(data); if(!offer)return;
   releaseInputs(); choicePending=false; $('#upgrade').hidden=false; setTouch(touch);
   $('#upgradeTitle').textContent='Seviye '+offer.level;
-  const choices=offer.choices;
+  const cls=FORGE&&offeredClasses.length?activeClass:null;
+  const choices=cls?offer.choices.map(([title,desc,rank],i)=>[cls.upgrades[i][0],i===1&&/azami can/.test(desc)?desc:cls.upgrades[i][1],rank]):offer.choices;
   $('#upgradeOpts').replaceChildren();
   choices.forEach(([title,desc,rank],i)=>{
     const b=document.createElement('button'); b.type='button';
@@ -350,6 +432,7 @@ if(FORGE){$('#equipLoot').onclick=()=>chooseLoot(true);$('#leaveLoot').onclick=(
 $('#begin').onclick=()=>{
   if (!ready || !protocol) return;
   SND.unlock(); releaseInputs(); $('#intro').hidden=true; playing=true; $('#pauseBtn').hidden=false;
+  if (FORGE && offeredClasses.includes(pickedClass)) { action('sinif|'+pickedClass); saveClass(pickedClass); }
   action('basla'); BAG?.start(); setTouch(touch); canvas.focus(); toast(HORDE?'Ruh cevherlerini topla':'Birinci mührü koruyanları yen');
 };
 function pause(on) {
@@ -378,12 +461,14 @@ function showEnd(json) {
   releaseInputs(); clearQuiz(); playing=false; $('#quiz').hidden=true; $('#paused').hidden=true; $('#pauseBtn').hidden=true;
   if(HORDE)$('#upgrade').hidden=true; if(FORGE)resetLoot();
   setTouch(touch); $('#endStatus').textContent=s.success?(HORDE?'Gece atlatıldı':'Görev tamamlandı'):(HORDE?'Koşu sona erdi':'Görev başarısız');
-  $('#endTitle').textContent=s.success?(regional()?region.boss+' yenildi':HORDE?'Muhafız yenildi':'Mezarlık kurtarıldı'):'Avcı düştü';
+  const fallen=(FORGE&&offeredClasses.length&&findClass(s.cls)?.title)||'Avcı';
+  $('#endTitle').textContent=s.success?(regional()?region.boss+' yenildi':HORDE?'Muhafız yenildi':'Mezarlık kurtarıldı'):fallen+' düştü';
   $('#endText').textContent=HORDE ? clock(s.seconds)+' hayatta kaldın · Seviye '+(s.level||1)+' · '+(s.kills||0)+' düşman yenildi' : (s.seals||0)+'/3 mühür kırıldı · '+(s.kills||0)+' düşman yenildi';
   $('#end').hidden=false; $('#again').focus(); BAG?.finish(s);
 }
 $('#again').onclick=()=>{
   releaseInputs(); playing=false; ready=false; protocol=false; clearQuiz(); $('#end').hidden=true;
+  offeredClasses=[]; activeClass=null;
   $('#hud').hidden=true; $('#loader').hidden=false; $('#loadFail').hidden=true; $('#loadText').hidden=false; $('#loadText').textContent='Görev yeniden hazırlanıyor…';
   action('yeniden');
 };

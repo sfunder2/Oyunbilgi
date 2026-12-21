@@ -22,10 +22,12 @@ namespace Oyunbilgi.Avci
         HitTint hitTint;
         public float AttackInterval { get; private set; } = .52f;
         public int StormRank { get; private set; }
+        // Sınıf: birincil saldırı, kaçınma ve gelen hasar buradan yönetilir (PlayerClasses.cs).
+        public PlayerClass Kit { get; private set; } = PlayerClass.Create(PlayerClasses.Default);
+        public float mana, maxMana;
 
-        static readonly string[] Combo = { "Dualwield_Melee_Attack_Slice", "Dualwield_Melee_Attack_Chop", "Dualwield_Melee_Attack_Stab" };
         AvciGame game; Anim anim; OrbitCamera cam;
-        int combo;
+        int combo; Skeleton strikeTarget;
         float attackCooldown, hitT = -1, aimT, dashT, dodgeCooldown, grace, dodgeBuffer, manualBuffer, stormT;
         Vector3 aim, dashDir;
         Vector2 webMove;
@@ -42,6 +44,32 @@ namespace Oyunbilgi.Avci
             anim.Loop("Idle", 1f, .05f);
         }
 
+        // Yalnızca koşu başlamadan çağrılır: temel değerleri sınıftan yeniden kurar, ekipmanı korur.
+        public void SetClass(ClassDef def)
+        {
+            if (def == null) return;
+            Kit = PlayerClass.Create(def);
+            maxHp = def.maxHp + Gear.armor.health; hp = maxHp;
+            speed = def.speed; bladeDamage = def.damage; bladeReach = def.reach;
+            AttackInterval = def.interval;
+            maxMana = mana = def.maxMana;
+            combo = 0; attackCooldown = 0; hitT = -1; dodgeCooldown = 0; strikeTarget = null;
+        }
+
+        public string Clip(string[] names)
+        {
+            if (names == null || names.Length == 0) return "";
+            if (anim != null) foreach (var n in names) if (anim.Has(n)) return n;
+            return names[names.Length - 1];
+        }
+        public void PlayUpper(string clip, float speed) => anim?.Upper(clip, speed);
+        public void PlayOnce(string clip, float speed) => anim?.Once(clip, speed, .04f);
+        public bool SpendMana(float cost)
+        {
+            if (mana + .001f < cost) return false;
+            mana -= cost; return true;
+        }
+
         void Update()
         {
             if (game == null) return;
@@ -54,7 +82,14 @@ namespace Oyunbilgi.Avci
             float magnitude = Mathf.Clamp01(direction.magnitude);
             grace -= dt; dodgeCooldown -= dt; attackCooldown -= dt; aimT -= dt;
             dodgeBuffer = Mathf.Max(0, dodgeBuffer - dt); manualBuffer = Mathf.Max(0, manualBuffer - dt);
-            if (dodgeBuffer > 0 && dodgeCooldown <= 0 && dashT <= 0) StartDash(direction);
+            if (maxMana > 0) mana = Mathf.Min(maxMana, mana + Kit.Def.manaRegen * dt);
+            Kit.Tick(this, dt);
+            if (dodgeBuffer > 0 && dodgeCooldown <= 0 && dashT <= 0)
+            {
+                dodgeBuffer = 0;
+                if (Kit.Evade(this, game, direction)) dodgeCooldown = Kit.Def.evadeCooldown;
+                if (dashT > 0) return;
+            }
             if (dashT > 0)
             {
                 float dashStep = Mathf.Min(dashT, dt);
@@ -65,7 +100,7 @@ namespace Oyunbilgi.Avci
             }
 
             // Always respond immediately, including during swing windup and recovery.
-            if (magnitude > .02f) Move(direction.normalized * speed * magnitude * dt);
+            if (magnitude > .02f) Move(direction.normalized * speed * Kit.MoveScale * magnitude * dt);
             // Use the authored walk cycle at small stick deflections; no movement smoothing
             // or turn-in-place delay is applied to input itself.
             string gait = magnitude > .57f ? "Running_A" : magnitude > .03f ? "Walking_A" : "Idle";
@@ -78,14 +113,15 @@ namespace Oyunbilgi.Avci
                 if (hitT <= 0)
                 {
                     hitT = -1;
-                    game.PlayerStrike(transform.position, aim, combo == 3 ? 1.45f : 1f, BladeReach, combo);
+                    Kit.Strike(this, game, aim, combo, strikeTarget && strikeTarget.Targetable ? strikeTarget : null);
                 }
             }
             if (attackCooldown <= 0 && hitT < 0)
             {
+                float range = Kit.TargetRange(this);
                 var target = manualBuffer > 0 && magnitude > .12f
-                    ? game.PickTarget(transform.position, direction, BladeReach - .20f)
-                    : game.PickTarget(transform.position, Vector3.zero, BladeReach - .20f);
+                    ? game.PickTarget(transform.position, direction, range)
+                    : game.PickTarget(transform.position, Vector3.zero, range);
                 // Never auto-swing at empty space. Manual attacks remain possible.
                 if (target || manualBuffer > 0) StartAttack(target, direction);
             }
@@ -105,24 +141,38 @@ namespace Oyunbilgi.Avci
             aim.y = 0;
             if (aim.sqrMagnitude < .001f) aim = transform.forward;
             aim.Normalize();
+            strikeTarget = target;
             combo = combo % 3 + 1;
             float duration = Mathf.Max(.18f, AttackInterval * .84f);
             hitT = duration * .32f; aimT = duration * .72f;
             attackCooldown = AttackInterval; manualBuffer = 0;
             // Anim masks the attack to the spine; running legs continue underneath.
-            anim.Upper(Combo[combo - 1], anim.Length(Combo[combo - 1]) / duration);
+            string clip = Clip(Kit.Def.combo[combo - 1]);
+            anim.Upper(clip, anim.Length(clip) / duration);
             game.Sound("swing");
         }
 
-        void StartDash(Vector3 direction)
+        // Bekleme süresini sınıf verir (ClassDef.evadeCooldown).
+        public void Dash(Vector3 direction)
         {
             dashDir = direction.sqrMagnitude > .01f ? direction.normalized : transform.forward;
             transform.rotation = Quaternion.LookRotation(dashDir);
             anim.StopUpper(); hitT = -1; aimT = 0;
-            dashT = .24f; dodgeCooldown = .95f; dodgeBuffer = 0;
+            dashT = .24f; dodgeBuffer = 0;
             anim.Once("Dodge_Forward", 1.65f, .04f);
             game.DashEffect(transform.position, dashDir);
             game.Sound("roll");
+        }
+
+        // Anında yer değiştirme (gölge adımı, ışınlanma); arena sınırı ve zemin yüksekliği korunur.
+        public void Teleport(Vector3 destination, Vector3 face, float iframes)
+        {
+            anim.StopUpper(); hitT = -1; aimT = 0;
+            var delta = destination - transform.position; delta.y = 0;
+            Move(delta);
+            face.y = 0;
+            if (face.sqrMagnitude > .001f) transform.rotation = Quaternion.LookRotation(face);
+            grace = Mathf.Max(grace, iframes);
         }
 
         public void Upgrade(int option)
@@ -173,6 +223,7 @@ namespace Oyunbilgi.Avci
         {
             if (Dead || Invulnerable || game.Paused) return;
             float applied = dmg * (1f - Gear.armor.defense);
+            applied = Kit.Incoming(this, game, applied, from);
             hp = Mathf.Max(0, hp - applied); grace = .38f;
             hitTint?.Pulse(new Color(1f,.32f,.20f), game.ReducedMotion);
             game.OnPlayerHurt(applied);

@@ -40,11 +40,12 @@ namespace Oyunbilgi.Avci
         readonly Stack<GameObject> dropPool = new();
         readonly List<SpiritBolt> bolts = new();
         readonly Stack<GameObject> boltPool = new();
-        sealed class SpiritBolt { public GameObject go; public Skeleton target; public int generation; }
+        // Ruh kıvılcımı (suikastçı, otomatik) ve büyü mermisi (büyücü, birincil saldırı) aynı havuzu kullanır.
+        sealed class SpiritBolt { public GameObject go; public Skeleton target; public int generation; public Vector3 dir; public float damage, nova, life, speed, focus; public bool spell; }
         float boltT;
         sealed class SoulDrop { public GameObject go; public int value; }
         Mesh soulMesh;
-        Material soulMaterial;
+        Material soulMaterial, arcaneMaterial;
         LineRenderer stormRing; float stormUntil;
         Models models; OrbitCamera cam; Bridge bridge;
         ParticleSystem sparks, souls, burst;
@@ -109,6 +110,7 @@ namespace Oyunbilgi.Avci
             soulMesh.vertices = new[] { Vector3.up, Vector3.down, Vector3.right, Vector3.forward, Vector3.left, Vector3.back };
             soulMesh.triangles = new[] { 0,3,2,0,4,3,0,5,4,0,2,5,1,2,3,1,3,4,1,4,5,1,5,2 };
             soulMesh.RecalculateNormals(); soulMesh.RecalculateBounds();
+            arcaneMaterial = LootMaterial(new Color(.62f,.42f,1f));
             rareLoot = LootMaterial(new Color(.19f,.60f,.98f));
             epicLoot = LootMaterial(new Color(.60f,.25f,1f));
 
@@ -120,6 +122,8 @@ namespace Oyunbilgi.Avci
             else BeginMission();
             bridge.Event("surum", "horde-forge-1");
             SendRegion();
+            // Yeni özellik, protokol aynı kalır: eski sayfa bu olayı yok sayar ve varsayılan sınıfla oynar.
+            bridge.Event("siniflar", PlayerClasses.Ids());
             bridge.Ready();
             SendHud(); SendGear();
         }
@@ -244,45 +248,75 @@ namespace Oyunbilgi.Avci
         // An independent ranged attack makes kiting useful even between melee swings.
         void UpdateBolts(float dt)
         {
-            if ((boltT -= dt) <= 0 && bolts.Count < 5)
+            if (Hunter.Kit.Def.autoBolts && (boltT -= dt) <= 0 && bolts.Count < 5)
             {
                 var target = PickTarget(Hunter.transform.position, Vector3.zero, 9f);
                 if (target)
                 {
-                    GameObject go;
-                    if (boltPool.Count > 0) go = boltPool.Pop();
-                    else
-                    {
-                        go = new GameObject("Ruh kıvılcımı"); go.transform.SetParent(transform, false);
-                        go.AddComponent<MeshFilter>().sharedMesh = soulMesh;
-                        var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = soulMaterial;
-                        r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
-                    }
-                    go.transform.position = Hunter.transform.position + Vector3.up * 1.1f;
-                    go.transform.localScale = new Vector3(.13f,.13f,.45f);
-                    go.SetActive(true);
-                    bolts.Add(new SpiritBolt { go = go, target = target, generation = target.Generation });
+                    bolts.Add(new SpiritBolt { go = BoltObject(soulMaterial, new Vector3(.13f,.13f,.45f)), target = target, generation = target.Generation,
+                        damage = 11f + stormRank * 4f + Hunter.SpiritBonus, speed = 18f, life = 3f, focus = 2f });
                     boltT = Mathf.Max(.65f, 1.45f - stormRank * .12f);
                 }
             }
             for (int i = bolts.Count - 1; i >= 0; i--)
             {
                 var bolt = bolts[i]; var t = bolt.go.transform; var e = bolt.target;
+                bolt.life -= dt;
                 bool valid = e && e.Targetable && e.Generation == bolt.generation;
+                if (!valid && bolt.spell && bolt.life > 0)
+                {
+                    // Hedefsiz veya hedefi ölmüş büyü düz gider; yolundaki ilk düşmana çarpar.
+                    t.position += bolt.dir * bolt.speed * dt;
+                    var hit = PickTarget(t.position, Vector3.zero, .9f);
+                    if (!hit) continue;
+                    bolt.target = e = hit; bolt.generation = hit.Generation; valid = true;
+                }
                 if (valid)
                 {
                     var target = e.transform.position + Vector3.up * .8f;
                     var dir = target - t.position;
-                    if (dir.sqrMagnitude > .001f) t.rotation = Quaternion.LookRotation(dir);
-                    t.position = Vector3.MoveTowards(t.position, target, 18f * dt);
+                    if (dir.sqrMagnitude > .001f) { t.rotation = Quaternion.LookRotation(dir); bolt.dir = dir.normalized; }
+                    t.position = Vector3.MoveTowards(t.position, target, bolt.speed * dt);
                     if ((t.position - target).sqrMagnitude > .22f * .22f) continue;
-                    float damage = Mathf.Min(e.hp, 11f + stormRank * 4f + Hunter.SpiritBonus);
+                    float damage = Mathf.Min(e.hp, bolt.damage);
                     e.Hit(damage, Hunter.transform.position);
-                    Emit(sparks, target, 5); presentation.Impact(e.transform.position, target - Hunter.transform.position, false, true); HitFeedback(target + Vector3.up * .5f, damage, false);
-                    Hunter.focus = Mathf.Min(100f, Hunter.focus + 2f);
+                    Emit(sparks, target, 5); presentation.Impact(e.transform.position, target - Hunter.transform.position, bolt.nova > 0, true); HitFeedback(target + Vector3.up * .5f, damage, bolt.nova > 0);
+                    Hunter.focus = Mathf.Min(100f, Hunter.focus + bolt.focus);
+                    if (bolt.nova > 0) Burst(e.transform.position, bolt.damage * .7f, bolt.nova, Hunter.Kit.Def.special, e);
                 }
                 bolt.go.SetActive(false); boltPool.Push(bolt.go); bolts.RemoveAt(i);
             }
+        }
+
+        GameObject BoltObject(Material material, Vector3 scale)
+        {
+            GameObject go;
+            if (boltPool.Count > 0) go = boltPool.Pop();
+            else
+            {
+                go = new GameObject("Ruh kıvılcımı"); go.transform.SetParent(transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = soulMesh;
+                var r = go.AddComponent<MeshRenderer>();
+                r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+            }
+            go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            go.transform.position = Hunter.transform.position + Vector3.up * 1.1f;
+            go.transform.localScale = scale;
+            go.SetActive(true);
+            return go;
+        }
+
+        // Büyücünün birincil saldırısı. Hedef yoksa nişan yönünde düz gider ve menzil sonunda söner.
+        public void FireBolt(Vector3 from, Vector3 aim, Skeleton target, float damage, float nova, float range)
+        {
+            if (bolts.Count >= 12) return;
+            const float speed = 22f;
+            var go = BoltObject(arcaneMaterial, nova > 0 ? new Vector3(.26f,.26f,.55f) : new Vector3(.16f,.16f,.5f));
+            go.transform.position = from + Vector3.up * 1.2f;
+            aim.y = 0; if (aim.sqrMagnitude < .001f) aim = Hunter.transform.forward;
+            go.transform.rotation = Quaternion.LookRotation(aim);
+            bolts.Add(new SpiritBolt { go = go, target = target, generation = target ? target.Generation : 0, dir = aim.normalized,
+                damage = damage, nova = nova, speed = speed, life = range / speed, focus = 5f, spell = true });
         }
 
         Material LootMaterial(Color color)
@@ -440,20 +474,23 @@ namespace Oyunbilgi.Avci
 
         public void PlayerStrike(Vector3 pos, Vector3 fwd, float mult, float reach, int combo)
         {
-            bool heavy = combo == 3, any = false; int visibleHits = 0;
+            bool heavy = CombatRules.IsHeavy(combo), any = false, anyCrit = false; int visibleHits = 0;
             presentation.Slash(pos, fwd, reach, combo, Hunter.Gear.weapon.id);
             foreach (var e in enemies)
             {
                 if (!e || !e.Targetable) continue;
                 var d = e.transform.position - pos; d.y = 0;
                 if (!CombatRules.InSector(fwd, d, reach + (e.elite ? .4f : 0f), CombatRules.BladeHalfAngle(combo))) continue;
-                float damage = Mathf.Min(e.hp, (Hunter.BladeDamage + Random.Range(0f, 4f)) * mult);
+                float crit = Hunter.Kit.CritMultiplier(Hunter, e, pos);
+                float damage = Mathf.Min(e.hp, (Hunter.BladeDamage + Random.Range(0f, 4f)) * mult * crit);
                 e.Hit(damage, pos); any = true;
-                Emit(sparks, e.transform.position + Vector3.up * 1.1f, heavy ? 12 : 6);
+                Hunter.Kit.OnHit(Hunter, e);
+                bool strong = heavy || crit > 1f; anyCrit |= crit > 1f;
+                Emit(sparks, e.transform.position + Vector3.up * 1.1f, strong ? 12 : 6);
                 if (visibleHits++ < 8)
                 {
-                    presentation.Impact(e.transform.position, d, heavy);
-                    HitFeedback(e.transform.position + Vector3.up * 1.6f, damage, heavy);
+                    presentation.Impact(e.transform.position, d, strong);
+                    HitFeedback(e.transform.position + Vector3.up * 1.6f, damage, strong);
                 }
             }
             if (any)
@@ -461,7 +498,8 @@ namespace Oyunbilgi.Avci
                 Hunter.focus = Mathf.Min(100f, Hunter.focus + 7f * mult);
                 cam.Impact(fwd, heavy ? .38f : .16f); // local camera feedback only; movement and encounter clock never stop
                 Sound(heavy ? "agir" : "hit");
-                bridge.Event("kombo", combo.ToString());
+                bridge.Event("kombo", (combo > 3 ? combo - 3 : combo).ToString());
+                if (anyCrit) bridge.Event("kritik", "");
             }
         }
 
@@ -495,7 +533,7 @@ namespace Oyunbilgi.Avci
             if (over) return;
             over = true; Time.timeScale = 1f; Hunter.ClearInput();
             SendHud();
-            bridge.Event("bitti", $"{{\"wave\":{wave},\"kills\":{kills},\"level\":{level},\"seconds\":{Mathf.RoundToInt(elapsed)},\"success\":{(success ? "true" : "false")}}}");
+            bridge.Event("bitti", $"{{\"wave\":{wave},\"kills\":{kills},\"level\":{level},\"seconds\":{Mathf.RoundToInt(elapsed)},\"success\":{(success ? "true" : "false")},\"cls\":\"{Hunter.Kit.Def.id}\"}}");
         }
 
         // ---- Bilgi Vuruşu ----
@@ -533,17 +571,28 @@ namespace Oyunbilgi.Avci
                 }
         }
 
-        public void Storm(Vector3 p, float damage, float radius)
+        // Sınıfın özel yeteneği (fırtına / deprem darbesi / buz novası): aynı alan hasarı, sınıf rengi.
+        public void Storm(Vector3 p, float damage, float radius) => Burst(p, damage, radius, Hunter.Kit.Def.special);
+
+        // Savaşçının kalkanla karşıladığı ilk darbeden sonra verdiği karşılık.
+        public void Riposte(Vector3 p, float damage, float radius)
+        {
+            Burst(p, damage, radius, new Color(1f, .72f, .30f));
+            cam.Impact(Hunter.transform.forward, .3f);
+            bridge.Event("karsi-saldiri", "");
+        }
+
+        public void Burst(Vector3 p, float damage, float radius, Color color, Skeleton skip = null)
         {
             if (Paused) return;
-            DrawRing(stormRing, p, radius, new Color(.22f, .85f, 1f, .95f));
-            presentation.Shock(p, radius, new Color(.22f,.85f,1f));
+            DrawRing(stormRing, p, radius, new Color(color.r, color.g, color.b, .95f));
+            presentation.Shock(p, radius, color);
             stormUntil = Time.unscaledTime + .24f;
             Emit(burst, p + Vector3.up * .6f, 35);
             int hit = 0;
             foreach (var e in enemies)
             {
-                if (!e || !e.Targetable || (e.transform.position - p).sqrMagnitude > radius * radius) continue;
+                if (!e || e == skip || !e.Targetable || (e.transform.position - p).sqrMagnitude > radius * radius) continue;
                 float applied = Mathf.Min(e.hp, damage);
                 e.Hit(applied, p); if (hit++ < 8) HitFeedback(e.transform.position + Vector3.up * 1.2f, applied, false);
             }
@@ -557,6 +606,17 @@ namespace Oyunbilgi.Avci
                 var parts = a.Split('|');
                 if (parts.Length == 3 && int.TryParse(parts[1], out int serial) && (parts[2] == "equip" || parts[2] == "leave"))
                     ChooseGear(serial, parts[2] == "equip");
+                return;
+            }
+            if (a.StartsWith("sinif|"))
+            {
+                // Sınıf yalnızca koşu başlamadan değişir; bilinmeyen kimlik yok sayılır.
+                var def = PlayerClasses.Find(a.Substring(6));
+                if (def != null && Hunter && !started && !over)
+                {
+                    Hunter.SetClass(def);
+                    bridge.Event("sinif", def.id); SendHud();
+                }
                 return;
             }
             if (a.StartsWith("gelisim|"))
@@ -586,7 +646,7 @@ namespace Oyunbilgi.Avci
                 alive++;
                 if (e.elite) { bossHp = Mathf.CeilToInt(e.hp); bossMax = Mathf.CeilToInt(e.maxHp); }
             }
-            bridge.Hud(System.FormattableString.Invariant($"{{\"hp\":{Mathf.CeilToInt(Hunter.hp)},\"maxHp\":{Mathf.RoundToInt(Hunter.maxHp)},\"focus\":{Mathf.FloorToInt(Hunter.focus)},\"potions\":{Hunter.potions},\"wave\":{wave},\"kills\":{kills},\"left\":{alive},\"level\":{level},\"essence\":{essence},\"nextEssence\":{nextEssence},\"seconds\":{Mathf.FloorToInt(elapsed)},\"duration\":{RunSeconds},\"bossHp\":{bossHp},\"bossMax\":{bossMax},\"bossDefeated\":{(bossDefeated ? "true" : "false")},\"dodge\":{Hunter.DodgeCooldown:0.##}}}"));
+            bridge.Hud(System.FormattableString.Invariant($"{{\"hp\":{Mathf.CeilToInt(Hunter.hp)},\"maxHp\":{Mathf.RoundToInt(Hunter.maxHp)},\"focus\":{Mathf.FloorToInt(Hunter.focus)},\"potions\":{Hunter.potions},\"wave\":{wave},\"kills\":{kills},\"left\":{alive},\"level\":{level},\"essence\":{essence},\"nextEssence\":{nextEssence},\"seconds\":{Mathf.FloorToInt(elapsed)},\"duration\":{RunSeconds},\"bossHp\":{bossHp},\"bossMax\":{bossMax},\"bossDefeated\":{(bossDefeated ? "true" : "false")},\"dodge\":{Hunter.DodgeCooldown:0.##},\"mana\":{Mathf.FloorToInt(Hunter.mana)},\"maxMana\":{Mathf.RoundToInt(Hunter.maxMana)},\"cls\":\"{Hunter.Kit.Def.id}\"}}"));
         }
 
         // Lightweight, reusable world-space indicators. No physics colliders or per-hit GameObjects.
@@ -622,8 +682,9 @@ namespace Oyunbilgi.Avci
             {
                 playerRing.enabled = false; targetRing.enabled = false; return;
             }
-            DrawRing(playerRing, Hunter.transform.position, .62f, new Color(.35f,.85f,.91f,.65f));
-            var target = PickTarget(Hunter.transform.position, Vector3.zero, Hunter.BladeReach);
+            var ring = Hunter.Kit.Def.ring;
+            DrawRing(playerRing, Hunter.transform.position, .62f, new Color(ring.r, ring.g, ring.b, .65f));
+            var target = PickTarget(Hunter.transform.position, Vector3.zero, Hunter.Kit.TargetRange(Hunter) + .2f);
             if (target) DrawRing(targetRing, target.transform.position, target.elite ? .85f : .55f, new Color(1f,.64f,.26f,.75f));
             else targetRing.enabled = false;
         }

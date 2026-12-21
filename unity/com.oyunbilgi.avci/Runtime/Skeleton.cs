@@ -25,6 +25,9 @@ namespace Oyunbilgi.Avci
         HitTint hitTint;
         AvciGame game;
         Vector3 pushVelocity;
+        // Suikastçı zehri: yenilenir, üst üste binmez; tikler saldırıyı bölmez ve itmez.
+        float poisonT, poisonDps, poisonTick;
+        public bool Poisoned => poisonT > 0;
 
         public void Init(AvciGame g, GameObject model, bool isElite)
         {
@@ -37,6 +40,7 @@ namespace Oyunbilgi.Avci
         {
             gameObject.SetActive(true); Generation++;
             pushVelocity = Vector3.zero; hitTint.Clear(); anim.Reset(); Held = false;
+            poisonT = poisonDps = poisonTick = 0;
             state = State.Spawn; t = elite ? .65f : .12f;
             float pressure = Mathf.Clamp01(elapsed / AvciGame.RunSeconds);
             maxHp = hp = elite ? 420f : 26f + pressure * 42f;
@@ -54,6 +58,7 @@ namespace Oyunbilgi.Avci
             hitTint.Tick(Time.unscaledDeltaTime);
             if (game.Paused) return;
             float dt = Time.deltaTime; t -= dt;
+            if (poisonT > 0 && Targetable) TickPoison(dt);
             // Exponential decay integrates exactly across different frame rates. Reactions
             // affect only this target, never the player's input or world clock.
             if (pushVelocity.sqrMagnitude > .001f)
@@ -114,11 +119,7 @@ namespace Oyunbilgi.Avci
             var away = transform.position - from; away.y = 0;
             pushVelocity = Vector3.ClampMagnitude(pushVelocity + away.normalized * (elite ? 1.3f : 7.8f), elite ? 2f : 9.2f);
             hitTint.Pulse(new Color(1f,.68f,.36f),game.ReducedMotion);
-            if (hp <= 0)
-            {
-                state = State.Dead; t = .64f; anim.StopUpper(); anim.Once("Death_C_Skeletons", 2.6f, .035f); game.Killed(this);
-                return;
-            }
+            if (hp <= 0) { Die(); return; }
             // Elite attacks cannot be stunlocked; ordinary attacks can be interrupted.
             // Hit_A is only layered on the spine; enemy legs and chase remain responsive.
             if (!elite)
@@ -126,6 +127,31 @@ namespace Oyunbilgi.Avci
                 if (state == State.Windup) { state = State.Recover; t = .15f; anim.Loop("Walking_D_Skeletons", .55f, .045f); }
                 anim.Upper("Hit_A", 2.2f);
             }
+        }
+
+        public void Poison(float dps, float seconds)
+        {
+            if (!Targetable) return;
+            poisonDps = Mathf.Max(poisonDps, dps); poisonT = Mathf.Max(poisonT, seconds);
+        }
+
+        void TickPoison(float dt)
+        {
+            float step = Mathf.Min(dt, poisonT);
+            poisonT -= step; poisonTick += step;
+            if (poisonTick < .5f && poisonT > 0) return;
+            float damage = Mathf.Min(hp, poisonDps * poisonTick);
+            poisonTick = 0;
+            if (poisonT <= 0) poisonDps = 0;
+            hp -= damage;
+            hitTint.Pulse(new Color(.45f, 1f, .35f), game.ReducedMotion);
+            if (hp <= 0) Die();
+        }
+
+        void Die()
+        {
+            hp = 0; poisonT = 0;
+            state = State.Dead; t = .64f; anim.StopUpper(); anim.Once("Death_C_Skeletons", 2.6f, .035f); game.Killed(this);
         }
 
         void Face(Vector3 dir, float dt, float speedK)
