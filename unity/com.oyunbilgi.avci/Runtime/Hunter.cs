@@ -19,6 +19,7 @@ namespace Oyunbilgi.Avci
         public float SpiritBonus => Gear.charm.spirit;
         public float StormRadiusBonus => Gear.charm.radius;
         Renderer[] gearRenderers;
+        GameObject body;
         HitTint hitTint;
         public float AttackInterval { get; private set; } = .52f;
         public int StormRank { get; private set; }
@@ -35,9 +36,16 @@ namespace Oyunbilgi.Avci
 
         public void Init(AvciGame g, GameObject model, OrbitCamera c)
         {
-            game = g; anim = new Anim(model); cam = c;
-            // The new humanoid has its own proportionate rig and authored animation clips.
-            model.transform.localScale = Vector3.one * 1.13f;
+            game = g; cam = c;
+            Dress(model);
+        }
+
+        // Sınıf modelini takar; önceki model silinir. Klipler ve ekipman düğümleri her modelde aynı adlıdır.
+        public void Dress(GameObject model)
+        {
+            if (body && body != model) Destroy(body);
+            body = model; anim = new Anim(model);
+            model.transform.localScale = Vector3.one * 1.22f;
             gearRenderers = model.GetComponentsInChildren<Renderer>(true);
             hitTint = new HitTint(model);
             RefreshGearVisuals();
@@ -83,6 +91,7 @@ namespace Oyunbilgi.Avci
             grace -= dt; dodgeCooldown -= dt; attackCooldown -= dt; aimT -= dt;
             dodgeBuffer = Mathf.Max(0, dodgeBuffer - dt); manualBuffer = Mathf.Max(0, manualBuffer - dt);
             if (maxMana > 0) mana = Mathf.Min(maxMana, mana + Kit.Def.manaRegen * dt);
+            if (regen > 0) hp = Mathf.Min(maxHp, hp + regen * dt);
             Kit.Tick(this, dt);
             if (dodgeBuffer > 0 && dodgeCooldown <= 0 && dashT <= 0)
             {
@@ -175,15 +184,28 @@ namespace Oyunbilgi.Avci
             grace = Mathf.Max(grace, iframes);
         }
 
-        public void Upgrade(int option)
+        // Koşu içi yetenekler. Kimlikler ve üst sınırlar RunUpgrades'tedir.
+        float critChance, stoneSkin, regen, focusGain = 1f;
+        public const float LuckyCrit = 1.8f;
+        public float PickupRadius { get; private set; } = 4f;
+        public bool RollCrit() => critChance > 0 && Random.value < critChance;
+        public void GainFocus(float amount) => focus = Mathf.Min(100f, focus + amount * focusGain);
+
+        public void Upgrade(string id)
         {
-            if (option == 0) { bladeDamage += 7f; bladeReach = Mathf.Min(5.4f, bladeReach + .32f); }
-            else if (option == 1)
+            switch (id)
             {
-                if (AttackInterval <= .2201f && speed >= 10.499f) { maxHp += 5f; hp += 5f; }
-                else { AttackInterval = Mathf.Max(.22f, AttackInterval * .85f); speed = Mathf.Min(10.5f, speed + .28f); }
+                case "keskin": bladeDamage += 7f; bladeReach = Mathf.Min(5.4f, bladeReach + .32f); break;
+                case "hiz": AttackInterval = Mathf.Max(.22f, AttackInterval * .87f); speed = Mathf.Min(10.5f, speed + .28f); break;
+                case "firtina": StormRank++; stormT = 0; break;
+                case "can": maxHp += 22f; hp += 22f; break;
+                case "zirh": stoneSkin += .07f; break;
+                case "kritik": critChance += .08f; break;
+                case "nefes": regen += .7f; break;
+                case "miknatis": PickupRadius += 2f; break;
+                case "odak": focusGain += .35f; break;
+                case "bileme": bladeDamage += 4f; break;
             }
-            else if (option == 2) { StormRank++; stormT = 0; }
         }
 
         public void Equip(GearItem item)
@@ -222,7 +244,7 @@ namespace Oyunbilgi.Avci
         public void Hurt(float dmg, Vector3 from)
         {
             if (Dead || Invulnerable || game.Paused) return;
-            float applied = dmg * (1f - Gear.armor.defense);
+            float applied = dmg * (1f - Gear.armor.defense) * (1f - stoneSkin);
             applied = Kit.Incoming(this, game, applied, from);
             hp = Mathf.Max(0, hp - applied); grace = .38f;
             hitTint?.Pulse(new Color(1f,.32f,.20f), game.ReducedMotion);

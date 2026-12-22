@@ -10,7 +10,7 @@ namespace Oyunbilgi.Avci
     {
         const int LowEffects = 16, HighEffects = 32;
         const int Segments = 20;
-        enum EffectType { Slash, Impact, Dash, Shock }
+        enum EffectType { Slash, Impact, Dash, Shock, Bolt }
         struct Effect
         {
             public EffectType type;
@@ -60,8 +60,8 @@ namespace Oyunbilgi.Avci
         }
         public void Slash(Vector3 p, Vector3 direction, float reach, int combo, string weapon)
         {
-            Color c = weapon == "void" ? new Color(.65f,.28f,1f) :
-                weapon == "ember" ? new Color(1f,.38f,.10f) : new Color(.97f,.77f,.42f);
+            Color c = AvciGame.ElementColor(weapon, weapon == "void" ? new Color(.65f,.28f,1f) :
+                weapon == "ember" ? new Color(1f,.38f,.10f) : new Color(.97f,.77f,.42f));
             Add(new Effect { type = EffectType.Slash, pos = p, dir = Direction(direction),
                 color = c, radius = reach, combo = combo, duration = CombatRules.IsHeavy(combo) ? .27f : .19f });
         }
@@ -83,6 +83,12 @@ namespace Oyunbilgi.Avci
             if (ReducedMotion) return;
             Add(new Effect { type = EffectType.Shock, pos = p, dir = Vector3.forward, radius = radius,
                 color = c, duration = .34f });
+        }
+
+        // Zincir şimşek ve kor yağmuru: iki nokta arasında kırık, sönen bir çizgi. dir burada varış noktasıdır.
+        public void Bolt(Vector3 from, Vector3 to, Color c, float width = .085f)
+        {
+            Add(new Effect { type = EffectType.Bolt, pos = from, dir = to, radius = width, color = c, duration = .24f });
         }
 
         // Triangles retain their per-vertex alpha: soft contact shadows and emissive edges
@@ -126,7 +132,7 @@ namespace Oyunbilgi.Avci
             float radius = s.AttackRadius, half = s.AttackHalfAngle, progress = s.WindupProgress;
             var p = Floor(s.transform.position, .065f);
             var fwd = s.transform.forward;
-            var c = new Color(1.4f,.16f,.045f,1);
+            var c = s.WarnColor;
             var border = Alpha(c, .9f);
             // Entire dangerous sector is visible from windup start; the inner fill grows
             // toward the exact hit boundary. No flashing red full-screen overlay.
@@ -146,7 +152,7 @@ namespace Oyunbilgi.Avci
                 Triangle(Floor(p,.08f),fill,fillA,fill,fillB,fill);
             }
             // Radial edges explicitly expose the escape direction.
-            for (int edge = 0; edge < 2; edge++)
+            for (int edge = 0; edge < (half > 179f ? 0 : 2); edge++)
             {
                 float a = edge == 0 ? -half : half;
                 var e = Floor(Polar(p,fwd,a,radius), .085f);
@@ -205,6 +211,22 @@ namespace Oyunbilgi.Avci
                 Streak(tail,tip,.052f*(1-t)+.015f,Alpha(Bright(e.color,2.15f),1f-t));
             }
         }
+        void BoltMesh(Effect e, float t)
+        {
+            int n = low ? 5 : 8;
+            var hot = Alpha(Bright(e.color, 2.8f), 1f - t);
+            var last = e.pos;
+            float jag = Mathf.Min(.42f, (e.dir - e.pos).magnitude * .09f);
+            for (int i = 1; i <= n; i++)
+            {
+                float u = i / (float)n;
+                var p = Vector3.Lerp(e.pos, e.dir, u);
+                if (i < n) p += new Vector3(Mathf.Sin(i * 12.9f + e.pos.x), Mathf.Sin(i * 7.7f + e.pos.z) * .5f, Mathf.Cos(i * 9.3f + e.pos.x)) * jag;
+                var side = Vector3.Cross(p - last, new Vector3(.5f, 1, .5f)).normalized * e.radius * (1f - t * .6f);
+                Quad(last - side, last + side, p + side, p - side, hot, hot, hot, hot);
+                last = p;
+            }
+        }
         void DashMesh(Effect e, float t)
         {
             for(int i=0;i<3;i++)
@@ -237,12 +259,12 @@ namespace Oyunbilgi.Avci
             verts.Clear(); colors.Clear(); tris.Clear();
             if (!hunter.Dead) Shadow(hunter.transform.position,.86f,.55f);
             foreach(var e in enemies)
-                if(e && !e.Dead) Shadow(e.transform.position,e.elite ? 1.18f : .65f,.42f);
-            foreach(var e in enemies) if(e && e.WindingUp && e.elite) Warning(e);
+                if(e && !e.Dead) Shadow(e.transform.position,e.Radius*1.24f,.42f);
+            foreach(var e in enemies) if(e && e.WindingUp && e.Telegraphed) Warning(e);
             for(int i=effects.Count-1;i>=0;i--)
             {
                 var e=effects[i]; e.age+=dt;
-                if(e.age>=e.duration || (ReducedMotion && e.type != EffectType.Slash)) { effects.RemoveAt(i); continue; }
+                if(e.age>=e.duration || (ReducedMotion && e.type != EffectType.Slash && e.type != EffectType.Bolt)) { effects.RemoveAt(i); continue; }
                 effects[i]=e;
                 float t=e.age/e.duration;
                 switch(e.type)
@@ -251,6 +273,7 @@ namespace Oyunbilgi.Avci
                     case EffectType.Impact: ImpactMesh(e,t); break;
                     case EffectType.Dash: DashMesh(e,t); break;
                     case EffectType.Shock: ShockMesh(e,t); break;
+                    case EffectType.Bolt: BoltMesh(e,t); break;
                 }
             }
             mesh.Clear(false);

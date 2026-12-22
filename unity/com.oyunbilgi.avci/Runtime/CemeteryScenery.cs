@@ -31,6 +31,12 @@ namespace Oyunbilgi.Avci
             var dark = World.Tint(lit, new Color(.075f,.085f,.078f));
             var moss = World.Tint(lit, new Color(.20f,.27f,.16f));
             var ember = World.Tint(lit, new Color(.52f,.29f,.12f));
+            var bone = World.Tint(lit, new Color(.66f,.60f,.47f), .22f);
+            var wax = World.Tint(lit, new Color(.78f,.70f,.52f), .30f);
+            var flame = World.Tint(lit, new Color(1f,.55f,.16f));
+            flame.EnableKeyword("_EMISSION"); flame.SetColor("_EmissionColor", new Color(5.2f,2.1f,.45f));
+            var grassA = World.Tint(lit, new Color(.20f,.30f,.12f));
+            var grassB = World.Tint(lit, new Color(.33f,.37f,.17f));
             // No extra point lights: these jewel-colored lantern inserts are decorative.
 
             // Keep gravestones beyond the walkable boundary: a horde run needs unobstructed lanes.
@@ -71,6 +77,8 @@ namespace Oyunbilgi.Avci
                 b.Add(block, i % 3 == 0 ? dark : stone, pos + Vector3.up * .025f,
                     new Vector3(.78f,.05f,.30f), Quaternion.Euler(0, angle * Mathf.Rad2Deg, 0));
             }
+
+            Dressing(b, random, trunk, rock, block, bone, flame, wax, grassA, grassB, low);
 
             // A ruined ceremonial gate in the distance, fully outside the playable circle.
             Gate(b, block, stone, dark, ember);
@@ -150,7 +158,56 @@ namespace Oyunbilgi.Avci
             // are scene-local and released with their owning GameObject.
             foreach(var mat in leaf) owner.Own(mat);
             owner.Own(dark); owner.Own(moss); owner.Own(ember);
+            owner.Own(bone); owner.Own(wax); owner.Own(flame); owner.Own(grassA); owner.Own(grassB);
             return owner;
+        }
+
+        // Ankle-high detail inside the arena: grass tufts, scattered bones and candle clusters by the rim.
+        // Nothing here blocks movement or hides a ground warning.
+        private static void Dressing(Batcher b, System.Random random, Mesh trunk, Mesh rock, Mesh block,
+            Material bone, Material flame, Material wax, Material grassA, Material grassB, bool low)
+        {
+            int tufts = low ? 70 : 150;
+            for (int i = 0; i < tufts; i++)
+            {
+                float a = Range(random,0,Mathf.PI*2), r = 4.2f + Mathf.Sqrt((float)random.NextDouble()) * 14.5f;
+                var p = AtGround(new Vector3(Mathf.Cos(a)*r,0,Mathf.Sin(a)*r));
+                for (int k = 0; k < 5; k++)
+                {
+                    float h = Range(random,.16f,.36f);
+                    var lean = Quaternion.Euler(Range(random,-30,30),Range(random,0,360),Range(random,-30,30));
+                    b.Add(trunk, (i+k)%3==0 ? grassB : grassA, p + lean*new Vector3(0,h*.45f,0) + new Vector3(Range(random,-.12f,.12f),0,Range(random,-.12f,.12f)),
+                        new Vector3(.055f,h,.055f), lean);
+                }
+            }
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i*2.4f, r = 5.5f + (i*1.7f)%10.5f;
+                var p = AtGround(new Vector3(Mathf.Cos(a)*r,0,Mathf.Sin(a)*r));
+                for (int k = 0; k < 3; k++)
+                {
+                    var q = Quaternion.Euler(0,Range(random,0,360),90f);
+                    var at = p + new Vector3(Range(random,-.4f,.4f),.05f,Range(random,-.4f,.4f));
+                    b.Add(trunk,bone,at,new Vector3(.075f,Range(random,.32f,.55f),.075f),q);
+                }
+                if (i%3==0)
+                {
+                    b.Add(rock,bone,p+Vector3.up*.12f,new Vector3(.30f,.27f,.33f),Quaternion.Euler(0,a*50f,0));
+                    for (int k=0;k<4;k++)
+                        b.Add(trunk,bone,p+new Vector3(.42f+k*.11f,.10f,.12f),new Vector3(.045f,.34f,.045f),Quaternion.Euler(28f,0,18f));
+                }
+            }
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i/12f*Mathf.PI*2f + .33f, r = World.ArenaRadius - .75f;
+                for (int k = 0; k < 3; k++)
+                {
+                    float h = .20f + .13f*((i+k)%3);
+                    var p = AtGround(new Vector3(Mathf.Cos(a+k*.021f)*(r+k*.16f),0,Mathf.Sin(a+k*.021f)*(r+k*.16f)));
+                    b.Add(block,wax,p+Vector3.up*h*.5f,new Vector3(.12f,h,.12f),Quaternion.Euler(0,k*31,0));
+                    b.Add(trunk,flame,p+Vector3.up*(h+.08f),new Vector3(.085f,.17f,.085f),Quaternion.identity);
+                }
+            }
         }
 
         private static void Gate(Batcher b, Mesh block, Material stone, Material dark, Material ember)

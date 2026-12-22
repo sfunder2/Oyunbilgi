@@ -32,9 +32,14 @@ namespace Oyunbilgi.Avci.Editor
             Directory.CreateDirectory(Dir);
 
             var lit = MakeMaterial("Lit", "Universal Render Pipeline/Lit", m => { m.enableInstancing = true; m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black); });
-            var ground = MakeSurface("MezarlikZemin", "cemetery-ground", .10f, .75f);
+            var ground = MakeSurface("MezarlikTasZemin", "grave-ground", .16f, .9f);
+            var snowGround = MakeSurface("KarZemin", "snow-ground", .30f, .7f);
             var stone = MakeSurface("EskiTas", "weathered-stone", .17f, .68f);
             var bark = MakeSurface("AgacKabugu", "ancient-bark", .08f, .80f);
+            // Karakterler: normal harita ve ışıma aynı malzemede, böylece bu gölgelendirici varyantı derlemede kalır.
+            var character = MakeSurface("Karakter", "weathered-stone", .25f, 1f);
+            character.EnableKeyword("_EMISSION"); character.SetColor("_EmissionColor", Color.black);
+            character.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             var particle = MakeMaterial("Parcacik", "Universal Render Pipeline/Particles/Unlit", m =>
             {
                 m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 2f); // saydam, toplamalı
@@ -55,6 +60,7 @@ namespace Oyunbilgi.Avci.Editor
             var go = new GameObject("Avcı Oyunu");
             var game = go.AddComponent<AvciGame>();
             game.litTemplate = lit; game.particleTemplate = particle; game.combatTemplate = combat; game.skybox = sky;
+            game.characterTemplate = character; game.snowGroundTemplate = snowGround;
             game.groundTemplate = ground; game.stoneTemplate = stone; game.barkTemplate = bark;
             var repo = RepoRoot();
             if (repo != null) game.editorModelUrl = new Uri(Path.Combine(repo, "public", "avci", "models") + Path.DirectorySeparatorChar).AbsoluteUri;

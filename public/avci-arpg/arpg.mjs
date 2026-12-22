@@ -5,6 +5,7 @@ import { createCombatAudio } from './combat-audio.mjs';
 import { CLASSES, STORAGE_KEY, findClass, readClassList, savedClass } from './classes.mjs';
 import { REGIONS, readRegion, regionSearch, bossPhaseText, bossSkillText } from './region-ui.mjs';
 import { createBag } from './bag-ui.mjs';
+import { UPGRADES, readUpgradeOffer, upgradeText, enemyWarning } from './upgrade-ui.mjs';
 const HORDE = document.body.dataset.mode === 'horde';
 const FORGE = document.body.dataset.forge === 'true';
 const BUILD = FORGE ? '/unity/avci-forge/Build/avci-forge' : HORDE ? '/unity/avci-horde/Build/avci-horde' : '/unity/avci-arpg/Build/avci-arpg';
@@ -31,10 +32,11 @@ const ICONS = {
 };
 const SVG = 'http://www.w3.org/2000/svg';
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-function sigil(id) {
+const sigil = id => drawIcon(ICONS[id]);
+function drawIcon(shapes) {
   const wrap = el('span','sigil'), svg = document.createElementNS(SVG,'svg');
   svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true');
-  for (const [tag, attrs] of ICONS[id] || []) {
+  for (const [tag, attrs] of shapes || []) {
     const n = document.createElementNS(SVG, tag);
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
     svg.append(n);
@@ -209,6 +211,8 @@ window.OyunUnity = {
       case 'bolge': if(FORGE) showRegion(data); break;
       case 'boss-yetenek': { const t=bossSkillText(data); if(t&&region) toast(region.boss+': '+t,1300); break; }
       case 'boss-faz': { const t=region&&bossPhaseText(region.boss,data); if(t) toast(t,2200); break; }
+      case 'dusman': { const t=FORGE&&enemyWarning(data); if(t) toast(t,2600); break; }
+      case 'hazirlaniyor': toast('Kahraman hazırlanıyor…',1600); break;
       case 'odak-az': toast('Odak dolmadı. Önce düşmanları vur.'); break;
       case 'bitti': showEnd(data); break;
       case 'hata': fail(data); break;
@@ -357,19 +361,20 @@ function closeQuiz(correct,speed) {
 addEventListener('keydown',e=>{
   if(!$('#quiz').hidden&&qz.data&&/^[1-4]$/.test(e.key)){e.preventDefault();pick(Number(e.key)-1);}
   else if(lootOpen()&&/^[12]$/.test(e.key)){e.preventDefault();chooseLoot(e.key==='1');}
-  else if(upgradeOpen()&&/^[1-3]$/.test(e.key)){e.preventDefault();chooseUpgrade(Number(e.key)-1);}
+  else if(upgradeOpen()&&/^[1-4]$/.test(e.key)){e.preventDefault();chooseUpgrade(Number(e.key)-1);}
   else if(e.key==='Escape'&&!lootOpen()&&!upgradeOpen()&&playing&&$('#quiz').hidden&&$('#end').hidden){e.preventDefault();pause($('#paused').hidden);}
 });
 
 /* ---------------- Run-only progression: Unity validates each selection ---------------- */
 let choicePending=false;
 function showUpgrade(data) {
-  const offer=upgradeChoices(data); if(!offer)return;
+  const cards=FORGE&&readUpgradeOffer(data); if(cards){showCards(cards);return;}
+  const offer=upgradeChoices(data); if(!offer)return; // Gece Hücumu ve kartsız eski Forge derlemesi
   releaseInputs(); choicePending=false; $('#upgrade').hidden=false; setTouch(touch);
   $('#upgradeTitle').textContent='Seviye '+offer.level;
   const cls=FORGE&&offeredClasses.length?activeClass:null;
   const choices=cls?offer.choices.map(([title,desc,rank],i)=>[cls.upgrades[i][0],i===1&&/azami can/.test(desc)?desc:cls.upgrades[i][1],rank]):offer.choices;
-  $('#upgradeOpts').replaceChildren();
+  $('#upgradeOpts').replaceChildren(); $('#upgradeOpts').classList.remove('cards');
   choices.forEach(([title,desc,rank],i)=>{
     const b=document.createElement('button'); b.type='button';
     const label=document.createElement('strong'); label.textContent=title;
@@ -379,8 +384,25 @@ function showUpgrade(data) {
   });
   $('#upgradeOpts button')?.focus();
 }
+// Üç yetenek ve bir silah elementi; hepsi Unity'nin gönderdiği sırayla numaralanır.
+function showCards(offer) {
+  releaseInputs(); choicePending=false; $('#upgrade').hidden=false; setTouch(touch);
+  $('#upgradeTitle').textContent='Seviye '+offer.level;
+  const cls=offeredClasses.length?activeClass:null, box=$('#upgradeOpts');
+  box.replaceChildren(); box.classList.add('cards');
+  offer.options.forEach((o,i)=>{
+    const t=upgradeText(o,cls), b=el('button','up-card');
+    b.type='button'; b.dataset.kind=o.kind; b.dataset.id=o.id;
+    const pipsRow=el('span','rank');
+    if(o.max<=8) for(let k=0;k<o.max;k++) pipsRow.append(el('i',k<o.rank?'on':k===o.rank?'next':''));
+    b.append(drawIcon(UPGRADES[o.id].icon), el('small','',o.kind==='element'?'Silah elementi':o.rank?'Yetenek':'Yeni yetenek'), el('strong','',t.title), el('span','desc',t.text), pipsRow);
+    b.setAttribute('aria-label',(o.kind==='element'?'Silah elementi: ':'Yetenek: ')+t.title+'. '+t.text+'. Kademe '+(o.rank+1));
+    b.onclick=()=>chooseUpgrade(i); box.append(b);
+  });
+  box.firstElementChild.focus({preventScroll:true});
+}
 function chooseUpgrade(i) {
-  if(!upgradeOpen()||choicePending||i<0||i>2)return;
+  if(!upgradeOpen()||choicePending||i<0||i>=$('#upgradeOpts').children.length)return;
   choicePending=true; for(const b of $('#upgradeOpts').children)b.disabled=true;
   action('gelisim|'+i);
 }
@@ -486,7 +508,7 @@ async function boot() {
     try{
       unity=await window.createUnityInstance(canvas,{
         dataUrl:BUILD+'.data.br',frameworkUrl:BUILD+'.framework.js.br',codeUrl:BUILD+'.wasm.br',
-        companyName:'Oyunbilgi',productName:FORGE?'Gölge Avcısı: Dövme':HORDE?'Gölge Avcısı: Gece Hücumu':'Gölge Avcısı 2.0',productVersion:FORGE?'3.1.0':HORDE?'3.0.0':'2.0.0',
+        companyName:'Oyunbilgi',productName:FORGE?'Gölge Avcısı: Dövme':HORDE?'Gölge Avcısı: Gece Hücumu':'Gölge Avcısı 2.0',productVersion:FORGE?'3.2.0':HORDE?'3.0.0':'2.0.0',
         devicePixelRatio:touch?Math.min(devicePixelRatio,1.15):Math.min(devicePixelRatio,1.7)
       },p=>{
         bar('#loadBar',p);$('#loadText').textContent=p<.92?'Oyun yükleniyor… '+Math.round(p*100)+'%':'Sahne hazırlanıyor…';

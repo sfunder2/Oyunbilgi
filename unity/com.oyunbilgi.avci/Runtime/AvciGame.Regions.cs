@@ -36,12 +36,12 @@ namespace Oyunbilgi.Avci
 
         // Region enemies reuse the Forge rigs with a region skin: one cached material clone per
         // source material, shared by every pooled enemy. HitTint then reads the skinned colours.
-        void InitEnemy(Skeleton sk, GameObject model, bool elite)
+        void InitEnemy(Skeleton sk, GameObject model, bool elite, EnemyDef kind)
         {
             var boss = Region.boss;
             if (elite) Skin(model, bossSkins, boss.tint, boss.emission);
             else Skin(model, enemySkins, Region.enemyTint, Region.enemyEmission);
-            sk.Init(this, model, elite);
+            sk.Init(this, model, elite, kind);
             if (elite && boss.Scripted) model.transform.localScale = Vector3.one * boss.scale;
         }
 

@@ -40,6 +40,7 @@ namespace Oyunbilgi.Avci
         public Color ambientSky, ambientEquator, ambientGround, fog;
         public float fogDensity;
         public Color sun; public float sunIntensity; public Vector3 sunEuler;
+        public Color rim = new(.55f,.70f,1f), heroLight = new(1f,.84f,.64f); public float rimIntensity = .85f, heroLightIntensity = 16f;
         public Color skyTint, skyGround; public float skyExposure;
         public float exposure, contrast, saturation, temperature, bloom;
         // Yüzeyler (editördeki PBR dokuları bu renklerle çarpılır; beyaz = değişmez)
@@ -62,13 +63,15 @@ namespace Oyunbilgi.Avci
         {
             id = "mezarlik", title = "Lanetli Mezarlık", subtitle = "Albastı'nın mezar taşları arasında gece hücumu",
             scenery = RegionScenery.Cemetery, seed = 42075,
-            ambientSky = new Color(.35f,.43f,.57f), ambientEquator = new Color(.24f,.27f,.33f), ambientGround = new Color(.11f,.10f,.085f),
+            ambientSky = new Color(.46f,.54f,.70f), ambientEquator = new Color(.35f,.38f,.45f), ambientGround = new Color(.17f,.155f,.14f),
             fog = new Color(.14f,.17f,.23f), fogDensity = .022f,
-            sun = new Color(.78f,.85f,1f), sunIntensity = 1.68f, sunEuler = new Vector3(48f,-65f,0f),
+            sun = new Color(.78f,.85f,1f), sunIntensity = 1.9f, sunEuler = new Vector3(48f,-65f,0f),
             skyTint = new Color(.35f,.42f,.7f), skyGround = new Color(.08f,.09f,.12f), skyExposure = .55f,
             exposure = .30f, contrast = 17f, saturation = -3f, temperature = -8f, bloom = .65f,
             hearthLight = new Color(1f,.55f,.22f), hearthEmission = new Color(4f,1.2f,.2f), hearthFlame = new Color(3.5f,1.3f,.3f),
             motes = new Color(.6f,1.8f,2.2f),
+            groundTint = new Color(.80f,.79f,.78f),
+            enemyTint = new Color(1.35f,1.32f,1.28f), enemyEmission = new Color(.035f,.032f,.03f),
             boss = new BossDef { id = "gece-muhafizi", title = "Gece Muhafızı", epithet = "Mezarlığın bekçisi" }
         };
 
@@ -82,12 +85,12 @@ namespace Oyunbilgi.Avci
             fog = new Color(.55f,.63f,.74f), fogDensity = .028f,
             sun = new Color(.86f,.92f,1f), sunIntensity = 1.45f, sunEuler = new Vector3(36f,-120f,0f),
             skyTint = new Color(.55f,.68f,.9f), skyGround = new Color(.32f,.36f,.42f), skyExposure = .85f,
-            exposure = .18f, contrast = 12f, saturation = -12f, temperature = -18f, bloom = .55f,
-            groundTint = new Color(1.55f,1.68f,1.9f), stoneTint = new Color(.92f,1.0f,1.12f), barkTint = new Color(.85f,.82f,.80f),
+            exposure = .06f, contrast = 14f, saturation = -18f, temperature = -6f, bloom = .55f,
+            groundTint = new Color(.55f,.57f,.60f), stoneTint = new Color(.92f,1.0f,1.12f), barkTint = new Color(.85f,.82f,.80f),
             hearthLight = new Color(.45f,.80f,1f), hearthEmission = new Color(.6f,2.4f,4f), hearthFlame = new Color(.9f,2.6f,3.8f),
-            hearthIntensity = 4.2f, hearthFlicker = 1.2f,
+            heroLight = new Color(.86f,.92f,1f), heroLightIntensity = 9f, hearthIntensity = 4.2f, hearthFlicker = 1.2f,
             motes = new Color(1.3f,1.4f,1.6f), snowfall = true,
-            enemyTint = new Color(.78f,.90f,1.08f), enemyEmission = new Color(.02f,.08f,.14f),
+            enemyTint = new Color(1.25f,1.32f,1.45f), enemyEmission = new Color(.04f,.06f,.085f),
             enemyHp = 1.12f, enemyDamage = 1.05f, enemySpeed = .94f,
             boss = new BossDef
             {

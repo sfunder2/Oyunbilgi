@@ -38,6 +38,21 @@ namespace Oyunbilgi.Avci.Editor
             Check(CombatRules.BladeHalfAngle(6)>CombatRules.BladeHalfAngle(3) && CombatRules.BladeHalfAngle(4)>CombatRules.BladeHalfAngle(1),"warrior arc wider");
             Check(CombatRules.IsHeavy(3) && CombatRules.IsHeavy(6) && !CombatRules.IsHeavy(4),"heavy combo codes");
 
+            // Seviye ödülü: her zaman 3 farklı yetenek + 1 element; dolan kart bir daha sunulmaz.
+            var rng=new System.Random(7);
+            for(int run=0;run<200;run++)
+            {
+                var ups=new RunUpgrades();
+                for(int lv=2;lv<40;lv++)
+                {
+                    var o=ups.Offer(lv,n=>rng.Next(n)).options;
+                    Check(o.Length==4 && o.Take(3).All(x=>x.kind=="yetenek") && o[3].kind=="element","3 skills + 1 element");
+                    Check(o.Select(x=>x.id).Distinct().Count()==4 && o.All(x=>x.rank<x.max),"distinct, not maxed");
+                    ups.Take(o[rng.Next(4)]);
+                }
+            }
+            Check(EnemyKinds.All.Select(k=>k.brain).Distinct().Count()==5,"five enemy behaviours");
+
             var shader=Shader.Find("Oyunbilgi/CombatVertex");
             Check(shader && shader.isSupported,"combat shader unavailable");
             var material=new Material(shader);

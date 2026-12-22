@@ -59,25 +59,18 @@ namespace Oyunbilgi.Avci
                 float angle = i * Mathf.PI * 2f / 76f;
                 var pos = AtGround(new Vector3(Mathf.Sin(angle) * World.ArenaRadius, 0, Mathf.Cos(angle) * World.ArenaRadius));
                 var rot = Quaternion.Euler(0, angle * Mathf.Rad2Deg, 0);
-                b.Add(block, i % 5 == 0 ? ice : stone, pos + Vector3.up * .04f, new Vector3(1.22f, .09f, .48f), rot);
+                b.Add(block, stone, pos + Vector3.up * .04f, new Vector3(1.22f, .09f, .48f), rot);
                 if (i % 2 == 0) b.Add(block, snow, pos + Vector3.up * .095f, new Vector3(.95f, .03f, .36f), rot);
             }
             for (int i = 0; i < 24; i++)
             {
                 float angle = i * Mathf.PI * 2f / 24f;
                 var pos = AtGround(new Vector3(Mathf.Sin(angle) * 3.5f, 0, Mathf.Cos(angle) * 3.5f));
-                b.Add(block, i % 3 == 0 ? ice : stone, pos + Vector3.up * .025f,
+                b.Add(block, stone, pos + Vector3.up * .025f,
                     new Vector3(.78f, .05f, .30f), Quaternion.Euler(0, angle * Mathf.Rad2Deg, 0));
             }
 
-            // Frozen puddles: nearly flush, glossy, readable from the isometric camera.
-            for (int i = 0; i < 5; i++)
-            {
-                float a = .9f + i * 1.31f, r = 7f + (i % 3) * 2.4f;
-                var p = AtGround(new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r));
-                var rot = Quaternion.Euler(0, Range(random, 0, 360), 0);
-                b.Add(block, ice, p + Vector3.up * .018f, new Vector3(Range(random, 1.6f, 2.6f), .03f, Range(random, 1.1f, 1.8f)), rot);
-            }
+            // Frozen puddles are part of the snow-ground texture; no flat slabs inside the arena.
 
             // Carved balbal stones face the arena in an outer arc (original simplified figures).
             for (int i = 0; i < 9; i++)
@@ -157,7 +150,7 @@ namespace Oyunbilgi.Avci
                 {
                     if (random.NextDouble() < .3) continue;
                     var p = AtGround(new Vector3(i * .84f + Range(random, -.11f, .11f), 0, z + Range(random, -.18f, .18f)));
-                    b.Add(block, (i + j) % 4 == 0 ? snow : stone, p + Vector3.up * .012f, new Vector3(.75f, .065f, .9f), Quaternion.Euler(0, Range(random, -12, 12), 0));
+                    b.Add(block, stone, p + Vector3.up * .012f, new Vector3(.75f, .065f, .9f), Quaternion.Euler(0, Range(random, -12, 12), 0));
                 }
             }
 

@@ -9,6 +9,7 @@
     "test:browser": "node test/browser/arena-smoke.cjs",
     "test:arpg-shell": "node test/browser/arpg-shell-smoke.cjs",
     "test:avci-classes": "node test/browser/avci-classes-smoke.cjs",
+    "test:avci-upgrades": "node test/browser/avci-upgrades-smoke.cjs",
     "test:region-shell": "node test/browser/region-shell-smoke.cjs",
     "test:avci-bag": "node test/browser/avci-bag-smoke.cjs",
     "test:avci-yetenek": "node test/browser/avci-yetenek-smoke.cjs"
