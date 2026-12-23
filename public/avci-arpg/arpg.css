@@ -232,3 +232,28 @@ body[data-forge=true] .upgrade-panel{width:min(100%,860px)}
   .up-card .desc{font-size:.72rem}
 }
 @media(prefers-reduced-motion:reduce){.up-card{transition:none}}
+
+/* Forge: canlı render ayarları; eski ARPG/Horde arayüzleri değişmez. */
+.graphics-root{width:100%;max-width:410px;text-align:left}
+.graphics-settings{border:1px solid #b99a6566;border-radius:6px;background:#101a18df;padding:9px 12px}
+.graphics-settings summary{cursor:pointer;font-weight:650;color:var(--paper);padding:4px}
+.graphics-settings label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 7px;font-size:.83rem;color:#d7ceb9}
+.graphics-settings select{font:inherit;color:var(--paper);background:#23312c;border:1px solid #c4a46b80;border-radius:4px;min-height:44px;max-width:58%;padding:4px 9px}
+.graphics-settings select:focus-visible,.graphics-settings summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.graphics-status{display:block;font-variant-numeric:tabular-nums;font-size:.8rem;color:#b9dcca;overflow-wrap:anywhere}
+.graphics-settings .muted{font-size:.72rem;margin-top:6px}
+body[data-forge=true] .upgrade-options .up-card{position:relative}
+body[data-forge=true] .up-card .rank-label{font-size:.72rem;line-height:1.3;color:#e3d5bb;font-variant-numeric:tabular-nums}
+body[data-forge=true] .up-card[data-kind=element] .rank-label{color:var(--accent)}
+@media(max-width:600px) and (orientation:portrait){
+  body[data-forge=true] .up-card .rank-label{grid-column:2 / -1}
+}
+@media(max-height:420px) and (orientation:landscape){
+  body[data-forge=true] .up-card .rank-label{font-size:.64rem}
+}
+.replay-intro,.run-challenge{color:#f0d397;font-size:.78rem;line-height:1.35}
+.replay-intro{max-width:48ch}
+.run-challenge{padding:3px 6px;border:1px solid #c5a06c55;border-radius:4px;background:#121b17b8;overflow-wrap:anywhere}
+.replay-result{display:grid;gap:5px;padding:10px 12px;width:100%;background:#15261f;border:1px solid #c5a06c66;border-radius:6px}
+.replay-result strong{color:#f1ce86}
+.replay-result span{color:#d5dfd3;font-size:.86rem}
