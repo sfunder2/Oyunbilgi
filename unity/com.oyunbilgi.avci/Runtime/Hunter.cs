@@ -28,7 +28,7 @@ namespace Oyunbilgi.Avci
         public float mana, maxMana;
 
         AvciGame game; Anim anim; OrbitCamera cam;
-        int combo; Skeleton strikeTarget;
+        int combo, strikeGeneration; Skeleton strikeTarget;
         float attackCooldown, hitT = -1, aimT, dashT, dodgeCooldown, grace, dodgeBuffer, manualBuffer, stormT;
         Vector3 aim, dashDir;
         Vector2 webMove;
@@ -71,6 +71,7 @@ namespace Oyunbilgi.Avci
             return names[names.Length - 1];
         }
         public void PlayUpper(string clip, float speed) => anim?.Upper(clip, speed);
+        public void ImpactPose(bool heavy) { if (!game.ReducedMotion) anim?.HoldImpact(heavy ? .055f : .024f); }
         public void PlayOnce(string clip, float speed) => anim?.Once(clip, speed, .04f);
         public bool SpendMana(float cost)
         {
@@ -84,6 +85,7 @@ namespace Oyunbilgi.Avci
             hitTint?.Tick(Time.unscaledDeltaTime);
             if (game.Paused || Dead) return;
             float dt = Time.deltaTime;
+            anim.TickImpact(dt);
             Vector2 input = ReadMove();
             if (game.Paused) return;
             var direction = cam.Flat(input);
@@ -122,7 +124,7 @@ namespace Oyunbilgi.Avci
                 if (hitT <= 0)
                 {
                     hitT = -1;
-                    Kit.Strike(this, game, aim, combo, strikeTarget && strikeTarget.Targetable ? strikeTarget : null);
+                    Kit.Strike(this, game, aim, combo, strikeTarget && strikeTarget.Targetable && strikeTarget.Generation == strikeGeneration ? strikeTarget : null);
                 }
             }
             if (attackCooldown <= 0 && hitT < 0)
@@ -150,7 +152,7 @@ namespace Oyunbilgi.Avci
             aim.y = 0;
             if (aim.sqrMagnitude < .001f) aim = transform.forward;
             aim.Normalize();
-            strikeTarget = target;
+            strikeTarget = target; strikeGeneration = target ? target.Generation : 0;
             combo = combo % 3 + 1;
             float duration = Mathf.Max(.18f, AttackInterval * .84f);
             hitT = duration * .32f; aimT = duration * .72f;

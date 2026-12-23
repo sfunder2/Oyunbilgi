@@ -41,7 +41,7 @@ namespace Oyunbilgi.Avci
         {
             if (!readyKinds.Contains(k) || elapsed < k.from) return 0;
             int live = 0, cap = low ? k.lowCap : k.cap;
-            foreach (var e in enemies) if (e && !e.elite && !e.Dead && e.Def == k) live++;
+            foreach (var e in enemies) if (e && !e.elite && !e.Champion && !e.Dead && e.Def == k) live++;
             return live < cap ? k.weight : 0;
         }
 

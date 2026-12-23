@@ -28,8 +28,8 @@ namespace Oyunbilgi.Avci
         {
             if (ReducedMotion) return;
             direction.y = 0;
-            impulse = Vector3.ClampMagnitude(impulse + direction.normalized * amount * .34f, .23f);
-            Shake(amount * .45f);
+            impulse = Vector3.ClampMagnitude(impulse + direction.normalized * amount * .40f, .29f);
+            Shake(Mathf.Min(.62f, amount * .58f));
         }
 
         void LateUpdate()

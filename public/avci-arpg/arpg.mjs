@@ -242,6 +242,9 @@ window.OyunUnity = {
   ask(theme) { openQuiz(theme); },
   event(name,data) {
     switch(name) {
+      case 'combat-revision': if(FORGE&&data==='9.2') document.documentElement.dataset.forgeRevision='9.2'; break;
+      case 'sampiyon': if(FORGE&&data==='Güneş Muhafızı') toast('Şampiyon: Güneş Muhafızı · Efsanevi ganimet',2600); break;
+      case 'sampiyon-yenildi': if(FORGE&&/^[123]$/.test(data)) toast('Şampiyon yenildi · Efsanevi ganimeti topla!',2400); break;
       case 'surum': protocol = FORGE ? data === 'horde-forge-1' : HORDE ? data === 'horde-survivor-1' : data === 'isometric-arpg-1'; break;
       case 'ses': SND.play(data); break;
       case 'hasar': showHit(data); break;
@@ -484,6 +487,7 @@ function renderGear(data){
 }
 function itemArt(node,item){
   const pos=gearArt(item.id);node.hidden=!pos;
+  node.classList.toggle('legendary-art',item.rarity==='legendary'&&!!pos);
   if(pos)node.style.backgroundPosition=(pos[0]*50)+'% '+(pos[1]*100)+'%';
 }
 function showLoot(data){

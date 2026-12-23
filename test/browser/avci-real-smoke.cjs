@@ -40,13 +40,17 @@ async function run(){
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'avci-real-'));
  const {server}=createApp({dataFile:path.join(dir,'local.json')});
  const shots=process.env.AVCI_REAL_SHOTS;
+ const require92=process.env.AVCI_REQUIRE_92==='1';
+ const preview92=process.env.AVCI_PREVIEW_92_ART==='1';
+ assert.ok(!(require92&&preview92),'art preview is not an engine release check');
  let browser;
  try{
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const origin='http://127.0.0.1:'+server.address().port;
   browser=await chromium.launch({executablePath:process.env.ARENA_CHROMIUM,args:['--no-sandbox','--no-zygote','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   if(shots)await fs.mkdir(shots,{recursive:true});
-  for(const {name,region,cls,...opts} of profiles){
+  const cases=(require92||preview92)?[...profiles,{name:'mage',viewport:{width:960,height:600},deviceScaleFactor:1.25,region:'mezarlik',cls:'buyucu'}]:profiles;
+  for(const {name,region,cls,...opts} of cases.filter(p=>!process.env.AVCI_REAL_PROFILE||p.name===process.env.AVCI_REAL_PROFILE)){
    const context=await browser.newContext(opts),page=await context.newPage();
    page.setDefaultTimeout(90000);
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -54,9 +58,16 @@ async function run(){
    // Explicit performance preset runs software-rendered CI at a fair pixel budget.
    await page.addInitScript(()=>localStorage.setItem('oyunbilgi.avci.graphics.v1','performance'));
    try{
+    // Art-only preview of the new GLBs with the previously shipped 9.1 engine.
+    // This never fakes Unity messages and is deliberately incompatible with REQUIRE_92.
+    if(preview92) await page.route(/\/avci\/models\/forge\/(hero-v2|warrior|mage)\.glb$/i,route=>{
+      const url=new URL(route.request().url());url.pathname=url.pathname.replace('/forge/','/forge/ascendant/');
+      return route.fulfill({status:307,headers:{location:url.href},body:''});
+    });
     await page.goto(origin+'/avci-forge.html?bolge='+region);
     await page.locator('#begin').waitFor({state:'visible',timeout:120000});
     console.log(name,'actual Unity ready');
+    if(require92) assert.equal(await page.getAttribute('html','data-forge-revision'),'9.2','requires genuine Unity 9.2 engine build');
     await page.locator('.class-card[data-class="'+cls+'"]').click();
     await page.waitForFunction(()=>[...document.querySelectorAll('.class-portrait')].length===3&&[...document.querySelectorAll('.class-portrait')].every(i=>i.complete&&i.naturalWidth>0));
     const startBox=await page.locator('#begin').boundingBox();assert.ok(startBox.y>=0&&startBox.y+startBox.height<=opts.viewport.height+1,'start is visible without scrolling');
@@ -100,7 +111,11 @@ async function run(){
     assert.equal(errors.length,0,JSON.stringify(errors));
     const fetched=new Set(HTTP.filter(([,status])=>status===200||status===304).map(([url])=>url));
     for(const type of ['loader.js','data.br','wasm.br','framework.js.br'])assert.ok(fetched.has('/unity/avci-forge/Build/avci-forge.'+type),type+' real binary fetched');
-    console.log(JSON.stringify({profile:name,region,cls,low:[low.width,low.height],high:[high.width,high.height],pause:frozen,fetched:fetched.size,errors,realUnity:true}));
+    if(require92||preview92){
+      const file=cls==='savasci'?'warrior':cls==='buyucu'?'mage':'hero-v2';
+      assert.ok(fetched.has('/avci/models/forge/ascendant/'+file+'.glb'),'9.2 class asset actually fetched');
+    }
+    console.log(JSON.stringify({profile:name,region,cls,low:[low.width,low.height],high:[high.width,high.height],pause:frozen,fetched:fetched.size,errors,realUnity:true,preview92,require92}));
    }catch(e){console.error(name,'runtime messages',JSON.stringify(errors), 'HTTP',JSON.stringify(HTTP.slice(-20)));if(shots)await page.screenshot({path:path.join(shots,name+'-failure.png')}).catch(()=>{});throw e;}
    finally{await context.close();}
   }

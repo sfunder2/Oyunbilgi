@@ -52,6 +52,14 @@ namespace Oyunbilgi.Avci.Editor
                 }
             }
             Check(EnemyKinds.All.Select(k=>k.brain).Distinct().Count()==5,"five enemy behaviours");
+            Check(ForgeGear.ChampionDrop(0)==null && ForgeGear.ChampionDrop(4)==null,"bounded champion relics");
+            var loadout = new GearLoadout();
+            for(int i=1;i<=3;i++) { var gear=ForgeGear.ChampionDrop(i); Check(gear.rarity=="legendary","legendary slot"); loadout.Equip(gear); }
+            Check(loadout.weapon.damage>ForgeGear.Void.damage && loadout.armor.health>ForgeGear.Guard.health &&
+                loadout.charm.spirit>ForgeGear.Night.spirit,"legendary stat progression");
+            Check(Regions.All.All(x=>x.boss.Scripted && x.boss.patterns.Any(a=>a.phase==2)),"both bosses have second phase");
+            Check(BossBrain.InZone(Vector3.zero,3f,6f,Vector3.forward*4f) &&
+                !BossBrain.InZone(Vector3.zero,3f,6f,Vector3.forward*2f),"boss inner safe zone");
 
             var shader=Shader.Find("Oyunbilgi/CombatVertex");
             Check(shader && shader.isSupported,"combat shader unavailable");
@@ -66,6 +74,12 @@ namespace Oyunbilgi.Avci.Editor
                 var enemy=NewObject("Enemy",scene).AddComponent<Skeleton>();
                 enemy.transform.position=Vector3.forward*2;
                 var enemies=new List<Skeleton> { enemy };
+                var champion=NewObject("Champion",scene).AddComponent<Skeleton>();
+                var model=NewObject("Champion model",scene); model.transform.SetParent(champion.transform,false);
+                var game=NewObject("Game",scene).AddComponent<AvciGame>();
+                champion.Init(game,model,false,EnemyKinds.Gulyabani,true); champion.Activate(42f);
+                Check(champion.Champion && !champion.elite && champion.maxHp>=145f,"champion is not the boss");
+                Check(champion.Essence==7 && champion.Telegraphed,"champion reward and warning");
                 fx.RenderFrame(hero,enemies,0);
                 mesh=fx.GetComponent<MeshFilter>().sharedMesh;
                 int baseline=mesh.vertexCount;

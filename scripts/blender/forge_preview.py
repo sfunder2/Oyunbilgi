@@ -28,6 +28,7 @@ def stage(scene):
     floor = bpy.data.objects.new("Studio floor", mesh)
     scene.collection.objects.link(floor)
     mat = bpy.data.materials.new("studio floor")
+    mat.use_nodes = True
     b = mat.node_tree.nodes.get("Principled BSDF")
     b.inputs["Base Color"].default_value = (.035, .041, .050, 1)
     b.inputs["Roughness"].default_value = .8

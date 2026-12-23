@@ -48,10 +48,11 @@ test('C#: bölge kataloğu, sayfa kataloğu ve boss desenleri birbiriyle uyumlu'
   assert.deepEqual(ids, ['mezarlik', 'donmus-orman']);
   for (const id of ids) assert.ok(page.includes(`id: '${id}'`), id);
   assert.match(def, /All = \{ Cemetery, FrozenForest \}/);
-  // Default region keeps the legacy elite untouched: no pattern script on Gece Muhafızı.
-  assert.match(def, /boss = new BossDef \{ id = "gece-muhafizi", title = "Gece Muhafızı", epithet = "Mezarlığın bekçisi" \}/);
+  // Both bosses are now scripted, with different regional telegraphs.
+  assert.match(def, /id = "gece-muhafizi", title = "Gece Muhafızı", epithet = "Mezarlığın bekçisi"/);
+  assert.match(def,/title = "Kıyamet Çemberi"[^}]+phase = 2/);
   const patterns = [...def.matchAll(/new BossPattern \{ kind = BossPatternKind\.(\w+), title = "([^"]+)", windup = ([\d.]+)f/g)];
-  assert.equal(patterns.length, 4);
+  assert.equal(patterns.length, 7);
   for (const [, , title, windup] of patterns) {
     assert.ok(Number(windup) * 0.88 >= 0.8, title + ' telegrafı ikinci fazda da okunabilir kalmalı');
     assert.match(title, /^[\p{L} ]{1,40}$/u, 'sayfa bossSkillText ile aynı sınır');

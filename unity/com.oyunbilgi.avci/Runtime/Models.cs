@@ -65,6 +65,7 @@ namespace Oyunbilgi.Avci
     {
         readonly Animation a;
         string cur, upper;
+        AnimationState held; float holdLeft, heldSpeed;
         readonly Transform spine;
         public Anim(GameObject go)
         {
@@ -97,15 +98,37 @@ namespace Oyunbilgi.Avci
         // Buz: poz olduğu gibi kalır, bileşen açılınca kaldığı yerden sürer.
         public void Freeze(bool on) { if (a) a.enabled = !on; }
 
+        // Contact pause affects only the upper-body animation. World time, input,
+        // locomotion and collision stay live. Repeated hits do not stack indefinitely.
+        public void HoldImpact(float seconds)
+        {
+            if (!a || upper == null || !a.IsPlaying(upper)) return;
+            if (held != null) { holdLeft = Mathf.Max(holdLeft, seconds); return; }
+            held = a[upper]; heldSpeed = held.speed;
+            holdLeft = Mathf.Clamp(seconds, 0f, .065f); held.speed = 0f;
+        }
+        public void TickImpact(float dt)
+        {
+            if (held == null) return;
+            holdLeft -= Mathf.Max(0f, dt);
+            if (holdLeft <= 0f) EndImpact();
+        }
+        void EndImpact()
+        {
+            if (held != null) held.speed = heldSpeed;
+            held = null; holdLeft = 0f;
+        }
+
         public void Reset()
         {
-            Freeze(false);
+            EndImpact(); Freeze(false);
             if (a) a.Stop();
             cur = upper = null;
         }
 
         public void StopUpper()
         {
+            EndImpact();
             if (a && upper != null) a.Stop(upper);
             upper = null;
         }
@@ -113,7 +136,7 @@ namespace Oyunbilgi.Avci
         public void Once(string n, float speed = 1f, float fade = 0.08f)
         {
             if (!Has(n)) return;
-            var s = a[n]; s.wrapMode = WrapMode.ClampForever; s.speed = speed; s.time = 0f;
+            var s = a[n]; s.layer = 0; s.wrapMode = WrapMode.ClampForever; s.speed = speed; s.time = 0f;
             a.CrossFade(n, fade, PlayMode.StopSameLayer); cur = n;
         }
     }

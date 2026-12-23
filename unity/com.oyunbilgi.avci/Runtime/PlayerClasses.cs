@@ -27,7 +27,7 @@ namespace Oyunbilgi.Avci
 
         public static readonly ClassDef Savasci = new()
         {
-            id = SavasciId, model = "forge/warrior.glb", title = "Savaşçı", weapon = "Kılıç ve kalkan",
+            id = SavasciId, model = "forge/ascendant/warrior.glb", title = "Savaşçı", weapon = "Kılıç ve kalkan",
             evadeName = "Kalkan", specialName = "Deprem Darbesi",
             maxHp = 150, speed = 7.5f, damage = 30, reach = 3.3f, interval = .66f, evadeCooldown = 2.4f,
             armor = .10f, maxMana = 0, manaRegen = 0, autoBolts = false,
@@ -44,7 +44,7 @@ namespace Oyunbilgi.Avci
         // Önceki tek sınıflı Avcı ile aynı temel değerler: sınıf seçmeyen eski sayfa aynı oyunu oynar.
         public static readonly ClassDef Suikastci = new()
         {
-            id = SuikastciId, model = "forge/hero-v2.glb", title = "Suikastçı", weapon = "Çift hançer",
+            id = SuikastciId, model = "forge/ascendant/hero-v2.glb", title = "Suikastçı", weapon = "Çift hançer",
             evadeName = "Gölge Adımı", specialName = "Ruh Fırtınası",
             maxHp = 100, speed = 8.2f, damage = 22, reach = 3.1f, interval = .52f, evadeCooldown = .95f,
             armor = 0, maxMana = 0, manaRegen = 0, autoBolts = true,
@@ -60,7 +60,7 @@ namespace Oyunbilgi.Avci
 
         public static readonly ClassDef Buyucu = new()
         {
-            id = BuyucuId, model = "forge/mage.glb", title = "Büyücü", weapon = "Asa",
+            id = BuyucuId, model = "forge/ascendant/mage.glb", title = "Büyücü", weapon = "Asa",
             evadeName = "Işınlan", specialName = "Buz Novası",
             maxHp = 80, speed = 7.9f, damage = 24, reach = 3.1f, interval = .62f, evadeCooldown = .9f,
             armor = 0, maxMana = 100, manaRegen = 14, autoBolts = false,

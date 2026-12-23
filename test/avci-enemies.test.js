@@ -40,7 +40,7 @@ for(const d of defs.filter(d=>d.id!=='iskelet')){
 test('every class wears its own model; a failed download never blocks the run',()=>{
   const cs=read(runtime+'PlayerClasses.cs'),game=read(runtime+'AvciGame.cs');
   const models=[...cs.matchAll(/id = \w+Id, model = "([^"]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(models,['forge/warrior.glb','forge/hero-v2.glb','forge/mage.glb']);
+  assert.deepEqual(models,['forge/ascendant/warrior.glb','forge/ascendant/hero-v2.glb','forge/ascendant/mage.glb']);
   for(const m of models)assert.ok(fs.existsSync(path.join(root,'public/avci/models',m)));
   assert.match(game,/if \(dressing > 0\) \{ startQueued = true;/);
   assert.match(game,/finally\s*\{\s*if \(model\) Destroy\(model\);\s*if \(--dressing == 0 && startQueued\)/);

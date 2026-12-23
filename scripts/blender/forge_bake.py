@@ -40,6 +40,7 @@ def _n(nodes, kind, loc, **inputs):
 
 def material(name, rgb, metal, rough, emit):
     m = bpy.data.materials.new("forge_" + name)
+    m.use_nodes = True
     nt = m.node_tree
     nodes, links = nt.nodes, nt.links
     bsdf = nodes.get("Principled BSDF")

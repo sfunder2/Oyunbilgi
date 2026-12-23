@@ -38,7 +38,7 @@ namespace Oyunbilgi.Avci
         GearItem offeredGear;
         int offerSerial;
         bool lootOpen;
-        Material rareLoot, epicLoot;
+        Material rareLoot, epicLoot, legendaryLoot;
         readonly Stack<GameObject> dropPool = new();
         readonly List<SpiritBolt> bolts = new();
         readonly Stack<GameObject> boltPool = new();
@@ -56,7 +56,7 @@ namespace Oyunbilgi.Avci
         public bool ReducedMotion => cam && cam.ReducedMotion;
         Material particle;
         bool quizOpen, upgradeOpen, paused, loading = true, over, started, buildFailed, bossSpawned, bossDefeated;
-        int wave = 1, kills, spawnPending, level = 1, essence, nextEssence = RunUpgrades.EssenceFor(1);
+        int wave = 1, kills, spawnPending, championsSpawned, championsDefeated, level = 1, essence, nextEssence = RunUpgrades.EssenceFor(1);
         int dressing; bool startQueued; // sınıf modeli inerken "başla" bekletilir
         float spawnT, hudT, elapsed;
         int liveCap;
@@ -117,6 +117,7 @@ namespace Oyunbilgi.Avci
             bladeMaterial = LootMaterial(new Color(.55f,.85f,1f));
             rareLoot = LootMaterial(new Color(.19f,.60f,.98f));
             epicLoot = LootMaterial(new Color(.60f,.25f,1f));
+            legendaryLoot = LootMaterial(new Color(1f,.55f,.08f));
 
             loading = false;
             if (Application.platform == RuntimePlatform.WebGLPlayer)
@@ -126,6 +127,7 @@ namespace Oyunbilgi.Avci
             else BeginMission();
             bridge.Event("surum", "horde-forge-1");
             SendRegion();
+            bridge.Event("combat-revision", "9.2");
             // Yeni özellik, protokol aynı kalır: eski sayfa bu olayı yok sayar ve varsayılan sınıfla oynar.
             bridge.Event("siniflar", PlayerClasses.Ids());
             bridge.Ready();
@@ -181,6 +183,10 @@ namespace Oyunbilgi.Avci
                 foreach (var e in enemies) if (e && !e.Dead) live++;
                 // Pressure ramps continuously, without waiting for an empty field.
                 int target = Mathf.Min(liveCap, 9 + wave * 5);
+                if (championsSpawned < ChampionTimes.Length && elapsed >= ChampionTimes[championsSpawned] && live < liveCap && spawnPending < 2)
+                {
+                    championsSpawned++; spawnPending++; live++; _ = SpawnOne(false, true);
+                }
                 if ((spawnT -= dt) <= 0 && live < target && spawnPending < 2)
                 {
                     spawnT = Mathf.Lerp(.36f, .17f, Mathf.Clamp01(elapsed / RunSeconds));
@@ -197,7 +203,9 @@ namespace Oyunbilgi.Avci
             if ((hudT -= Time.unscaledDeltaTime) <= 0f) { hudT = .1f; SendHud(); }
         }
 
-        async Task SpawnOne(bool elite)
+        static readonly float[] ChampionTimes = { 42f, 87f, 126f };
+
+        async Task SpawnOne(bool elite, bool champion = false)
         {
             GameObject go = null;
             try
@@ -216,25 +224,27 @@ namespace Oyunbilgi.Avci
                     if (score > best) { best = score; near = candidate; }
                 }
                 Skeleton sk;
-                var kind = elite ? null : PickKind();
-                sk = elite ? null : TakePooled(kind);
+                var kind = elite ? null : champion ? EnemyKinds.Gulyabani : PickKind();
+                sk = elite || champion ? null : TakePooled(kind);
                 if (sk) go = sk.gameObject;
                 else
                 {
-                    go = new GameObject(elite ? "Gece Muhafızı" : kind.title);
+                    go = new GameObject(elite ? Region.boss.title : champion ? "Güneş Muhafızı" : kind.title);
                     go.transform.SetParent(transform, false);
                     go.transform.position = near;
                     sk = go.AddComponent<Skeleton>();
-                    var model = await models.Spawn(elite ? "forge/guardian.glb" : kind.model, go.transform);
+                    var model = await models.Spawn(elite || champion ? "forge/guardian.glb" : kind.model, go.transform);
                     if (over || buildFailed || !go) { if (go) Destroy(go); return; }
-                    InitEnemy(sk, model, elite, kind);
+                    InitEnemy(sk, model, elite, kind, champion);
                 }
                 go.transform.position = near;
                 var facing = player - near; facing.y = 0;
                 if (facing.sqrMagnitude > .001f) go.transform.rotation = Quaternion.LookRotation(facing);
                 enemies.Add(sk); sk.Activate(elapsed); ApplyRegion(sk);
                 Emit(souls, near + Vector3.up * .5f, elite ? 24 : 4);
-                if (elite) bridge.Event("elit", ""); else Meet(kind);
+                if (elite) bridge.Event("elit", "");
+                else if (champion) bridge.Event("sampiyon", "Güneş Muhafızı");
+                else Meet(kind);
             }
             catch (System.Exception e)
             {
@@ -248,7 +258,7 @@ namespace Oyunbilgi.Avci
         public void Recycle(Skeleton s)
         {
             enemies.Remove(s);
-            if (s.elite) { Destroy(s.gameObject); return; }
+            if (s.elite || s.Champion) { Destroy(s.gameObject); return; }
             s.gameObject.SetActive(false); ReturnPooled(s);
         }
 
@@ -284,7 +294,7 @@ namespace Oyunbilgi.Avci
                     var dir = target - t.position;
                     if (dir.sqrMagnitude > .001f) { t.rotation = Quaternion.LookRotation(dir); bolt.dir = dir.normalized; }
                     t.position = Vector3.MoveTowards(t.position, target, bolt.speed * dt);
-                    if ((t.position - target).sqrMagnitude > .22f * .22f) continue;
+                    if ((t.position - target).sqrMagnitude > .22f * .22f) { if (bolt.life > 0) continue; bolt.go.SetActive(false); boltPool.Push(bolt.go); bolts.RemoveAt(i); continue; }
                     bool lucky = bolt.spell && Hunter.RollCrit();
                     float damage = Mathf.Min(e.hp, bolt.damage * (lucky ? Hunter.LuckyCrit : 1f));
                     e.Hit(damage, Hunter.transform.position);
@@ -342,7 +352,7 @@ namespace Oyunbilgi.Avci
             go.transform.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = soulMesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = item.rarity == "epic" ? epicLoot : rareLoot;
+            r.sharedMaterial = item.rarity == "legendary" ? legendaryLoot : item.rarity == "epic" ? epicLoot : rareLoot;
             r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
             go.transform.position = p + Vector3.up * .62f;
             go.transform.localScale = new Vector3(.32f, .48f, .32f);
@@ -351,6 +361,7 @@ namespace Oyunbilgi.Avci
             ring.transform.SetParent(go.transform, true);
             DrawRing(ring, p, .82f, ForgeGear.Glow(item));
             bridge.Event("ganimet-dustu", item.title);
+            if (item.rarity == "legendary") { presentation.Shock(p, 1.8f, ForgeGear.Glow(item)); Sound("elite-down"); }
         }
 
         void UpdateLoot(float dt)
@@ -472,9 +483,10 @@ namespace Oyunbilgi.Avci
                 float crit = Hunter.Kit.CritMultiplier(Hunter, e, pos);
                 bool lucky = Hunter.RollCrit(); if (lucky) crit *= Hunter.LuckyCrit;
                 float damage = Mathf.Min(e.hp, (Hunter.BladeDamage + Random.Range(0f, 4f)) * mult * crit);
-                e.Hit(damage, pos); any = true;
+                bool strong = heavy || crit > 1f;
+                e.Hit(damage, pos, strong); any = true;
                 Hunter.Kit.OnHit(Hunter, e); ApplyElements(e, damage);
-                bool strong = heavy || crit > 1f; anyCrit |= crit > 1f && !lucky;
+                anyCrit |= crit > 1f;
                 Emit(sparks, e.transform.position + Vector3.up * 1.1f, strong ? 12 : 6);
                 if (visibleHits++ < 8)
                 {
@@ -485,8 +497,11 @@ namespace Oyunbilgi.Avci
             if (any)
             {
                 Hunter.GainFocus(7f * mult);
-                cam.Impact(fwd, heavy ? .38f : .16f); // local camera feedback only; movement and encounter clock never stop
-                Sound(heavy ? "agir" : "hit");
+                bool forceful = heavy || anyCrit;
+                Hunter.ImpactPose(forceful);
+                cam.Impact(fwd, forceful ? .56f : .25f);
+                if (forceful) presentation.Shock(pos + fwd.normalized * Mathf.Min(reach * .6f, 2.2f), Mathf.Min(1.5f, reach * .45f), new Color(1f,.62f,.20f));
+                Sound(forceful ? "agir" : "hit");
                 bridge.Event("kombo", (combo > 3 ? combo - 3 : combo).ToString());
                 if (anyCrit) bridge.Event("kritik", "");
             }
@@ -509,6 +524,13 @@ namespace Oyunbilgi.Avci
             DropEssence(s.transform.position, s.Essence);
             DropGear(s.transform.position, ForgeGear.DropAt(kills));
             Emit(souls, s.transform.position + Vector3.up, s.elite ? 28 : 6);
+            if (s.Champion)
+            {
+                championsDefeated++;
+                DropGear(s.transform.position, ForgeGear.ChampionDrop(championsDefeated));
+                bridge.Event("sampiyon-yenildi", championsDefeated.ToString());
+                presentation.Shock(s.transform.position, 2.4f, new Color(1f,.66f,.18f));
+            }
             if (s.elite) { bossDefeated = true; Hunter.hp = Mathf.Min(Hunter.maxHp, Hunter.hp + 25); bridge.Event("elit-yenildi", ""); presentation.Shock(s.transform.position, 3.5f, new Color(1f,.54f,.18f)); Sound("elite-down"); }
             else Sound("kill");
         }

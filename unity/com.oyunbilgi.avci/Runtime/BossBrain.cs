@@ -30,7 +30,7 @@ namespace Oyunbilgi.Avci
         readonly float[] ready = new float[8];
         readonly List<Zone> zones = new();
         readonly Stack<LineRenderer> rings = new();
-        static readonly Color Warn = new(.45f, .85f, 1f, .9f), Strike = new(.92f, .98f, 1f, 1f);
+        static readonly Color Strike = new(.98f, .98f, 1f, 1f);
 
         public void Init(AvciGame g, Skeleton s, BossDef boss)
         {
@@ -135,7 +135,8 @@ namespace Oyunbilgi.Avci
                 var z = zones[i];
                 float span = Mathf.Max(.05f, z.resolveAt - z.appearAt);
                 float progress = Mathf.Clamp01((clock - z.appearAt) / span);
-                var color = Color.Lerp(Warn, Strike, progress * progress);
+                var warn = def.attackColor; warn.a = .9f;
+                var color = Color.Lerp(warn, Strike, progress * progress);
                 if (clock < z.appearAt) color.a *= .35f;
                 game.DrawRing(z.edge, z.center, z.outer, color);
                 if (z.hole) game.DrawRing(z.hole, z.center, z.inner, color);

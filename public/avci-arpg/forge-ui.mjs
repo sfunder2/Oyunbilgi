@@ -21,5 +21,5 @@ export function readLoadout(data){
   return weapon?.slot==='Weapon'&&armor?.slot==='Armor'&&charm?.slot==='Charm'?{weapon,armor,charm}:null;
 }
 export const rarityLabel = r=>({normal:'Normal',rare:'Nadir',epic:'Destansı',legendary:'Efsanevi'})[r]||'';
-const art={ember:[0,0],ward:[1,0],soul:[2,0],void:[0,1],guard:[1,1],night:[2,1]};
+const art={ember:[0,0],ward:[1,0],soul:[2,0],void:[0,1],guard:[1,1],night:[2,1],dawn:[0,0],aegis:[1,0],crown:[2,0]};
 export const gearArt = id => Object.hasOwn(art,id)?art[id]:null;
