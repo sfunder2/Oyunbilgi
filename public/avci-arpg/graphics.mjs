@@ -26,7 +26,7 @@ export function nextAutoTier(tier,slowSamples,fastSamples) {
 }
 const SETTINGS = [['auto','Otomatik'],...TIERS.map(id=>[id,PRESETS[id].label])];
 export function createGraphics({canvas,roots,isTouch,isPlaying}) {
-  let preset='auto',autoTier='balanced',slow=0,fast=0,active=false,sampleStart=0,frames=0,fps=null,gl=null;
+  let preset='auto',autoTier='balanced',slow=0,fast=0,active=false,sampleStart=0,frames=0,fps=null,gl=null,wasPlaying=false;
   try { preset=validPreset(localStorage.getItem(GRAPHICS_KEY)); } catch {}
   const controls=[];
   for(const root of roots) {
@@ -46,7 +46,7 @@ export function createGraphics({canvas,roots,isTouch,isPlaying}) {
   function refresh() {
     const tier=preset==='auto'?autoTier:preset;
     const bw=gl?.drawingBufferWidth||canvas.width,bh=gl?.drawingBufferHeight||canvas.height;
-    const measured=gl?.drawingBufferWidth>0?'Render':'Canvas hedefi';
+    const measured=gl?.drawingBufferWidth>0?'Render tamponu':'Canvas hedefi';
     const text=PRESETS[tier].label+' · '+measured+' '+bw+' × '+bh+(fps==null?'':' · '+fps+' tarayıcı kare/sn');
     for(const {select,status} of controls){if(select.value!==preset)select.value=preset;if(status.textContent!==text)status.textContent=text;}
   }
@@ -66,13 +66,15 @@ export function createGraphics({canvas,roots,isTouch,isPlaying}) {
   // Ölçüm yalnızca görünür sayfada yapılır; arka plan veya modal sürelerini kaliteye katma.
   function tick(now) {
     if(!active)return;
+    const playing=!document.hidden&&isPlaying();
+    if(playing!==wasPlaying){sampleStart=0;frames=0;slow=fast=0;wasPlaying=playing;}
     if(!document.hidden){
       if(!sampleStart)sampleStart=now;
       frames++;
       const elapsed=now-sampleStart;
       if(elapsed>=1000){
         fps=Math.round(frames*1000/elapsed);frames=0;sampleStart=now;
-        if(preset==='auto'&&isPlaying()){
+        if(preset==='auto'&&playing){
           slow=fps<45?slow+1:0;fast=fps>=57?fast+1:0;
           const next=nextAutoTier(autoTier,slow,fast);
           if(next!==autoTier){autoTier=next;slow=fast=0;resize();}
@@ -82,7 +84,7 @@ export function createGraphics({canvas,roots,isTouch,isPlaying}) {
     }else{sampleStart=0;frames=0;fps=null;slow=fast=0;}
     requestAnimationFrame(tick);
   }
-  function resetSample(){sampleStart=0;frames=0;fps=null;slow=fast=0;refresh();}
+  function resetSample(){sampleStart=0;frames=0;fps=null;slow=fast=0;wasPlaying=false;refresh();}
   function start(){
     if(active)return;
     // Unity örneği kurulduktan sonra mevcut WebGL2 bağlamının gerçek drawing buffer değerini oku.

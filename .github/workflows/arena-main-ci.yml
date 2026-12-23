@@ -13,6 +13,7 @@ jobs:
       - run: node --check public/app.js
   browser:
     runs-on: ubuntu-24.04
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,6 +24,15 @@ jobs:
       - run: npm run test:browser
         env:
           ARENA_SCREENSHOT_DIR: arena-screenshots
+      - run: npm run test:avci-release
+        env:
+          AVCI_REAL_SHOTS: avci-real-screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: avci-real-screenshots
+          path: avci-real-screenshots
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
         with:

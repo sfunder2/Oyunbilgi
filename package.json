@@ -1,6 +1,6 @@
 {
   "name": "oyunbilgi",
-  "version": "9.0.0",
+  "version": "9.1.0",
   "description": "Takım halinde ya da tek başına oynanan bilgi yarışması",
   "main": "server.js",
   "scripts": {
@@ -12,7 +12,10 @@
     "test:avci-upgrades": "node test/browser/avci-upgrades-smoke.cjs",
     "test:region-shell": "node test/browser/region-shell-smoke.cjs",
     "test:avci-bag": "node test/browser/avci-bag-smoke.cjs",
-    "test:avci-yetenek": "node test/browser/avci-yetenek-smoke.cjs"
+    "test:avci-yetenek": "node test/browser/avci-yetenek-smoke.cjs",
+    "test:avci-graphics": "node test/browser/avci-graphics-smoke.cjs",
+    "test:avci-real": "node test/browser/avci-real-smoke.cjs",
+    "test:avci-release": "npm run test:avci-graphics && npm run test:avci-upgrades && npm run test:avci-real"
   },
   "engines": {
     "node": ">=18"

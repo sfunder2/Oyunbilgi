@@ -7,7 +7,7 @@ const http=require('node:http');
 const {once}=require('node:events');
 const {chromium}=require('playwright-core');
 const ROOT=path.resolve(__dirname,'../../public');
-const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css'};
+const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.webp':'image/webp'};
 const loader=`window.mock=[];window.createUnityInstance=async(canvas,config)=>{
  window.graphicsConfig=config;
  setTimeout(()=>{const U=window.OyunUnity;U.event('surum','horde-forge-1');U.event('siniflar','savasci,suikastci,buyucu');U.ready();},30);
@@ -43,13 +43,14 @@ async function run(){
    const url='http://127.0.0.1:'+server.address().port+'/avci-forge.html';
    await page.goto(url);
    await page.locator('#begin').waitFor();
+   await page.waitForFunction(()=>[...document.querySelectorAll('.class-portrait')].length===3&&[...document.querySelectorAll('.class-portrait')].every(i=>i.complete&&i.naturalWidth>0));
    assert.equal(await page.evaluate(()=>window.graphicsConfig.matchWebGLToCanvasSize),false);
    const size=()=>page.evaluate(()=>[document.querySelector('#unity').width,document.querySelector('#unity').height]);
    const baseline=await size();
    await page.locator('#introGraphics summary').click();
    await page.locator('#introGraphics select').selectOption('ultra');
    const high=await size();assert.ok(high[0]>baseline[0]&&high[1]>baseline[1],name+' '+baseline+' -> '+high);
-   assert.match(await page.locator('#introGraphics output').textContent(),/Render \d+ × \d+/);
+   assert.match(await page.locator('#introGraphics output').textContent(),/Render tamponu \d+ × \d+/);
    await page.reload();await page.locator('#begin').waitFor();assert.deepEqual(await size(),high);
    await page.locator('#begin').click();await page.locator('#pauseBtn').click();
    await page.locator('#pauseGraphics summary').click();
@@ -71,9 +72,18 @@ async function run(){
    assert.deepEqual(await page.evaluate(()=>window.mock.filter(x=>x?.startsWith('gelisim|'))),['gelisim|3']);
    await page.evaluate(()=>window.OyunUnity.event('gelisim-onay','4'));
    await page.waitForFunction(()=>document.querySelector('#upgrade').hidden);
+   await page.locator('#pauseBtn').click();await page.locator('#pauseBuild summary').click();
+   assert.match(await page.locator('#pauseBuild .run-build-list').textContent(),/Buz1 \/ 3/);
+   await page.locator('#resume').click();
+   await page.evaluate(()=>window.OyunUnity.event('gelisim',JSON.stringify({level:5,options:[{id:'ates',kind:'element',rank:0,max:3}]})));
+   await page.locator('#synergyHint').waitFor();assert.match(await page.locator('#synergyHint').textContent(),/Ateş \+ Buz/);
+   await page.locator('.up-card').click();
+   await page.evaluate(()=>window.OyunUnity.event('gelisim-onay','5'));
+   await page.waitForFunction(()=>document.querySelector('#upgrade').hidden);
    await page.evaluate(()=>window.OyunUnity.event('bitti',JSON.stringify({success:true,kills:42,level:4,seconds:180,cls:'savasci'})));
    await page.locator('#replayResult').waitFor();
    assert.match(await page.locator('#replayResult').textContent(),/Kişisel hedef tamamlandı.*43 düşman/s);
+   await page.locator('#endBuild summary').click();assert.match(await page.locator('#endBuild .run-build-pairs').textContent(),/Ateş \+ Buz/);
    assert.deepEqual(errors,[]);console.log(name+': '+baseline.join('×')+' → '+high.join('×')+' → '+low.join('×')+' PASS');
    await context.close();
   }
