@@ -85,9 +85,11 @@ test('Unity source: class kit drives attacks, evasion and damage; selection only
 test('Forge page: class picker, mana bar and class labels are wired; old build path untouched',()=>{
   const html=read('public/avci-forge.html'), ui=read('public/avci-arpg/arpg.mjs');
   for(const id of ['classPick','manaWrap','manaBar','manaTxt','classTitle','dodgeName','desktopKeys'])assert.match(html,new RegExp('id="'+id+'"'));
-  assert.match(html,/arpg\.mjs\?v=8/);assert.match(html,/arpg\.css\?v=7/);
+  assert.match(html,/arpg\.mjs\?v=\d+/);assert.match(html,/arpg\.css\?v=\d+/);
   assert.match(ui,/case 'siniflar': if\(FORGE\)/);
-  assert.match(ui,/if \(FORGE && offeredClasses\.includes\(pickedClass\)\) \{ action\('sinif\|'\+pickedClass\); saveClass\(pickedClass\); \}\n  action\('basla'\);/);
+  const begin=ui.slice(ui.indexOf("$('#begin').onclick"),ui.indexOf('function pause(on)'));
+  assert.match(begin,/if \(FORGE && offeredClasses\.includes\(pickedClass\)\) \{ action\('sinif\|'\+pickedClass\); saveClass\(pickedClass\); \}/);
+  assert.ok(begin.indexOf("action('sinif|'")<begin.indexOf("action('basla')"));
   assert.match(ui,/data === 'horde-forge-1'/);
 });
 

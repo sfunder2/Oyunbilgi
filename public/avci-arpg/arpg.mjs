@@ -5,7 +5,10 @@ import { createCombatAudio } from './combat-audio.mjs';
 import { CLASSES, STORAGE_KEY, findClass, readClassList, savedClass } from './classes.mjs';
 import { REGIONS, readRegion, regionSearch, bossPhaseText, bossSkillText } from './region-ui.mjs';
 import { createBag } from './bag-ui.mjs';
+import { readRecord, challengeFor, challengeProgress, recordRun } from './replay.mjs?v=1';
+import { createGraphics } from './graphics.mjs?v=2';
 import { UPGRADES, readUpgradeOffer, upgradeText, enemyWarning } from './upgrade-ui.mjs';
+import { createRunBuild, classArt } from './run-build.mjs?v=1';
 const HORDE = document.body.dataset.mode === 'horde';
 const FORGE = document.body.dataset.forge === 'true';
 const BUILD = FORGE ? '/unity/avci-forge/Build/avci-forge' : HORDE ? '/unity/avci-horde/Build/avci-horde' : '/unity/avci-arpg/Build/avci-arpg';
@@ -24,6 +27,50 @@ const action = a => send('OnHtmlAction', a);
 const upgradeOpen = () => HORDE && !$('#upgrade').hidden;
 /* ---------- Sınıf seçimi: Unity "siniflar" olayını gönderirse görünür (eski derleme etkilenmez) ---------- */
 let offeredClasses = [], pickedClass = null, activeClass = null;
+let replayScope=null, replayChallenge=null;
+const runBuild=FORGE?createRunBuild():null;
+function renderRunBuild() {
+  if(!runBuild)return;
+  const entries=runBuild.entries(activeClass||findClass(pickedClass));
+  for(const root of [$('#pauseBuild'),$('#endBuild')]){
+    if(!root)continue;
+    root.hidden=entries.length===0;
+    const list=root.querySelector('.run-build-list'), summary=root.querySelector('summary');
+    summary.textContent='Koşu yetenekleri · '+entries.length;
+    list.replaceChildren(...entries.map(item=>{
+      const row=el('div','run-build-item');row.dataset.kind=item.kind;row.dataset.id=item.id;
+      row.append(el('span','',item.title),el('b','',item.rank+' / '+item.max));return row;
+    }));
+    const pairs=root.querySelector('.run-build-pairs');
+    pairs.replaceChildren(...runBuild.activePairs().map(text=>el('p','',text)));
+    pairs.hidden=pairs.childElementCount===0;
+  }
+}
+function clearRunBuild(){
+  runBuild?.reset();renderRunBuild();
+  if(FORGE){$('#synergyHint').hidden=true;for(const root of [$('#pauseBuild'),$('#endBuild')])if(root)root.open=false;}
+}
+const replayStorage=()=>{try{return window.localStorage;}catch{return null;}};
+function replayIntro(){
+  if(!FORGE||!$('#replayIntro'))return;
+  const record=readRecord(replayStorage(),region?.id,pickedClass||activeClass?.id);
+  $('#replayIntro').textContent=(record?'Bu cihazdaki rekor: '+record.kills+' düşman · Seviye '+record.level+' · ':'')+challengeFor(record).label;
+}
+function startReplay(){
+  if(!FORGE||!$('#runChallenge'))return;
+  replayScope={region:region?.id,cls:pickedClass||activeClass?.id};
+  replayChallenge=challengeFor(readRecord(replayStorage(),replayScope.region,replayScope.cls));
+  $('#runChallenge').textContent=replayChallenge.label;$('#runChallenge').hidden=false;
+}
+function finishReplay(run){
+  if(!replayScope||!FORGE)return;
+  const result=recordRun(replayStorage(),replayScope.region,run.cls||replayScope.cls,run);
+  replayScope=null;replayChallenge=null;$('#runChallenge').hidden=true;
+  const box=$('#replayResult');box.hidden=!result;
+  if(!result)return;
+  const next=challengeFor(result.after);
+  box.replaceChildren(el('strong','',result.achieved?'Kişisel hedef tamamlandı!':'Bir sonraki koşunun hedefi'),el('span','',result.persisted?next.label:'Kayıt yapılamadı · '+next.label));
+}
 // Sabit simgeler: DOM ile kurulur, HTML metni olarak yazılmaz.
 const ICONS = {
   savasci: [['path',{d:'M12 3v12M8 11h8M12 15v6'}],['path',{d:'M5 5c0 7 3 11 7 13 4-2 7-6 7-13l-7-2z',opacity:'.55'}]],
@@ -61,7 +108,9 @@ function renderClassPick() {
     for (const [label, key] of [['Can','can'],['Hasar','hasar'],['Hız','hiz'],['Menzil','menzil']]) dl.append(el('dt','',label), pips(c.stats[key]));
     const skills = el('span','skills');
     for (const t of [c.primary, c.evade, c.special]) skills.append(el('span','',t));
-    b.append(sigil(c.id), name, el('p','',c.summary), dl, skills);
+    const art=el('img','class-portrait');art.alt='';art.width=384;art.height=448;art.decoding='async';
+    art.src=classArt(c.id);art.addEventListener('error',()=>{art.hidden=true;},{once:true});
+    b.append(art,sigil(c.id), name, el('p','',c.summary), dl, skills);
     b.setAttribute('aria-label', c.title+': '+c.summary);
     b.onclick = () => pickClass(c.id);
     box.append(b);
@@ -73,7 +122,7 @@ function pickClass(id, remember = true) {
   pickedClass = id;
   for (const b of $('#classPick').children) b.setAttribute('aria-checked', String(b.dataset.class === id));
   if (remember) { try { localStorage.setItem(STORAGE_KEY, id); } catch {} $('#classPick [aria-checked=true]')?.focus({preventScroll:true}); }
-  applyClassLabels(findClass(id));
+  applyClassLabels(findClass(id)); replayIntro();
 }
 // Giriş yapmış oyuncunun sınıfı hesaba yazılır (yetenek ağacı "Etkin" sınıfı buradan okur). Hata oyunu durdurmaz.
 function saveClass(id) {
@@ -92,10 +141,12 @@ function applyClassLabels(c) {
 }
 const lootOpen = () => FORGE && !$('#loot').hidden;
 const canInput = () => !BAG?.isOpen() && !lootOpen() && !upgradeOpen() && ready && protocol && playing && $('#intro').hidden && $('#quiz').hidden && $('#paused').hidden && $('#end').hidden;
+const graphics = FORGE && $('#introGraphics') ? createGraphics({ canvas, roots:[$('#introGraphics'),$('#pauseGraphics')], isTouch:()=>touch, isPlaying:()=>canInput() }) : null;
 function setTouch(value) {
   touch = value;
   document.body.classList.toggle('touch-mode', touch);
   $('#touch').hidden = !touch || !canInput();
+  graphics?.resize();
 }
 function fail(msg) {
   releaseInputs();
@@ -103,6 +154,7 @@ function fail(msg) {
   $('#loader').hidden = false; $('#hud').hidden = true; $('#pauseBtn').hidden = true;
   $('#intro').hidden = true; $('#quiz').hidden = true; $('#paused').hidden = true; $('#end').hidden = true; if(HORDE) $('#upgrade').hidden=true; if(FORGE) resetLoot();
   $('#loadText').hidden = true; const f = $('#loadFail'); f.hidden = false; f.textContent = msg;
+  if(FORGE&&$('#reloadGame'))$('#reloadGame').hidden=false;
 }
 function flash(node, className = 'on', ms = 900) {
   clearTimeout(node._timer); node.classList.remove(className); void node.offsetWidth;
@@ -145,7 +197,7 @@ function afterReady() {
     ? 'Sol başparmakla hareket et. Saldır düğmesini basılı tutarak kombo yap. Kırmızı alandan Kaçın ile çık.'
     : 'WASD veya yön tuşlarıyla hareket et, tıkla veya J ile saldır. Boşluk ile kırmızı saldırı alanından kaçın.';
   if (FORGE && offeredClasses.length) { renderClassPick(); $('#classPick [aria-checked=true]')?.focus(); return; }
-  $('#begin').focus();
+  replayIntro(); $('#begin').focus();
 }
 window.OyunUnity = {
   ready() { ready = true; afterReady(); },
@@ -172,6 +224,7 @@ window.OyunUnity = {
       $('#survivalTime').textContent=clock(remaining); bar('#runBar',ratio(h.seconds,h.duration));
       $('#objective').textContent=remaining<=0 ? (regional()?region.boss+' ile savaş!':'Muhafızı yen!') : h.bossDefeated ? 'Geceyi tamamla' : h.bossMax>0 ? (regional()?region.boss+' ortaya çıktı':'Muhafız ortaya çıktı') : 'Hayatta kal';
       $('#left').textContent=(h.left||0)+' düşman · '+(h.kills||0)+' yenildi';
+      if(replayChallenge?.kind==='kills')$('#runChallenge').textContent=challengeProgress(replayChallenge,h.kills);
     } else {
     const seals = Math.min(3,Math.max(0,Number(h.seals)||0));
     $('#seals').setAttribute('aria-label','Kırılan mühürler: '+seals+' / 3');
@@ -246,7 +299,7 @@ function showRegion(data) {
     };
     return b;
   }));
-  pick.hidden = false;
+  pick.hidden = false; replayIntro();
 }
 
 /* ---------------- Touch: pointer capture + release + heartbeat ---------------- */
@@ -368,13 +421,16 @@ addEventListener('keydown',e=>{
 /* ---------------- Run-only progression: Unity validates each selection ---------------- */
 let choicePending=false;
 function showUpgrade(data) {
-  const cards=FORGE&&readUpgradeOffer(data); if(cards){showCards(cards);return;}
+  const cards=FORGE&&readUpgradeOffer(data); if(cards){
+    if(!runBuild.open(cards))return; showCards(cards);return;
+  }
   const offer=upgradeChoices(data); if(!offer)return; // Gece Hücumu ve kartsız eski Forge derlemesi
   releaseInputs(); choicePending=false; $('#upgrade').hidden=false; setTouch(touch);
   $('#upgradeTitle').textContent='Seviye '+offer.level;
   const cls=FORGE&&offeredClasses.length?activeClass:null;
   const choices=cls?offer.choices.map(([title,desc,rank],i)=>[cls.upgrades[i][0],i===1&&/azami can/.test(desc)?desc:cls.upgrades[i][1],rank]):offer.choices;
   $('#upgradeOpts').replaceChildren(); $('#upgradeOpts').classList.remove('cards');
+  if(FORGE)$('#synergyHint').hidden=true;
   choices.forEach(([title,desc,rank],i)=>{
     const b=document.createElement('button'); b.type='button';
     const label=document.createElement('strong'); label.textContent=title;
@@ -390,12 +446,13 @@ function showCards(offer) {
   $('#upgradeTitle').textContent='Seviye '+offer.level;
   const cls=offeredClasses.length?activeClass:null, box=$('#upgradeOpts');
   box.replaceChildren(); box.classList.add('cards');
+  const hint=runBuild.suggested();$('#synergyHint').textContent=hint?'Birlikte kullanım: '+hint:'';$('#synergyHint').hidden=!hint;
   offer.options.forEach((o,i)=>{
     const t=upgradeText(o,cls), b=el('button','up-card');
     b.type='button'; b.dataset.kind=o.kind; b.dataset.id=o.id;
     const pipsRow=el('span','rank');
     if(o.max<=8) for(let k=0;k<o.max;k++) pipsRow.append(el('i',k<o.rank?'on':k===o.rank?'next':''));
-    b.append(drawIcon(UPGRADES[o.id].icon), el('small','',o.kind==='element'?'Silah elementi':o.rank?'Yetenek':'Yeni yetenek'), el('strong','',t.title), el('span','desc',t.text), pipsRow);
+    b.append(drawIcon(UPGRADES[o.id].icon), el('small','',o.kind==='element'?'Silah elementi':o.rank?'Yetenek geliştir':'Yeni yetenek'), el('strong','',t.title), el('span','desc',t.text), pipsRow, el('span','rank-label',o.rank===0?'Açılır · 1 / '+o.max:'Kademe '+o.rank+' → '+(o.rank+1)+' / '+o.max));
     b.setAttribute('aria-label',(o.kind==='element'?'Silah elementi: ':'Yetenek: ')+t.title+'. '+t.text+'. Kademe '+(o.rank+1));
     b.onclick=()=>chooseUpgrade(i); box.append(b);
   });
@@ -403,11 +460,13 @@ function showCards(offer) {
 }
 function chooseUpgrade(i) {
   if(!upgradeOpen()||choicePending||i<0||i>=$('#upgradeOpts').children.length)return;
+  if(runBuild?.hasOffer()&&!runBuild.select(i))return;
   choicePending=true; for(const b of $('#upgradeOpts').children)b.disabled=true;
   action('gelisim|'+i);
 }
 function closeUpgrade(level) {
   if(!upgradeOpen())return;
+  if(runBuild?.hasOffer()){if(!runBuild.confirm(level))return;renderRunBuild();}
   choicePending=false; $('#upgrade').hidden=true; releaseInputs(); setTouch(touch);
   toast('Seviye '+level,1200); canvas.focus(); if(document.hidden)pause(true);
 }
@@ -455,11 +514,11 @@ $('#begin').onclick=()=>{
   if (!ready || !protocol) return;
   SND.unlock(); releaseInputs(); $('#intro').hidden=true; playing=true; $('#pauseBtn').hidden=false;
   if (FORGE && offeredClasses.includes(pickedClass)) { action('sinif|'+pickedClass); saveClass(pickedClass); }
-  action('basla'); BAG?.start(); setTouch(touch); canvas.focus(); toast(HORDE?'Ruh cevherlerini topla':'Birinci mührü koruyanları yen');
+  clearRunBuild(); startReplay(); action('basla'); BAG?.start(); setTouch(touch); canvas.focus(); toast(HORDE?'Ruh cevherlerini topla':'Birinci mührü koruyanları yen');
 };
 function pause(on) {
   if (!playing || lootOpen() || upgradeOpen() || !$('#quiz').hidden || !$('#end').hidden) return;
-  releaseInputs(); $('#paused').hidden=!on; action(on?'durdur':'devam'); setTouch(touch);
+  releaseInputs(); if(on)renderRunBuild(); $('#paused').hidden=!on; action(on?'durdur':'devam'); setTouch(touch);
   if(on)$('#resume').focus();else canvas.focus();
 }
 $('#pauseBtn').onclick=()=>pause(true); $('#resume').onclick=()=>{SND.unlock();pause(false);};
@@ -486,11 +545,11 @@ function showEnd(json) {
   const fallen=(FORGE&&offeredClasses.length&&findClass(s.cls)?.title)||'Avcı';
   $('#endTitle').textContent=s.success?(regional()?region.boss+' yenildi':HORDE?'Muhafız yenildi':'Mezarlık kurtarıldı'):fallen+' düştü';
   $('#endText').textContent=HORDE ? clock(s.seconds)+' hayatta kaldın · Seviye '+(s.level||1)+' · '+(s.kills||0)+' düşman yenildi' : (s.seals||0)+'/3 mühür kırıldı · '+(s.kills||0)+' düşman yenildi';
-  $('#end').hidden=false; $('#again').focus(); BAG?.finish(s);
+  finishReplay(s); renderRunBuild(); $('#end').hidden=false; $('#again').focus(); BAG?.finish(s);
 }
 $('#again').onclick=()=>{
   releaseInputs(); playing=false; ready=false; protocol=false; clearQuiz(); $('#end').hidden=true;
-  offeredClasses=[]; activeClass=null;
+  offeredClasses=[]; activeClass=null; replayScope=null; replayChallenge=null; clearRunBuild(); if(FORGE&&$('#runChallenge'))$('#runChallenge').hidden=true;
   $('#hud').hidden=true; $('#loader').hidden=false; $('#loadFail').hidden=true; $('#loadText').hidden=false; $('#loadText').textContent='Görev yeniden hazırlanıyor…';
   action('yeniden');
 };
@@ -502,6 +561,7 @@ async function boot() {
   let ok=false;
   try{ok=(await fetch(BUILD+'.loader.js',{method:'HEAD'})).ok;}catch{}
   if(!ok)return fail(HORDE?'Gece Hücumu Unity derlemesi henüz hazır değil. Önceki sürüm etkilenmedi.':'İzometrik ARPG Unity derlemesi henüz hazır değil. Önceki sürüm etkilenmedi.');
+  graphics?.resize();
   const script=document.createElement('script');script.src=BUILD+'.loader.js';
   script.onerror=()=>fail('Oyun dosyaları yüklenemedi.');
   script.onload=async()=>{
@@ -509,14 +569,16 @@ async function boot() {
       unity=await window.createUnityInstance(canvas,{
         dataUrl:BUILD+'.data.br',frameworkUrl:BUILD+'.framework.js.br',codeUrl:BUILD+'.wasm.br',
         companyName:'Oyunbilgi',productName:FORGE?'Gölge Avcısı: Dövme':HORDE?'Gölge Avcısı: Gece Hücumu':'Gölge Avcısı 2.0',productVersion:FORGE?'3.2.0':HORDE?'3.0.0':'2.0.0',
-        devicePixelRatio:touch?Math.min(devicePixelRatio,1.15):Math.min(devicePixelRatio,1.7)
+        ...(graphics ? {matchWebGLToCanvasSize:false} : {devicePixelRatio:touch?Math.min(devicePixelRatio,1.15):Math.min(devicePixelRatio,1.7)})
       },p=>{
         bar('#loadBar',p);$('#loadText').textContent=p<.92?'Oyun yükleniyor… '+Math.round(p*100)+'%':'Sahne hazırlanıyor…';
         $('#loadBar').parentElement.setAttribute('aria-valuenow',Math.round(p*100));
       });
-      window.__avciArpg=unity;afterReady();
+      window.__avciArpg=unity;graphics?.start();afterReady();
     }catch(e){fail('Oyun başlatılamadı: '+(e?.message||e));}
   };
   document.body.append(script);
 }
+if(FORGE&&$('#reloadGame'))$('#reloadGame').onclick=()=>location.reload();
+if(FORGE)canvas.addEventListener('webglcontextlost',()=>{if(playing)action('durdur');fail('Grafik bağlamı kayboldu. Oyunu yeniden yükle ve Performans kalitesini seç.');});
 boot();

@@ -232,3 +232,65 @@ body[data-forge=true] .upgrade-panel{width:min(100%,860px)}
   .up-card .desc{font-size:.72rem}
 }
 @media(prefers-reduced-motion:reduce){.up-card{transition:none}}
+
+/* Forge: canlı render ayarları; eski ARPG/Horde arayüzleri değişmez. */
+.graphics-root{width:100%;max-width:410px;text-align:left}
+.graphics-settings{border:1px solid #b99a6566;border-radius:6px;background:#101a18df;padding:9px 12px}
+.graphics-settings summary{cursor:pointer;font-weight:650;color:var(--paper);padding:4px}
+.graphics-settings label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 7px;font-size:.83rem;color:#d7ceb9}
+.graphics-settings select{font:inherit;color:var(--paper);background:#23312c;border:1px solid #c4a46b80;border-radius:4px;min-height:44px;max-width:58%;padding:4px 9px}
+.graphics-settings select:focus-visible,.graphics-settings summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.graphics-status{display:block;font-variant-numeric:tabular-nums;font-size:.8rem;color:#b9dcca;overflow-wrap:anywhere}
+.graphics-settings .muted{font-size:.72rem;margin-top:6px}
+body[data-forge=true] .upgrade-options .up-card{position:relative}
+body[data-forge=true] .up-card .rank-label{font-size:.72rem;line-height:1.3;color:#e3d5bb;font-variant-numeric:tabular-nums}
+body[data-forge=true] .up-card[data-kind=element] .rank-label{color:var(--accent)}
+@media(max-width:600px) and (orientation:portrait){
+  body[data-forge=true] .up-card .rank-label{grid-column:2 / -1}
+}
+@media(max-height:420px) and (orientation:landscape){
+  body[data-forge=true] .up-card .rank-label{font-size:.64rem}
+}
+.replay-intro,.run-challenge{color:#f0d397;font-size:.78rem;line-height:1.35}
+.replay-intro{max-width:48ch}
+.run-challenge{padding:3px 6px;border:1px solid #c5a06c55;border-radius:4px;background:#121b17b8;overflow-wrap:anywhere}
+.replay-result{display:grid;gap:5px;padding:10px 12px;width:100%;background:#15261f;border:1px solid #c5a06c66;border-radius:6px}
+.replay-result strong{color:#f1ce86}
+.replay-result span{color:#d5dfd3;font-size:.86rem}
+
+/* Actual class GLB studio renders: landscape uses compact portraits; mobile cards stay thumb-friendly. */
+body[data-forge=true] .class-portrait{grid-column:1/-1;width:100%;height:clamp(100px,17vh,136px);object-fit:cover;object-position:center 34%;border-radius:4px;border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);background:#111816}
+body[data-forge=true] .class-card[aria-checked=true] .class-portrait{border-color:var(--accent)}
+.run-build{width:100%;max-width:410px;min-width:0;text-align:left;border:1px solid #b99a6566;border-radius:6px;background:#101a18df;padding:8px 12px}
+.run-build summary{cursor:pointer;min-height:32px;padding:5px 0;color:#e8d2a9;font-weight:650}
+.run-build-list{display:grid;gap:4px;padding:6px 0}
+.run-build-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 7px;background:#26332e;border-radius:3px;font-size:.82rem}
+.run-build-item b{font-variant-numeric:tabular-nums;color:#c8e3cf;white-space:nowrap}
+.run-build-item[data-kind=element] b{color:#f2c990}
+.run-build-pairs{display:grid;gap:5px;margin-top:5px;color:#d7cfab;font-size:.73rem}
+.synergy-hint{color:#d8e6bb;background:#1d3023;border-left:3px solid #9dc380;padding:7px 10px;font-size:.76rem;line-height:1.25}
+@media(max-width:720px) and (orientation:portrait){
+  body[data-forge=true] .class-card{grid-template-columns:64px 32px 1fr;gap:5px 8px}
+  body[data-forge=true] .class-portrait{grid-column:1;grid-row:1/3;width:64px;height:72px;object-fit:cover;object-position:center 31%}
+  body[data-forge=true] .class-card .sigil{grid-column:2;align-self:center;width:32px;height:32px}
+  body[data-forge=true] .class-card .name{grid-column:3}
+  body[data-forge=true] .class-card dl{grid-column:2/-1;grid-row:2}
+  body[data-forge=true] .class-card p,body[data-forge=true] .class-card .skills{grid-column:1/-1}
+}
+@media(max-height:500px) and (orientation:landscape){
+  body[data-forge=true] .class-portrait{height:54px;object-position:50% 29%}
+  .synergy-hint{font-size:.65rem;padding:4px 7px}
+}
+
+/* Keep the start action visible while the class/graphics content scrolls. */
+body[data-forge=true] #intro .intro-panel{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:stretch;gap:8px;overflow:hidden;max-height:100%;padding:clamp(12px,3vw,24px)}
+body[data-forge=true] #intro .intro-scroll{display:grid;justify-items:center;align-content:start;gap:10px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 3px 10px;scrollbar-width:thin}
+body[data-forge=true] #intro .intro-footer{padding:8px 0 0;border-top:1px solid #b99a6550;display:grid;justify-items:center;align-items:center;background:linear-gradient(180deg,#19241e,#19241e)}
+body[data-forge=true] #intro .intro-footer .primary{width:min(100%,360px);min-height:44px}
+@media(max-height:500px) and (orientation:landscape){
+  body[data-forge=true] #intro .intro-panel{padding:8px 12px;gap:4px}
+  body[data-forge=true] #intro .intro-scroll{gap:5px;padding:2px 3px 5px}
+  body[data-forge=true] #intro .intro-scroll>p:not(.eyebrow){display:none}
+  body[data-forge=true] #intro .intro-scroll>.eyebrow{display:none}
+  body[data-forge=true] #intro .intro-footer{padding:4px 0 0}
+}

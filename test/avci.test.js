@@ -70,7 +70,7 @@ test('HTTP: soru, cevap ve XP uçları; sayfa ve ana menü girişi', async () =>
       const r = await fetch(url + f); assert.strictEqual(r.status, 200, f); await r.arrayBuffer();
     }
     const index = await (await fetch(url + '/')).text();
-    assert.strictEqual((index.match(/data-avci-mode onclick="location\.href='\/avci\.html'"/g) || []).length, 2, 'masaüstü ve mobil menüde giriş');
+    assert.strictEqual((index.match(/data-avci-mode onclick="location\.href='\/avci-forge\.html'"/g) || []).length, 2, 'masaüstü ve mobil menüde giriş');
   } finally {
     srv.server.closeAllConnections?.();
     await new Promise((r) => srv.server.close(r));
