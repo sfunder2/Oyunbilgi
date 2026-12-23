@@ -105,7 +105,7 @@ namespace Oyunbilgi.Avci
             {
                 float dashStep = Mathf.Min(dashT, dt);
                 dashT -= dashStep;
-                Move(dashDir * 16f * dashStep);
+                Move(dashDir * 19f * dashStep);
                 if (dashT <= 0) grace = Mathf.Max(grace, .12f);
                 return;
             }
@@ -115,9 +115,9 @@ namespace Oyunbilgi.Avci
             // Use the authored walk cycle at small stick deflections; no movement smoothing
             // or turn-in-place delay is applied to input itself.
             string gait = magnitude > .57f ? "Running_A" : magnitude > .03f ? "Walking_A" : "Idle";
-            float gaitSpeed = gait == "Running_A" ? Mathf.Lerp(.95f,1.35f,magnitude) :
+            float gaitSpeed = gait == "Running_A" ? Mathf.Lerp(1.05f,1.5f,magnitude) :
                 gait == "Walking_A" ? Mathf.Lerp(.5f,1.15f,magnitude/.57f) : 1f;
-            anim.Loop(gait, gaitSpeed, .075f);
+            anim.Loop(gait, gaitSpeed, .06f);
             if (hitT >= 0)
             {
                 hitT -= dt;
@@ -169,8 +169,8 @@ namespace Oyunbilgi.Avci
             dashDir = direction.sqrMagnitude > .01f ? direction.normalized : transform.forward;
             transform.rotation = Quaternion.LookRotation(dashDir);
             anim.StopUpper(); hitT = -1; aimT = 0;
-            dashT = .24f; dodgeBuffer = 0;
-            anim.Once("Dodge_Forward", 1.65f, .04f);
+            dashT = .20f; dodgeBuffer = 0;
+            anim.Once("Dodge_Forward", 2f, .03f);
             game.DashEffect(transform.position, dashDir);
             game.Sound("roll");
         }

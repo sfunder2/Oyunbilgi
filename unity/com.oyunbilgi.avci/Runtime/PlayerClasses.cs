@@ -118,7 +118,9 @@ namespace Oyunbilgi.Avci
         public virtual void OnHit(Hunter h, Skeleton e) { }
         /// <summary>Zırh eşyasından sonra kalan hasar. Sınıf azaltabilir veya karşılık verebilir.</summary>
         public virtual float Incoming(Hunter h, AvciGame g, float damage, Vector3 from) => damage * (1f - Def.armor);
-        public virtual float MoveScale => 1f;
+        /// <summary>Bütün sınıfların ortak çeviklik çarpanı; sınıf hız değerlerinin oranı korunur.</summary>
+        public const float Agility = 1.12f;
+        public virtual float MoveScale => Agility;
         public virtual void Tick(Hunter h, float dt) { }
     }
 
@@ -131,7 +133,7 @@ namespace Oyunbilgi.Avci
         public WarriorClass(ClassDef def) : base(def) { }
 
         public override int ComboCode(int combo) => combo + 3;
-        public override float MoveScale => Blocking ? .45f : 1f;
+        public override float MoveScale => Blocking ? .5f : Agility;
         public override void Tick(Hunter h, float dt) { if (blockT > 0) blockT -= dt; }
 
         public override bool Evade(Hunter h, AvciGame g, Vector3 direction)

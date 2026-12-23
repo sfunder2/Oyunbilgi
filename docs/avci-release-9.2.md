@@ -82,3 +82,13 @@ veya fiziksel telefon FPS testi yerine geçmez.
   oynanması ve fiziksel mobil cihaz FPS ölçümü henüz yapılmadı. 9.1 ikilileri
   yerine 9.2 ikilileri gelmedikçe gerçek sürüm CI kontrolü bilinçli olarak
   başarısız olacaktır. Taslak PR canlıya alınmamalıdır.
+
+## Gerçek derleme doğrulaması — 23-24 Aralık 2026 (macOS, Unity 6000.7.1f1)
+- `AvciBuild.CommandLine` ile Setup, CombatChecks ve WebGL derlemesi başarılı; C# hatası yok.
+- npm test 225/225; `AVCI_REQUIRE_92=1 npm run test:avci-release`, `test:arpg-shell` ve `test:browser` geçti.
+- Çeviklik: ortak hareket çarpanı 1,12; atılma 19 m/sn ve 0,20 sn; koşu animasyonu hızlandırıldı.
+- Kamera: eğim 58° → 52°, yatay kadraj 7,6 → 6,4, hareket yönüne küçük öncü pay.
+- Mobil: sol yarıda yüzen joystick. Boss canı görünürken koşu hedefi etiketi gizlenir.
+- Otomatik oynatılan tam koşular (gerçek motor, gerçek girdi): savaşçı ve büyücü mezarlıkta,
+  suikastçı ve savaşçı donmuş ormanda (mobil emülasyon) boss'u iki fazıyla yendi.
+- Telefon kare hızı ölçülmedi. Bu Mac'in GPU'sunda tarayıcı 61 kare/sn gösterdi; fiziksel cihaz testi açık.
