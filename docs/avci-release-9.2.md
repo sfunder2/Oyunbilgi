@@ -62,3 +62,23 @@ Node testleri GLB yapısı, gerçek animasyon verisi, mesh/dosya bütçesi,
 ekipman arayüzü ve kaynak sözleşmelerini doğrular. Tarayıcı kabuk testleri
 Unity mesajlarını taklit eder. Bunların hiçbiri C# compile, Unity oynanış
 veya fiziksel telefon FPS testi yerine geçmez.
+
+## Yerel doğrulama — 23 Aralık 2026
+- npm ci başarılı; npm test 225/225 geçti, 0 başarısız, 0 atlanan.
+- Grafik profili ve seviye ödülü kabuğu masaüstü, dikey ve yatay mobil
+  emülasyonda geçti; yeni efsanevi kartın kabul/ret akışı da geçti.
+- Üç model gerçek Blender 4.3.2 derlemesidir, atlas gerçek model render'ıdır:
+  suikastçı 1.90 MB / 28.188 üçgen / 12 klip, savaşçı 1.96 MB /
+  26.707 üçgen / 15 klip, büyücü 1.86 MB / 28.056 üçgen / 14 klip
+  (tüm alternatif ekipmanlar dahil). Kemik/soket, normalize animasyon
+  kuaternionları, dosya bütçeleri ve eski klipler Node testinde doğrulandı.
+- 26 C# dosyası AST sözdizimi taramasında hata yok. Bu C# compile değildir.
+- Eski gerçek Unity 9.1 WebGL motoruyla yalnızca yeni model uyumluluğu
+  ön izlemesi (`AVCI_PREVIEW_92_ART=1 AVCI_REAL_PROFILE=desktop`):
+  suikastçı, mezarlık, gerçek GLB HTTP isteği, klavye, duraklat/devam,
+  960×600 → 1440×900 çizim tamponu, 0 JavaScript sayfa hatası. Bu sonuç
+  9.2 motoru veya mobil donanım doğrulaması değildir.
+- Gerçek Unity 9.2 derlemesi, C# Editor kontrolleri, tüm yeni mekaniklerin
+  oynanması ve fiziksel mobil cihaz FPS ölçümü henüz yapılmadı. 9.1 ikilileri
+  yerine 9.2 ikilileri gelmedikçe gerçek sürüm CI kontrolü bilinçli olarak
+  başarısız olacaktır. Taslak PR canlıya alınmamalıdır.
