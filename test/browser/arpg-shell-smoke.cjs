@@ -96,6 +96,19 @@ async function run(){
         await page.evaluate(gear=>{window.OyunUnity.event('ekipman',JSON.stringify(gear));window.OyunUnity.event('ganimet-onay','1');},loadout);
         await page.locator('#loot').waitFor({state:'hidden'});
         assert.equal(await page.locator('#gearWeapon').textContent(),'Kor Dişleri');
+        const dawn={...ember,id:'dawn',title:'Şafağın Yemini',rarity:'legendary',damage:18,reach:.75};
+        await page.evaluate(()=>window.OyunUnity.event('sampiyon','Güneş Muhafızı'));
+        assert.match(await page.locator('#toast').textContent(),/Şampiyon/);
+        await page.evaluate(offer=>window.OyunUnity.event('ganimet',JSON.stringify(offer)),{serial:2,current:ember,offered:dawn});
+        await page.locator('#loot').waitFor();
+        assert.equal(await page.locator('#offeredCard').getAttribute('data-rarity'),'legendary');
+        assert.equal(await page.locator('#offeredArt').getAttribute('class'),'gear-art legendary-art');
+        assert.equal(await page.locator('#lootRarity').textContent(),'Efsanevi ganimet');
+        await page.locator('#equipLoot').tap();
+        assert.equal(await page.evaluate(()=>window.mockMessages.filter(m=>m[1]==='ganimet|2|equip').length),1);
+        await page.evaluate(gear=>{window.OyunUnity.event('ekipman',JSON.stringify(gear));window.OyunUnity.event('ganimet-onay','1');}, {...loadout,weapon:dawn});
+        await page.locator('#loot').waitFor({state:'hidden'});
+        assert.equal(await page.locator('#gearWeapon').getAttribute('data-rarity'),'legendary');
         await page.locator('#touch').waitFor({state:'visible'});
       }
       await page.evaluate(()=>window.OyunUnity.event('bitti',JSON.stringify({wave:3,seals:3,kills:12,level:4,seconds:180,success:true})));

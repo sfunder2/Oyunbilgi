@@ -242,6 +242,9 @@ window.OyunUnity = {
   ask(theme) { openQuiz(theme); },
   event(name,data) {
     switch(name) {
+      case 'combat-revision': if(FORGE&&data==='9.2') document.documentElement.dataset.forgeRevision='9.2'; break;
+      case 'sampiyon': if(FORGE&&data==='Güneş Muhafızı') toast('Şampiyon: Güneş Muhafızı · Efsanevi ganimet',2600); break;
+      case 'sampiyon-yenildi': if(FORGE&&/^[123]$/.test(data)) toast('Şampiyon yenildi · Efsanevi ganimeti topla!',2400); break;
       case 'surum': protocol = FORGE ? data === 'horde-forge-1' : HORDE ? data === 'horde-survivor-1' : data === 'isometric-arpg-1'; break;
       case 'ses': SND.play(data); break;
       case 'hasar': showHit(data); break;
@@ -319,8 +322,19 @@ function moveStick(e) {
   stick = joystickVector(e.clientX,e.clientY,joy.getBoundingClientRect());
   drawStick(); sendMove();
 }
+// Yüzen joystick: sol yarıda başparmak nereye basarsa merkez oraya taşınır.
+function floatStick(e) {
+  if (!canInput() || stickId!==null || e.clientX > innerWidth*.5 || e.clientY < innerHeight*.35) return false;
+  const half = joy.offsetWidth/2, clamp = (v,max) => Math.max(half+4, Math.min(max-half-4, v));
+  joy.style.left = (clamp(e.clientX, innerWidth)-half)+'px';
+  joy.style.top = (clamp(e.clientY, innerHeight)-half)+'px';
+  joy.style.bottom = 'auto';
+  e.preventDefault(); SND.unlock(); stickId=e.pointerId; joy.setPointerCapture(e.pointerId);
+  return true;
+}
 function releaseStick(e) {
   if (e && e.pointerId !== stickId) return;
+  joy.style.left = joy.style.top = joy.style.bottom = '';
   const id=stickId; stickId=null; stick={x:0,y:0};
   if (id !== null && joy.hasPointerCapture?.(id)) joy.releasePointerCapture(id);
   drawStick(); sendMove(true);
@@ -351,7 +365,7 @@ for(const b of document.querySelectorAll('.action[data-act]')) {
 }
 function activateAbility(e,b) { if (!canInput() || b.disabled) return; e.preventDefault(); SND.unlock(); action(b.dataset.act); }
 canvas.addEventListener('pointerdown',e=>{
-  if (e.pointerType==='touch') { setTouch(true); return; }
+  if (e.pointerType==='touch') { setTouch(true); floatStick(e); return; }
   if (canInput() && e.button===0) { e.preventDefault(); canvas.focus(); SND.unlock(); action('saldir'); }
 });
 setInterval(()=>{
@@ -484,6 +498,7 @@ function renderGear(data){
 }
 function itemArt(node,item){
   const pos=gearArt(item.id);node.hidden=!pos;
+  node.classList.toggle('legendary-art',item.rarity==='legendary'&&!!pos);
   if(pos)node.style.backgroundPosition=(pos[0]*50)+'% '+(pos[1]*100)+'%';
 }
 function showLoot(data){

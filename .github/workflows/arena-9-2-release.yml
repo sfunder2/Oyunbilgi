@@ -1,0 +1,24 @@
+name: Publish Arena 9.2.0
+on:
+  push:
+    branches: [main]
+    paths: ['RELEASE-9.2.0.md', 'public/unity/avci-forge/Build/forge-revision.json']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check genuine build marker and publish once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          gh api "repos/$GH_REPO/contents/public/unity/avci-forge/Build/forge-revision.json?ref=$GITHUB_SHA" --jq .content | base64 -d > "$RUNNER_TEMP/forge-revision.json"
+          jq -e '.revision == "9.2" and (.unity | startswith("6000."))' "$RUNNER_TEMP/forge-revision.json"
+          if gh release view v9.2.0 >/dev/null 2>&1; then exit 0; fi
+          gh api "repos/$GH_REPO/contents/RELEASE-9.2.0.md?ref=$GITHUB_SHA" --jq .content | base64 -d > "$RUNNER_TEMP/arena-notes.md"
+          test -s "$RUNNER_TEMP/arena-notes.md"
+          gh release create v9.2.0 --target "$GITHUB_SHA" --title "Arena 9.2.0 — Şafağın Yemini" --notes-file "$RUNNER_TEMP/arena-notes.md"

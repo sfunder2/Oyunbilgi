@@ -7,7 +7,8 @@ namespace Oyunbilgi.Avci
     public class Skeleton : MonoBehaviour
     {
         public float hp, maxHp, speed, damage, windup, recover, reach;
-        public bool elite;
+        public bool elite; // final regional boss only
+        public bool Champion { get; private set; }
         public EnemyDef Def { get; private set; } = EnemyKinds.Iskelet;
         public int Generation { get; private set; }
         public bool Dead => state == State.Dead;
@@ -22,9 +23,9 @@ namespace Oyunbilgi.Avci
         public float WindupProgress => Mathf.Clamp01(1f - t / Mathf.Max(.01f,windup));
         public bool Telegraphed => elite || Def.Telegraphed;
         public Color WarnColor => elite ? EnemyKinds.Iskelet.warn : Def.warn;
-        public float Radius => elite ? .95f : Def.radius;
-        public int Essence => elite ? 12 : Def.essence;
-        bool Steady => elite || Def.Steady;
+        public float Radius => elite ? .95f : Champion ? .85f : Def.radius;
+        public int Essence => elite ? 12 : Champion ? 7 : Def.essence;
+        bool Steady => elite || Champion || Def.Steady;
         enum State { Spawn, Chase, Windup, Leap, Recover, Dead }
         State state = State.Spawn;
         float t;
@@ -41,10 +42,10 @@ namespace Oyunbilgi.Avci
         public bool Burning => burnT > 0;
         public bool Frozen => frozenT > 0;
 
-        public void Init(AvciGame g, GameObject model, bool isElite, EnemyDef def = null)
+        public void Init(AvciGame g, GameObject model, bool isElite, EnemyDef def = null, bool champion = false)
         {
-            game = g; anim = new Anim(model); elite = isElite; Def = def ?? EnemyKinds.Iskelet;
-            model.transform.localScale = Vector3.one * (isElite ? 1.55f : Def.scale);
+            game = g; anim = new Anim(model); elite = isElite; Champion = champion; Def = def ?? EnemyKinds.Iskelet;
+            model.transform.localScale = Vector3.one * (isElite ? 1.55f : Champion ? 1.47f : Def.scale);
             hitTint = new HitTint(model);
         }
 
@@ -61,6 +62,12 @@ namespace Oyunbilgi.Avci
             damage = elite ? 18f : (6f + 3f * pressure) * Def.damage;
             speed = elite ? 4.25f : (3.8f + pressure * 1.2f + Random.Range(-.35f,.35f)) * Def.speed;
             windup = elite ? .68f : Def.windup;
+            if (Champion)
+            {
+                maxHp = hp = 145f + pressure * 110f;
+                speed = 3.4f + pressure * .65f; damage = 13f + pressure * 5f;
+                windup = .88f;
+            }
             recover = elite ? .65f : Def.recover;
             reach = elite ? 2.6f : Def.reach;
             anim.Loop("Running_C", 1.2f, .035f);
@@ -72,6 +79,7 @@ namespace Oyunbilgi.Avci
             hitTint.Tick(Time.unscaledDeltaTime);
             if (game.Paused) return;
             float dt = Time.deltaTime;
+            anim.TickImpact(dt);
             if (bladeCooldown > 0) bladeCooldown -= dt;
             if (poisonT > 0 && Targetable) Tick(ref poisonT, ref poisonDps, ref poisonTick, new Color(.45f, 1f, .35f), dt);
             if (burnT > 0 && Targetable) Tick(ref burnT, ref burnDps, ref burnTick, new Color(1f, .42f, .10f), dt);
@@ -173,13 +181,15 @@ namespace Oyunbilgi.Avci
             anim.Once(clip, anim.Length(clip) / Mathf.Max(.2f, duration), .06f);
         }
 
-        public void Hit(float dmg, Vector3 from)
+        public void Hit(float dmg, Vector3 from, bool heavy = false)
         {
             if (!Targetable) return;
             hp = Mathf.Max(0, hp - dmg);
             var away = transform.position - from; away.y = 0;
-            float knock = elite ? 1f : Def.knock;
-            pushVelocity = Vector3.ClampMagnitude(pushVelocity + away.normalized * (elite ? 1.3f : 7.8f * knock), elite ? 2f : 9.2f * knock);
+            bool stable = elite || Champion;
+            float knock = stable ? 1f : Def.knock;
+            float impulse = stable ? 1.3f : (heavy ? 11.5f : 8.4f) * knock;
+            pushVelocity = Vector3.ClampMagnitude(pushVelocity + away.normalized * impulse, stable ? 2f : (heavy ? 13f : 9.8f) * knock);
             hitTint.Pulse(new Color(1f,.68f,.36f),game.ReducedMotion);
             if (hp <= 0) { Die(); return; }
             // Elite, slam and fuse windups cannot be stunlocked; ordinary attacks can be interrupted.
@@ -187,7 +197,8 @@ namespace Oyunbilgi.Avci
             if (!Steady && state != State.Leap)
             {
                 if (state == State.Windup) { state = State.Recover; t = .15f; anim.Loop("Walking_D_Skeletons", .55f, .045f); }
-                anim.Upper("Hit_A", 2.2f);
+                anim.Upper("Hit_A", heavy ? 1.45f : 2.2f);
+                if (heavy && !game.ReducedMotion) anim.HoldImpact(.045f);
             }
         }
 
@@ -207,9 +218,9 @@ namespace Oyunbilgi.Avci
         public void Chill(float slow, float seconds, float freeze)
         {
             if (!Targetable) return;
-            slowBy = Mathf.Max(slowBy, elite ? slow * .5f : slow); slowT = Mathf.Max(slowT, seconds);
+            slowBy = Mathf.Max(slowBy, (elite || Champion) ? slow * .5f : slow); slowT = Mathf.Max(slowT, seconds);
             hitTint.Status(FrostTint);
-            if (freeze <= 0 || elite || Def.Steady || state == State.Leap || Frozen) return;
+            if (freeze <= 0 || elite || Champion || Def.Steady || state == State.Leap || Frozen) return;
             frozenT = freeze; anim.StopUpper(); anim.Freeze(true);
             if (state == State.Windup) { state = State.Recover; t = .1f; }
         }

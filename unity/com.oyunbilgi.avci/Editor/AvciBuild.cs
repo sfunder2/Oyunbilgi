@@ -93,6 +93,7 @@ namespace Oyunbilgi.Avci.Editor
             int i = Array.IndexOf(args, "-avciOut");
             string outDir = i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
             Setup();
+            CombatChecks.Run();
             var ok = Build(outDir);
             EditorApplication.Exit(ok ? 0 : 1);
         }
@@ -115,6 +116,10 @@ namespace Oyunbilgi.Avci.Editor
                         throw new Exception("Gece Hücumu mevcut Unity sürümlerinin üzerine derlenemez. avci-forge klasörünü kullan.");
                 }
             }
+            if (repo != null)
+                foreach (var cls in PlayerClasses.All)
+                    if (!File.Exists(Path.Combine(repo, "public", "avci", "models", cls.model)))
+                        throw new Exception("9.2 sınıf varlığı eksik: " + cls.model);
             if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
@@ -129,6 +134,10 @@ namespace Oyunbilgi.Avci.Editor
             // Siteye yalnızca Build klasörü gerekir: sayfa public/avci-forge.html'dir.
             foreach (var f in new[] { "index.html" }) { var p = Path.Combine(outDir, f); if (File.Exists(p)) File.Delete(p); }
             var tpl = Path.Combine(outDir, "TemplateData"); if (Directory.Exists(tpl)) Directory.Delete(tpl, true);
+            // The marker is emitted only by this successful Unity build, never by npm.
+            var buildDir = Path.Combine(outDir, "Build");
+            File.WriteAllText(Path.Combine(buildDir, "forge-revision.json"),
+                "{\"revision\":\"9.2\",\"unity\":\"" + Application.unityVersion + "\"}");
             return true;
         }
 

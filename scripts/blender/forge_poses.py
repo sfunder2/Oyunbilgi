@@ -163,3 +163,53 @@ CLIPS.update({
     "cazi": _enemy(glide, hex_cast, hex_cast, 1.6),
     "kor-ceset": _enemy(waddle, swell, swell, .60),
 })
+
+# Ascendant class motion: anticipation, contact at .32, follow-through and recovery.
+# Base gait clips are retained for backward compatibility, class attack names are
+# precisely the first alternatives used by Unity PlayerClasses.
+def warrior_cut(t, backhand=False, bash=False):
+    k=-1 if backhand else 1
+    guard={"spine":(4,0,0),"upperarm.l":(-42,0,-22),"lowerarm.l":(-86,0,0),
+           "upperarm.r":(-20,0,23),"lowerarm.r":(-30,0,0)}
+    wind=dict(guard,spine=(-8,-38*k,-5*k),chest=(1,-24*k,0))
+    wind.update({"upperarm.r":(-52,-38*k,60*k),"lowerarm.r":(-82,0,0),"hand.r":(5,22*k,0)})
+    hit=dict(guard,spine=(12,48*k,7*k),chest=(7,19*k,0))
+    hit.update({"upperarm.r":(-100,28*k,-17*k),"lowerarm.r":(-8,0,0),"hand.r":(0,-20*k,0)})
+    follow=dict(hit,spine=(7,56*k,4*k));follow.update({"upperarm.r":(-76,45*k,-8*k)})
+    if bash:
+        wind=dict(guard,spine=(-11,-12,0));wind.update({"upperarm.l":(-40,0,-44),"lowerarm.l":(-102,0,0)})
+        hit=dict(guard,spine=(18,20,0));hit.update({"upperarm.l":(-91,0,-8),"lowerarm.l":(-12,0,0)})
+        follow=dict(hit,spine=(12,10,0))
+    return keypose(t,[(0,guard),(.18,wind),(.32,hit),(.46,follow),(.8,guard),(1,guard)])
+
+def block_pose(t):
+    guard={"spine":(7,0,0),"upperarm.l":(-76,0,-5),"lowerarm.l":(-100,0,0),
+           "upperarm.r":(-34,0,26),"lowerarm.r":(-56,0,0)}
+    return keypose(t,[(0,idle(0)),(.12,guard),(.80,guard),(1,idle(0))])
+
+def staff_cast(t,nova=False):
+    prep={"spine":(-10,-17,0),"chest":(-8,12,0),"upperarm.r":(-126,0,22),"lowerarm.r":(-44,0,0),"upperarm.l":(-58,0,-42),"lowerarm.l":(-72,0,0)}
+    impact={"spine":(11,15,4),"upperarm.r":(-84,0,8),"lowerarm.r":(-12,0,0),"upperarm.l":(-105,0,-21),"lowerarm.l":(-8,0,0),"cape":(24,12,8)}
+    if nova:
+        prep.update({"upperarm.l":(-142,0,-15),"spine":(-18,0,0)})
+        impact.update({"upperarm.r":(-86,0,66),"upperarm.l":(-86,0,-66),"spine":(16,0,0)})
+    return keypose(t,[(0,idle(0)),(.19,prep),(.32,impact),(.52,impact),(.86,idle(0)),(1,idle(0))])
+
+def shadow_step(t):
+    return keypose(t,[(0,idle(0)),(.22,{"hips":(22,0,0),"spine":(42,0,0),"upperarm.r":(35,0,18),"upperarm.l":(35,0,-18),"_bob":-.13}),
+                      (.55,{"hips":(10,0,0),"spine":(25,0,0),"upperarm.r":(-74,0,35),"upperarm.l":(-74,0,-35),"_bob":-.05,"cape":(52,0,0)}),(1,idle(0))])
+
+def blink(t):
+    return keypose(t,[(0,idle(0)),(.18,{"spine":(-15,0,0),"upperarm.r":(-130,0,10),"upperarm.l":(-110,0,-18)}),(.42,{"spine":(15,0,0),"upperarm.r":(-80,0,34),"upperarm.l":(-85,0,-34),"cape":(23,0,0)}),(1,idle(0))])
+
+# A faster sampling grid retains the short change between impact and follow through.
+CLIPS["warrior-ascendant"] = CLIPS["hero"] + [
+    ("Sword_Attack_Slash",.68,lambda t: warrior_cut(t),False),
+    ("Sword_Attack_Backhand",.68,lambda t: warrior_cut(t,True),False),
+    ("Shield_Bash",.70,lambda t: warrior_cut(t,bash=True),False),
+    ("Block",.68,block_pose,False)]
+CLIPS["mage-ascendant"] = CLIPS["hero"] + [
+    ("Staff_Cast_Missile",.64,staff_cast,False),
+    ("Staff_Cast_Nova",.70,lambda t: staff_cast(t,True),False),
+    ("Teleport",.45,blink,False)]
+CLIPS["hunter-ascendant"] = CLIPS["hero"] + [("Shadow_Step",.42,shadow_step,False)]

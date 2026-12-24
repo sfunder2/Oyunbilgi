@@ -27,6 +27,7 @@ jobs:
       - run: npm run test:avci-release
         env:
           AVCI_REAL_SHOTS: avci-real-screenshots
+          AVCI_REQUIRE_92: "1"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

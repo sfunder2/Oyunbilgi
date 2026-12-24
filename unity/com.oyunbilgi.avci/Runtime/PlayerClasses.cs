@@ -27,7 +27,7 @@ namespace Oyunbilgi.Avci
 
         public static readonly ClassDef Savasci = new()
         {
-            id = SavasciId, model = "forge/warrior.glb", title = "Savaşçı", weapon = "Kılıç ve kalkan",
+            id = SavasciId, model = "forge/ascendant/warrior.glb", title = "Savaşçı", weapon = "Kılıç ve kalkan",
             evadeName = "Kalkan", specialName = "Deprem Darbesi",
             maxHp = 150, speed = 7.5f, damage = 30, reach = 3.3f, interval = .66f, evadeCooldown = 2.4f,
             armor = .10f, maxMana = 0, manaRegen = 0, autoBolts = false,
@@ -44,7 +44,7 @@ namespace Oyunbilgi.Avci
         // Önceki tek sınıflı Avcı ile aynı temel değerler: sınıf seçmeyen eski sayfa aynı oyunu oynar.
         public static readonly ClassDef Suikastci = new()
         {
-            id = SuikastciId, model = "forge/hero-v2.glb", title = "Suikastçı", weapon = "Çift hançer",
+            id = SuikastciId, model = "forge/ascendant/hero-v2.glb", title = "Suikastçı", weapon = "Çift hançer",
             evadeName = "Gölge Adımı", specialName = "Ruh Fırtınası",
             maxHp = 100, speed = 8.2f, damage = 22, reach = 3.1f, interval = .52f, evadeCooldown = .95f,
             armor = 0, maxMana = 0, manaRegen = 0, autoBolts = true,
@@ -60,7 +60,7 @@ namespace Oyunbilgi.Avci
 
         public static readonly ClassDef Buyucu = new()
         {
-            id = BuyucuId, model = "forge/mage.glb", title = "Büyücü", weapon = "Asa",
+            id = BuyucuId, model = "forge/ascendant/mage.glb", title = "Büyücü", weapon = "Asa",
             evadeName = "Işınlan", specialName = "Buz Novası",
             maxHp = 80, speed = 7.9f, damage = 24, reach = 3.1f, interval = .62f, evadeCooldown = .9f,
             armor = 0, maxMana = 100, manaRegen = 14, autoBolts = false,
@@ -118,7 +118,9 @@ namespace Oyunbilgi.Avci
         public virtual void OnHit(Hunter h, Skeleton e) { }
         /// <summary>Zırh eşyasından sonra kalan hasar. Sınıf azaltabilir veya karşılık verebilir.</summary>
         public virtual float Incoming(Hunter h, AvciGame g, float damage, Vector3 from) => damage * (1f - Def.armor);
-        public virtual float MoveScale => 1f;
+        /// <summary>Bütün sınıfların ortak çeviklik çarpanı; sınıf hız değerlerinin oranı korunur.</summary>
+        public const float Agility = 1.12f;
+        public virtual float MoveScale => Agility;
         public virtual void Tick(Hunter h, float dt) { }
     }
 
@@ -131,7 +133,7 @@ namespace Oyunbilgi.Avci
         public WarriorClass(ClassDef def) : base(def) { }
 
         public override int ComboCode(int combo) => combo + 3;
-        public override float MoveScale => Blocking ? .45f : 1f;
+        public override float MoveScale => Blocking ? .5f : Agility;
         public override void Tick(Hunter h, float dt) { if (blockT > 0) blockT -= dt; }
 
         public override bool Evade(Hunter h, AvciGame g, Vector3 direction)

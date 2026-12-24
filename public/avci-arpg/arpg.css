@@ -294,3 +294,9 @@ body[data-forge=true] #intro .intro-footer .primary{width:min(100%,360px);min-he
   body[data-forge=true] #intro .intro-scroll>.eyebrow{display:none}
   body[data-forge=true] #intro .intro-footer{padding:4px 0 0}
 }
+
+/* Ascendant relics use their own actual model render, leaving the old atlas intact. */
+.loot-card.new[data-rarity=legendary]{border-color:#e5ad55;background:linear-gradient(150deg,#4a3115,#211b14)}
+.gear-art.legendary-art{background-image:url('/avci/models/forge/ascendant/relic-atlas.webp');background-size:300% 100%}
+/* Boss canı görünürken koşu hedefi etiketi can çubuğunun üstüne binmesin. */
+.hud:has(#boss:not([hidden])) #runChallenge{display:none!important}

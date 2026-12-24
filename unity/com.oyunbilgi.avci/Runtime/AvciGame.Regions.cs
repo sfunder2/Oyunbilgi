@@ -11,7 +11,7 @@ namespace Oyunbilgi.Avci
         public string editorRegion = Regions.DefaultId;
 
         public RegionDef Region { get; private set; } = Regions.Cemetery;
-        readonly Dictionary<Material, Material> enemySkins = new(), bossSkins = new();
+        readonly Dictionary<Material, Material> enemySkins = new(), bossSkins = new(), championSkins = new();
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
@@ -36,12 +36,13 @@ namespace Oyunbilgi.Avci
 
         // Region enemies reuse the Forge rigs with a region skin: one cached material clone per
         // source material, shared by every pooled enemy. HitTint then reads the skinned colours.
-        void InitEnemy(Skeleton sk, GameObject model, bool elite, EnemyDef kind)
+        void InitEnemy(Skeleton sk, GameObject model, bool elite, EnemyDef kind, bool champion = false)
         {
             var boss = Region.boss;
             if (elite) Skin(model, bossSkins, boss.tint, boss.emission);
+            else if (champion) Skin(model, championSkins, new Color(1.35f, .91f, .48f), new Color(.25f, .095f, .015f));
             else Skin(model, enemySkins, Region.enemyTint, Region.enemyEmission);
-            sk.Init(this, model, elite, kind);
+            sk.Init(this, model, elite, kind, champion);
             if (elite && boss.Scripted) model.transform.localScale = Vector3.one * boss.scale;
         }
 
@@ -99,7 +100,7 @@ namespace Oyunbilgi.Avci
         public void BossPhase(BossBrain brain, BossDef boss, int phase)
         {
             bridge.Event("boss-faz", phase.ToString());
-            presentation.Shock(brain.transform.position, 4.5f, new Color(.45f, .85f, 1f));
+            presentation.Shock(brain.transform.position, 4.5f, boss.attackColor);
             cam.Shake(.5f); Sound("elite-down");
             int adds = Mathf.Min(boss.phaseTwoAdds, Mathf.Max(0, liveCap - enemies.Count));
             for (int i = 0; i < adds; i++) { spawnPending++; _ = SpawnOne(false); }
@@ -107,7 +108,7 @@ namespace Oyunbilgi.Avci
 
         public void BossBlast(Vector3 center, float inner, float outer)
         {
-            var color = new Color(.55f, .9f, 1f);
+            var color = Region.boss.attackColor;
             presentation.Shock(center, outer, color);
             Emit(burst, center + Vector3.up * .4f, inner > 0f ? 40 : Mathf.RoundToInt(10 + outer * 5));
             cam.Shake(outer > 3f ? .4f : .18f);

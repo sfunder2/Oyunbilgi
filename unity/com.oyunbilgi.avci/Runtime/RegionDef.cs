@@ -12,6 +12,7 @@ namespace Oyunbilgi.Avci
         public string id, title, epithet;
         public float hp = 420f, damage = 18f, speed = 4.25f, scale = 1.43f;
         public Color tint = Color.white, emission = Color.black;
+        public Color attackColor = new(.45f,.85f,1f);
         // Saldırı deseni betikleri. Boş dizi: eski elit davranışı (yalnızca yakın dövüş).
         public BossPattern[] patterns = new BossPattern[0];
         // Can bu oranın altına inince ikinci faz başlar (öfke, yardımcı çağırma, desen sıklaşır).
@@ -72,7 +73,19 @@ namespace Oyunbilgi.Avci
             motes = new Color(.6f,1.8f,2.2f),
             groundTint = new Color(.80f,.79f,.78f),
             enemyTint = new Color(1.35f,1.32f,1.28f), enemyEmission = new Color(.035f,.032f,.03f),
-            boss = new BossDef { id = "gece-muhafizi", title = "Gece Muhafızı", epithet = "Mezarlığın bekçisi" }
+            boss = new BossDef
+            {
+                id = "gece-muhafizi", title = "Gece Muhafızı", epithet = "Mezarlığın bekçisi",
+                hp = 510f, damage = 18f, speed = 4.1f, scale = 1.65f,
+                tint = new Color(1.12f,.78f,.63f), emission = new Color(.18f,.035f,.015f),
+                attackColor = new Color(1f,.36f,.12f), phaseTwoAt = .5f, phaseTwoAdds = 3,
+                patterns = new[]
+                {
+                    new BossPattern { kind = BossPatternKind.SpikeField, title = "Mezar Mühürleri", windup = 1.25f, damage = 14f, radius = 1.5f, cooldown = 6.5f, count = 3 },
+                    new BossPattern { kind = BossPatternKind.FrostNova, title = "Kül Dalgası", windup = 1.45f, damage = 20f, radius = 4.8f, cooldown = 8.5f },
+                    new BossPattern { kind = BossPatternKind.DoubleRing, title = "Kıyamet Çemberi", windup = 1.4f, damage = 20f, radius = 4f, cooldown = 9f, phase = 2 },
+                }
+            }
         };
 
         // Özgün bölge: karla örtülü çam ormanı, buz kristalleri ve balbal taşları.

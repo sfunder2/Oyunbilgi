@@ -31,7 +31,7 @@ export function regionSearch(search, id) {
   return s ? '?' + s : '';
 }
 
-const phaseText = { 2: 'öfkelendi · donmuş ölüler uyanıyor' };
+const phaseText = { 2: 'öfkelendi · yardımcı düşmanlar uyanıyor' };
 export function bossPhaseText(boss, phase) {
   const n = Number(phase);
   return Number.isSafeInteger(n) && phaseText[n] ? boss + ' ' + phaseText[n] : null;

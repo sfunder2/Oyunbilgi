@@ -28,7 +28,7 @@ namespace Oyunbilgi.Avci
         public float mana, maxMana;
 
         AvciGame game; Anim anim; OrbitCamera cam;
-        int combo; Skeleton strikeTarget;
+        int combo, strikeGeneration; Skeleton strikeTarget;
         float attackCooldown, hitT = -1, aimT, dashT, dodgeCooldown, grace, dodgeBuffer, manualBuffer, stormT;
         Vector3 aim, dashDir;
         Vector2 webMove;
@@ -71,6 +71,7 @@ namespace Oyunbilgi.Avci
             return names[names.Length - 1];
         }
         public void PlayUpper(string clip, float speed) => anim?.Upper(clip, speed);
+        public void ImpactPose(bool heavy) { if (!game.ReducedMotion) anim?.HoldImpact(heavy ? .055f : .024f); }
         public void PlayOnce(string clip, float speed) => anim?.Once(clip, speed, .04f);
         public bool SpendMana(float cost)
         {
@@ -84,6 +85,7 @@ namespace Oyunbilgi.Avci
             hitTint?.Tick(Time.unscaledDeltaTime);
             if (game.Paused || Dead) return;
             float dt = Time.deltaTime;
+            anim.TickImpact(dt);
             Vector2 input = ReadMove();
             if (game.Paused) return;
             var direction = cam.Flat(input);
@@ -103,7 +105,7 @@ namespace Oyunbilgi.Avci
             {
                 float dashStep = Mathf.Min(dashT, dt);
                 dashT -= dashStep;
-                Move(dashDir * 16f * dashStep);
+                Move(dashDir * 19f * dashStep);
                 if (dashT <= 0) grace = Mathf.Max(grace, .12f);
                 return;
             }
@@ -113,16 +115,16 @@ namespace Oyunbilgi.Avci
             // Use the authored walk cycle at small stick deflections; no movement smoothing
             // or turn-in-place delay is applied to input itself.
             string gait = magnitude > .57f ? "Running_A" : magnitude > .03f ? "Walking_A" : "Idle";
-            float gaitSpeed = gait == "Running_A" ? Mathf.Lerp(.95f,1.35f,magnitude) :
+            float gaitSpeed = gait == "Running_A" ? Mathf.Lerp(1.05f,1.5f,magnitude) :
                 gait == "Walking_A" ? Mathf.Lerp(.5f,1.15f,magnitude/.57f) : 1f;
-            anim.Loop(gait, gaitSpeed, .075f);
+            anim.Loop(gait, gaitSpeed, .06f);
             if (hitT >= 0)
             {
                 hitT -= dt;
                 if (hitT <= 0)
                 {
                     hitT = -1;
-                    Kit.Strike(this, game, aim, combo, strikeTarget && strikeTarget.Targetable ? strikeTarget : null);
+                    Kit.Strike(this, game, aim, combo, strikeTarget && strikeTarget.Targetable && strikeTarget.Generation == strikeGeneration ? strikeTarget : null);
                 }
             }
             if (attackCooldown <= 0 && hitT < 0)
@@ -150,7 +152,7 @@ namespace Oyunbilgi.Avci
             aim.y = 0;
             if (aim.sqrMagnitude < .001f) aim = transform.forward;
             aim.Normalize();
-            strikeTarget = target;
+            strikeTarget = target; strikeGeneration = target ? target.Generation : 0;
             combo = combo % 3 + 1;
             float duration = Mathf.Max(.18f, AttackInterval * .84f);
             hitT = duration * .32f; aimT = duration * .72f;
@@ -167,8 +169,8 @@ namespace Oyunbilgi.Avci
             dashDir = direction.sqrMagnitude > .01f ? direction.normalized : transform.forward;
             transform.rotation = Quaternion.LookRotation(dashDir);
             anim.StopUpper(); hitT = -1; aimT = 0;
-            dashT = .24f; dodgeBuffer = 0;
-            anim.Once("Dodge_Forward", 1.65f, .04f);
+            dashT = .20f; dodgeBuffer = 0;
+            anim.Once("Dodge_Forward", 2f, .03f);
             game.DashEffect(transform.position, dashDir);
             game.Sound("roll");
         }

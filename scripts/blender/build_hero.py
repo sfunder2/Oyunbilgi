@@ -32,6 +32,7 @@ def arg(flag, default=None):
 
 
 CLASS = arg("--class", "hunter")
+ASCENDANT = "--ascendant" in ARGS
 OUTPUT = {"hunter": "hero-v2.glb", "warrior": "warrior.glb", "mage": "mage.glb"}
 PALETTE = {
     "hunter": {},
@@ -97,12 +98,16 @@ def build():
 
 def main():
     M, parts, gear = build()
+    if ASCENDANT:
+        import ascendant_parts as A
+        parts += A.class_detail(M, CLASS)
+        gear += A.legendary(M, CLASS, parts[0])
     rig = R.armature(H.J)
     body = R.bind(rig, parts, H.J)
     R.attach_gear(rig, gear)
     if "--no-bake" not in ARGS:
         B.bake([body] + gear, M, int(arg("--size", "1024")), prefix=CLASS)
-    R.animate(rig)
+    R.animate(rig, CLASS + "-ascendant" if ASCENDANT else "hero")
     if arg("--preview"):
         import forge_preview
         forge_preview.render(rig, body, gear, arg("--preview"), arg("--pose"), arg("--frame"), arg("--loadout", "weapon_iron"))
@@ -120,7 +125,7 @@ def main():
     if arg("--keep"):
         bpy.ops.wm.save_as_mainfile(filepath=str(Path(arg("--keep")).resolve()))
     if "--no-export" not in ARGS:
-        out = Path(arg("--out", str(ROOT / "public/avci/models/forge" / OUTPUT[CLASS])))
+        out = Path(arg("--out", str(ROOT / "public/avci/models/forge" / ("ascendant" if ASCENDANT else "") / OUTPUT[CLASS])))
         R.export(out, [rig, body] + gear)
 
 

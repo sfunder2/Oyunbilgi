@@ -60,7 +60,7 @@ namespace Oyunbilgi.Avci
         }
         public void Slash(Vector3 p, Vector3 direction, float reach, int combo, string weapon)
         {
-            Color c = AvciGame.ElementColor(weapon, weapon == "void" ? new Color(.65f,.28f,1f) :
+            Color c = AvciGame.ElementColor(weapon, weapon == "dawn" ? new Color(1f,.62f,.12f) : weapon == "void" ? new Color(.65f,.28f,1f) :
                 weapon == "ember" ? new Color(1f,.38f,.10f) : new Color(.97f,.77f,.42f));
             Add(new Effect { type = EffectType.Slash, pos = p, dir = Direction(direction),
                 color = c, radius = reach, combo = combo, duration = CombatRules.IsHeavy(combo) ? .27f : .19f });
@@ -124,6 +124,21 @@ namespace Oyunbilgi.Avci
                 var o1 = Floor(Polar(p, Vector3.forward, b, radius), .022f);
                 Triangle(p, dark, m0, mid, m1, mid);
                 Quad(m0,m1,o1,o0,mid,mid,clear,clear);
+            }
+        }
+
+        void ChampionMark(Skeleton s)
+        {
+            // Permanent gold outline, not a danger zone. Drawn in the shared mesh.
+            var p = s.transform.position; var c = new Color(1f,.64f,.16f,.80f);
+            float radius = s.Radius + .20f;
+            for (int i=0;i<20;i++)
+            {
+                float a = i * 18f, b = (i+1)*18f;
+                Quad(Floor(Polar(p,Vector3.forward,a,radius-.045f),.05f),
+                    Floor(Polar(p,Vector3.forward,a,radius+.045f),.05f),
+                    Floor(Polar(p,Vector3.forward,b,radius+.045f),.05f),
+                    Floor(Polar(p,Vector3.forward,b,radius-.045f),.05f),c,c,c,c);
             }
         }
 
@@ -259,7 +274,7 @@ namespace Oyunbilgi.Avci
             verts.Clear(); colors.Clear(); tris.Clear();
             if (!hunter.Dead) Shadow(hunter.transform.position,.86f,.55f);
             foreach(var e in enemies)
-                if(e && !e.Dead) Shadow(e.transform.position,e.Radius*1.24f,.42f);
+                if(e && !e.Dead) { Shadow(e.transform.position,e.Radius*1.24f,.42f); if(e.Champion) ChampionMark(e); }
             foreach(var e in enemies) if(e && e.WindingUp && e.Telegraphed) Warning(e);
             for(int i=effects.Count-1;i>=0;i--)
             {

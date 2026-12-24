@@ -33,6 +33,17 @@ namespace Oyunbilgi.Avci
         public static readonly GearItem Guard = new("guard", "Gece Muhafızı Zırhı", "epic", GearSlot.Armor, "+36 azami can · %20 hasar azaltma", "armor_guard", health: 36, defense: .20f);
         public static readonly GearItem Night = new("night", "Gece Çekirdeği", "epic", GearSlot.Charm, "+11 ruh hasarı · +0,65 m fırtına alanı", "charm_night", spirit: 11, radius: .65f);
 
+        // A different relic drops from each of the first three champion kills. These
+        // only affect the active run; no XP/currency or persistent inventory is minted.
+        public static readonly GearItem Dawn = new("dawn", "Şafağın Yemini", "legendary", GearSlot.Weapon, "+18 saldırı hasarı · +0,75 m menzil", "weapon_dawn", damage: 18, reach: .75f);
+        public static readonly GearItem Aegis = new("aegis", "Gün Doğumu Zırhı", "legendary", GearSlot.Armor, "+52 azami can · %26 hasar azaltma", "armor_dawn", health: 52, defense: .26f);
+        public static readonly GearItem Crown = new("crown", "Kadim Güneş", "legendary", GearSlot.Charm, "+17 ruh hasarı · +0,95 m fırtına alanı", "charm_dawn", spirit: 17, radius: .95f);
+
+        public static GearItem ChampionDrop(int defeated) => defeated switch
+        {
+            1 => Dawn, 2 => Aegis, 3 => Crown, _ => null
+        };
+
         // Deterministic milestone drops make the equipment loop testable and ensure earlier loot.
         // Six items maximum, each spawns exactly once; no endless equipment objects.
         public static GearItem DropAt(int kills)
@@ -49,7 +60,8 @@ namespace Oyunbilgi.Avci
             }
         }
 
-        public static Color Glow(GearItem item) => item.rarity == "epic"
+        public static Color Glow(GearItem item) => item.rarity == "legendary"
+            ? new Color(1f, .67f, .16f) : item.rarity == "epic"
             ? new Color(.53f, .32f, 1f) : new Color(.24f, .8f, 1f);
     }
 

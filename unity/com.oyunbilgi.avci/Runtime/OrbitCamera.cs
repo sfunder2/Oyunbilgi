@@ -7,9 +7,9 @@ namespace Oyunbilgi.Avci
     public class OrbitCamera : MonoBehaviour
     {
         public Transform target;
-        const float Yaw = 45f, Pitch = 58f, Distance = 28f;
+        const float Yaw = 45f, Pitch = 52f, Distance = 28f;
         Camera view;
-        Vector3 focus;
+        Vector3 focus, lastTarget, lead;
         float shake, baseSize;
         Vector3 impulse;
         bool initialized;
@@ -19,7 +19,7 @@ namespace Oyunbilgi.Avci
         {
             view = GetComponent<Camera>();
             view.orthographic = true;
-            view.orthographicSize = 8f;
+            view.orthographicSize = 6.6f;
         }
 
         public void Shake(float amount) { if (!ReducedMotion) shake = Mathf.Max(shake, amount); }
@@ -28,8 +28,8 @@ namespace Oyunbilgi.Avci
         {
             if (ReducedMotion) return;
             direction.y = 0;
-            impulse = Vector3.ClampMagnitude(impulse + direction.normalized * amount * .34f, .23f);
-            Shake(amount * .45f);
+            impulse = Vector3.ClampMagnitude(impulse + direction.normalized * amount * .40f, .29f);
+            Shake(Mathf.Min(.62f, amount * .58f));
         }
 
         void LateUpdate()
@@ -39,8 +39,14 @@ namespace Oyunbilgi.Avci
             var rotation = Quaternion.Euler(Pitch, Yaw, 0);
             var next = target.position + Vector3.up * .5f;
             // The arena is still legible in portrait, but landscape gives a wider tactical view.
-            float desiredSize = Mathf.Max(7.6f, 4.9f / Mathf.Max(.35f, view.aspect));
-            if (!initialized) { focus = next; baseSize = desiredSize; initialized = true; }
+            float desiredSize = Mathf.Max(6.4f, 4.6f / Mathf.Max(.35f, view.aspect));
+            if (!initialized) { focus = next; lastTarget = target.position; baseSize = desiredSize; initialized = true; }
+            // Yakın kadrajda ileriyi göstermek için hareket yönüne küçük bir öncü pay.
+            var moved = target.position - lastTarget; lastTarget = target.position; moved.y = 0;
+            float frame = Time.unscaledDeltaTime;
+            var wanted = Time.timeScale > 0f && frame > 0f ? Vector3.ClampMagnitude(moved / frame * .14f, 1.3f) : lead;
+            lead = Vector3.Lerp(lead, wanted, 1f - Mathf.Exp(-4f * frame));
+            next += lead;
             float t = 1f - Mathf.Exp(-17f * Time.unscaledDeltaTime);
             focus = Vector3.Lerp(focus, next, t);
             baseSize = Mathf.Lerp(baseSize, desiredSize, t);
