@@ -10,7 +10,7 @@ namespace Oyunbilgi.Avci
     {
         const int LowEffects = 16, HighEffects = 32;
         const int Segments = 20;
-        enum EffectType { Slash, Impact, Dash, Shock, Bolt }
+        enum EffectType { Slash, Impact, Dash, Shock, Bolt, Death }
         struct Effect
         {
             public EffectType type;
@@ -83,6 +83,38 @@ namespace Oyunbilgi.Avci
             if (ReducedMotion) return;
             Add(new Effect { type = EffectType.Shock, pos = p, dir = Vector3.forward, radius = radius,
                 color = c, duration = .34f });
+        }
+
+        // Düşman yok olurken zeminde sönen iz ve yukarı savrulan ruh parçaları.
+        public void Death(Vector3 p, float radius, Color c)
+        {
+            if (ReducedMotion) return;
+            Add(new Effect { type = EffectType.Death, pos = p, dir = Vector3.forward, radius = radius, color = c, duration = .55f });
+        }
+
+        // Ortası parlak, kenarı saydam zemin diski.
+        void Glow(Vector3 p, float radius, Color c)
+        {
+            int count = low ? 6 : 16;
+            var clear = Alpha(c, 0);
+            for (int i = 0; i < count; i++)
+            {
+                float a = i * 360f/count, b = (i+1)*360f/count;
+                Triangle(Floor(p,.09f), c, Floor(Polar(p,Vector3.forward,a,radius),.09f), clear, Floor(Polar(p,Vector3.forward,b,radius),.09f), clear);
+            }
+        }
+
+        void DeathMesh(Effect e, float t)
+        {
+            float fade = 1f - t;
+            Glow(e.pos, e.radius * (1.2f + t), Alpha(Bright(e.color,1.6f), fade * .6f));
+            int count = low ? 5 : 9;
+            for (int i = 0; i < count; i++)
+            {
+                var side = Quaternion.AngleAxis(i*137.5f,Vector3.up) * Vector3.forward * e.radius * (.3f + (i%3)*.35f);
+                var foot = e.pos + side * (1f + t) + Vector3.up * (.2f + t * (1.3f + (i%4)*.4f));
+                Streak(foot, foot + Vector3.up * (.5f * fade + .08f), .06f * fade + .012f, Alpha(Bright(e.color,2.4f), fade));
+            }
         }
 
         // Zincir şimşek ve kor yağmuru: iki nokta arasında kırık, sönen bir çizgi. dir burada varış noktasıdır.
@@ -216,6 +248,8 @@ namespace Oyunbilgi.Avci
         {
             int count = low ? 5 : 9;
             float force = CombatRules.IsHeavy(e.combo) ? 1.45f : .85f;
+            // Darbe anında kısa bir ışık patlaması.
+            if (t < .5f) Glow(new Vector3(e.pos.x, 0, e.pos.z), .95f * force, Alpha(Bright(e.color,1.9f), (.5f - t) * .9f));
             for(int i=0;i<count;i++)
             {
                 float angle = i*137.5f;
@@ -268,13 +302,16 @@ namespace Oyunbilgi.Avci
             }
         }
 
+        // Telefonda gerçek zamanlı gölge kapalı: temas gölgesi güneşten uzağa hafifçe kaydırılır.
+        static Vector3 sunSide => Direction(Quaternion.Euler(World.Region.sunEuler) * Vector3.forward);
+
         public void RenderFrame(Hunter hunter, List<Skeleton> enemies, float dt)
         {
             if (!mesh || !draw || !hunter) return;
             verts.Clear(); colors.Clear(); tris.Clear();
-            if (!hunter.Dead) Shadow(hunter.transform.position,.86f,.55f);
+            if (!hunter.Dead) Shadow(hunter.transform.position + sunSide * .24f,.94f,.70f);
             foreach(var e in enemies)
-                if(e && !e.Dead) { Shadow(e.transform.position,e.Radius*1.24f,.42f); if(e.Champion) ChampionMark(e); }
+                if(e && !e.Dead) { Shadow(e.transform.position + sunSide * (e.Radius * .35f),e.Radius*1.36f,.56f); if(e.Champion) ChampionMark(e); }
             foreach(var e in enemies) if(e && e.WindingUp && e.Telegraphed) Warning(e);
             for(int i=effects.Count-1;i>=0;i--)
             {
@@ -289,6 +326,7 @@ namespace Oyunbilgi.Avci
                     case EffectType.Dash: DashMesh(e,t); break;
                     case EffectType.Shock: ShockMesh(e,t); break;
                     case EffectType.Bolt: BoltMesh(e,t); break;
+                    case EffectType.Death: DeathMesh(e,t); break;
                 }
             }
             mesh.Clear(false);

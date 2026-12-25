@@ -48,6 +48,7 @@ const ENEMIES = {
   hortlak: 'Hortlak! Sıçramadan önce yana kaç',
   'kor-ceset': 'Kor Ceset! Yanında patlar, uzaktan öldür',
   cazi: 'Cazı! Yeşil büyüsünden kaç, sonra yakala',
-  gulyabani: 'Gulyabani! Ağır vurur, arkasına geç'
+  gulyabani: 'Gulyabani! Ağır vurur, arkasına geç',
+  'alaz-cini': 'Alaz Cini! Üç kor birden atar, aralarından sıyrıl'
 };
 export const enemyWarning = id => typeof id === 'string' && Object.hasOwn(ENEMIES, id) ? ENEMIES[id] : null;

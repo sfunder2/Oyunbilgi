@@ -12,6 +12,7 @@ namespace Oyunbilgi.Avci
 
         public RegionDef Region { get; private set; } = Regions.Cemetery;
         readonly Dictionary<Material, Material> enemySkins = new(), bossSkins = new(), championSkins = new();
+        readonly Dictionary<EnemyDef, Dictionary<Material, Material>> kindSkins = new();
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
@@ -41,6 +42,11 @@ namespace Oyunbilgi.Avci
             var boss = Region.boss;
             if (elite) Skin(model, bossSkins, boss.tint, boss.emission);
             else if (champion) Skin(model, championSkins, new Color(1.35f, .91f, .48f), new Color(.25f, .095f, .015f));
+            else if (kind != null && kind.tint != Color.white)
+            {
+                if (!kindSkins.TryGetValue(kind, out var cache)) kindSkins.Add(kind, cache = new Dictionary<Material, Material>());
+                Skin(model, cache, kind.tint, kind.emission);
+            }
             else Skin(model, enemySkins, Region.enemyTint, Region.enemyEmission);
             sk.Init(this, model, elite, kind, champion);
             if (elite && boss.Scripted) model.transform.localScale = Vector3.one * boss.scale;

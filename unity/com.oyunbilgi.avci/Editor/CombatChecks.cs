@@ -57,7 +57,7 @@ namespace Oyunbilgi.Avci.Editor
             for(int i=1;i<=3;i++) { var gear=ForgeGear.ChampionDrop(i); Check(gear.rarity=="legendary","legendary slot"); loadout.Equip(gear); }
             Check(loadout.weapon.damage>ForgeGear.Void.damage && loadout.armor.health>ForgeGear.Guard.health &&
                 loadout.charm.spirit>ForgeGear.Night.spirit,"legendary stat progression");
-            Check(Regions.All.All(x=>x.boss.Scripted && x.boss.patterns.Any(a=>a.phase==2)),"both bosses have second phase");
+            Check(Regions.All.All(x=>x.boss.Scripted && x.boss.patterns.Any(a=>a.phase==2)),"every boss has a second phase");
             Check(BossBrain.InZone(Vector3.zero,3f,6f,Vector3.forward*4f) &&
                 !BossBrain.InZone(Vector3.zero,3f,6f,Vector3.forward*2f),"boss inner safe zone");
 
@@ -92,7 +92,7 @@ namespace Oyunbilgi.Avci.Editor
                 Check(mesh.vertexCount==baseline,"effect expiry");
                 for(int i=0;i<200;i++) fx.Impact(Vector3.zero,Vector3.forward,true);
                 fx.RenderFrame(hero,enemies,.02f);
-                Check(mesh.vertexCount<=baseline+16*5*4,"low-tier impact budget");
+                Check(mesh.vertexCount<=baseline+16*(5*4+6*3),"low-tier impact budget"); // 5 kıvılcım + 6 üçgenlik ışık diski
                 fx.ReducedMotion=true;
                 fx.RenderFrame(hero,enemies,.02f);
                 Check(mesh.vertexCount==baseline,"reduced motion removes secondary effects");

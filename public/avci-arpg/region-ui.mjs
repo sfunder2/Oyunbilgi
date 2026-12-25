@@ -2,7 +2,8 @@
 // The page picks a region through the address (?bolge=id) because the world is built at load.
 export const REGIONS = [
   { id: 'mezarlik', title: 'Lanetli Mezarlık', boss: 'Gece Muhafızı', text: 'Mezar taşları arasında kamp ateşini koru.' },
-  { id: 'donmus-orman', title: 'Donmuş Orman', boss: 'Kırağan', text: 'Karlı çamlar ve balbal taşları. Buz dikenlerinden ve ayaz halkalarından kaç.' }
+  { id: 'donmus-orman', title: 'Donmuş Orman', boss: 'Kırağan', text: 'Karlı çamlar ve balbal taşları. Buz dikenlerinden ve ayaz halkalarından kaç.' },
+  { id: 'kor-vadisi', title: 'Kor Vadisi', boss: 'Alazhan', text: 'Lav çatlakları ve kara kayalar. Alaz Cinlerinin üçlü korundan sıyrıl.' }
 ];
 const ids = REGIONS.map(r => r.id);
 const str = (v, n) => typeof v === 'string' && v.length > 0 && v.length <= n;

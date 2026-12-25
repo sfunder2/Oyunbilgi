@@ -165,7 +165,12 @@ namespace Oyunbilgi.Avci
                 case EnemyBrain.Burst:
                     burst = true; game.EmberBlast(p, AttackRadius, damage, true, this); Die(); return;
                 case EnemyBrain.Cast:
-                    game.EnemyShot(p + transform.forward * .5f, transform.forward, damage); break;
+                    for (int i = 0; i < Def.shots; i++)
+                    {
+                        var aim = Quaternion.Euler(0, (i - (Def.shots - 1) * .5f) * 18f, 0) * transform.forward;
+                        game.EnemyShot(p + aim * .5f, aim, damage, Def.shots > 1);
+                    }
+                    break;
                 default:
                     if (CombatRules.InSector(transform.forward, toP, AttackRadius, AttackHalfAngle))
                         game.Hunter.Hurt(damage, transform.position);

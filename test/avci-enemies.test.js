@@ -17,8 +17,8 @@ function glb(file){
   return {bytes:b.length,j:JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)))};
 }
 
-test('five enemy kinds with five different models and behaviours',()=>{
-  assert.deepEqual(defs.map(d=>d.id),['iskelet','hortlak','kor-ceset','cazi','gulyabani']);
+test('six enemy kinds on five models with five behaviours',()=>{
+  assert.deepEqual(defs.map(d=>d.id),['iskelet','hortlak','kor-ceset','cazi','gulyabani','alaz-cini']);
   assert.equal(new Set(defs.map(d=>d.model)).size,5);
   assert.equal(new Set(defs.map(d=>d.brain)).size,5);
 });

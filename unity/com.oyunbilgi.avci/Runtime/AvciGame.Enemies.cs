@@ -9,10 +9,10 @@ namespace Oyunbilgi.Avci
     {
         readonly Dictionary<EnemyDef, Stack<Skeleton>> pooled = new();
         readonly HashSet<EnemyDef> readyKinds = new() { EnemyKinds.Iskelet }, met = new();
-        sealed class Shot { public GameObject go; public Vector3 dir; public float damage, life; }
+        sealed class Shot { public GameObject go; public Vector3 dir; public float damage, life; public bool ember; }
         readonly List<Shot> shots = new();
         readonly Stack<GameObject> shotPool = new();
-        Material toxicMaterial;
+        Material toxicMaterial, emberShotMaterial;
         const float ShotSpeed = 7.6f, ShotRadius = .75f;
         const int ShotCap = 12;
 
@@ -21,7 +21,7 @@ namespace Oyunbilgi.Avci
         {
             foreach (var kind in EnemyKinds.All)
             {
-                if (readyKinds.Contains(kind)) continue;
+                if (readyKinds.Contains(kind) || (kind.region != null && kind.region != Region.id)) continue;
                 try { if (await models.Preload(kind.model)) readyKinds.Add(kind); }
                 catch (System.Exception e) { Debug.LogWarning("Düşman türü atlandı: " + kind.id + " " + e.Message); }
                 if (over) return;
@@ -39,7 +39,7 @@ namespace Oyunbilgi.Avci
 
         float Weight(EnemyDef k)
         {
-            if (!readyKinds.Contains(k) || elapsed < k.from) return 0;
+            if (!readyKinds.Contains(k) || elapsed < k.from || (k.region != null && k.region != Region.id)) return 0;
             int live = 0, cap = low ? k.lowCap : k.cap;
             foreach (var e in enemies) if (e && !e.elite && !e.Champion && !e.Dead && e.Def == k) live++;
             return live < cap ? k.weight : 0;
@@ -55,7 +55,7 @@ namespace Oyunbilgi.Avci
 
         void Meet(EnemyDef k) { if (met.Add(k) && k != EnemyKinds.Iskelet) bridge.Event("dusman", k.id); }
 
-        public void EnemyShot(Vector3 from, Vector3 dir, float damage)
+        public void EnemyShot(Vector3 from, Vector3 dir, float damage, bool ember = false)
         {
             if (shots.Count >= ShotCap) return;
             GameObject go;
@@ -64,14 +64,22 @@ namespace Oyunbilgi.Avci
             {
                 go = new GameObject("Cazı büyüsü"); go.transform.SetParent(transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = soulMesh;
-                var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = toxicMaterial;
+                var r = go.AddComponent<MeshRenderer>();
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             }
+            if (ember && !emberShotMaterial)
+            {
+                emberShotMaterial = new Material(toxicMaterial);
+                emberShotMaterial.EnableKeyword("_EMISSION");
+                emberShotMaterial.SetColor("_BaseColor", new Color(1f, .35f, .05f));
+                emberShotMaterial.SetColor("_EmissionColor", new Color(3.5f, 1f, .08f));
+            }
+            go.GetComponent<MeshRenderer>().sharedMaterial = ember ? emberShotMaterial : toxicMaterial;
             go.transform.position = from + Vector3.up * 1.05f;
             go.transform.rotation = Quaternion.LookRotation(dir);
             go.transform.localScale = new Vector3(.24f, .24f, .48f);
             go.SetActive(true);
-            shots.Add(new Shot { go = go, dir = dir, damage = damage, life = 2.2f });
+            shots.Add(new Shot { go = go, dir = dir, damage = damage, life = 2.2f, ember = ember });
             Sound("roll");
         }
 
@@ -83,7 +91,7 @@ namespace Oyunbilgi.Avci
                 s.life -= dt; t.position += s.dir * ShotSpeed * dt; t.Rotate(0, 0, 420f * dt);
                 var d = Hunter.transform.position - t.position; d.y = 0;
                 bool hit = d.sqrMagnitude < ShotRadius * ShotRadius;
-                if (hit) { Hunter.Hurt(s.damage, t.position); presentation.Shock(t.position, 1.1f, new Color(.4f, 1f, .25f)); }
+                if (hit) { Hunter.Hurt(s.damage, t.position); presentation.Shock(t.position, 1.1f, s.ember ? new Color(1f, .45f, .08f) : new Color(.4f, 1f, .25f)); }
                 if (!hit && s.life > 0) continue;
                 s.go.SetActive(false); shotPool.Push(s.go); shots.RemoveAt(i);
             }

@@ -316,3 +316,6 @@ body[data-mode=horde] .action.potion{bottom:auto;top:-16px}
   body[data-mode=horde] .run-challenge{font-size:.66rem;padding:2px 5px}
   body[data-mode=horde] .gear-strip{top:calc(max(12px,env(safe-area-inset-top)) + 108px)}
 }
+.region-card[data-region=kor-vadisi][aria-pressed=true]{border-color:#f0965a;background:linear-gradient(150deg,#4a2a1c,#1d100c);box-shadow:inset 0 0 0 1px #f0965a55}
+body[data-region=kor-vadisi] .boss-bar{border-color:#d0702f}
+body[data-region=kor-vadisi] .boss-bar i{background:linear-gradient(180deg,#ffc46a,#c4400f)}
