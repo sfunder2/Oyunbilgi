@@ -6,9 +6,9 @@ test('invalid graphics preference defaults to auto',async()=>{
  for(const p of [null,'__proto__','unknown','constructor',undefined])assert.equal(validPreset(p),'auto');
  for(const p of ['auto','performance','balanced','high','ultra'])assert.equal(validPreset(p),p);
 });
-test('high DPI can use additional native pixels; balanced retains old ratio',async()=>{
+test('high DPI can use additional native pixels; balanced is sharper on phones within its budget',async()=>{
  const {renderSize}=await mod;
- assert.deepEqual(renderSize(390,844,3,true,'balanced'),{width:448,height:970});
+ assert.deepEqual(renderSize(390,844,3,true,'balanced'),{width:585,height:1266});
  assert.deepEqual(renderSize(390,844,3,true,'ultra'),{width:1170,height:2532});
  assert.deepEqual(renderSize(1366,768,2,false,'high'),{width:2732,height:1536});
  assert.deepEqual(renderSize(1920,1080,1,false,'ultra'),{width:1920,height:1080});

@@ -300,3 +300,19 @@ body[data-forge=true] #intro .intro-footer .primary{width:min(100%,360px);min-he
 .gear-art.legendary-art{background-image:url('/avci/models/forge/ascendant/relic-atlas.webp');background-size:300% 100%}
 /* Boss canı görünürken koşu hedefi etiketi can çubuğunun üstüne binmesin. */
 .hud:has(#boss:not([hidden])) #runChallenge{display:none!important}
+
+/* Telefon HUD'u: can satırı kırılmaz, paneller üst üste binmez, İksir Atıl düğmesine değmez. */
+.vital-label span{white-space:nowrap}
+body[data-mode=horde] .gear-strip{top:calc(max(12px,env(safe-area-inset-top)) + 114px)}
+body[data-mode=horde] .action.potion{bottom:auto;top:-16px}
+@media(max-width:600px) and (orientation:portrait){
+  body[data-mode=horde] .hud{grid-template-columns:minmax(136px,1.3fr) minmax(100px,1fr) auto;gap:8px}
+  body[data-mode=horde] .vital-label{font-size:.6rem;letter-spacing:0;gap:6px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  body[data-mode=horde] .mission{gap:2px;padding-bottom:4px}
+  body[data-mode=horde] #left{display:none}
+  body[data-mode=horde] #survivalTime{font-size:1.35rem}
+  body[data-mode=horde] .run-challenge{font-size:.66rem;padding:2px 5px}
+  body[data-mode=horde] .gear-strip{top:calc(max(12px,env(safe-area-inset-top)) + 108px)}
+}

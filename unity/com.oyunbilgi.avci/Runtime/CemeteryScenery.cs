@@ -104,6 +104,8 @@ namespace Oyunbilgi.Avci
                 if(Mathf.Abs(flat.x)<6 && flat.z>18 && flat.z<32) continue;
                 var p = AtGround(flat); var rot = Quaternion.Euler(0,Range(random,0,360),0);
                 float h = Range(random,6.0f,11f), width = Range(random,.25f,.46f);
+                // Kamera tarafındaki (ekranın altı) yakın ağaçlar kısa kalır; telefonda oyun alanını ve düğmeleri kapatmasın.
+                if (radius < 45f && Vector3.Dot(flat.normalized, new Vector3(-.707f, 0, -.707f)) > .35f) { h *= .4f; width *= .6f; }
                 Local(b,trunk,bark,p,rot,new Vector3(0,h*.48f,0),new Vector3(width,h,width));
                 if (i%7==0)
                 {
