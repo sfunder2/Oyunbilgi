@@ -77,6 +77,7 @@ namespace Oyunbilgi.Avci
             particle.SetTexture("_BaseMap", SoftDot());
             PickRegion();
             World.Build(transform, litTemplate, particle, skybox, low, Region.snowfall && snowGroundTemplate ? snowGroundTemplate : groundTemplate, stoneTemplate, barkTemplate, Region);
+            GroundDetail.Build(transform, combatTemplate, Region, low);
             sparks = Fx("Kıvılcım", new Color(4f, 2.2f, 0.8f), 0.35f, 7f, 0.08f);
             souls = Fx("Ruh", new Color(0.5f, 2.5f, 3.5f), 1.2f, 2f, 0.18f);
             burst = Fx("Bilgi", new Color(4f, 3.2f, 1.2f), 0.8f, 12f, 0.2f);
@@ -521,6 +522,7 @@ namespace Oyunbilgi.Avci
         public void Killed(Skeleton s)
         {
             kills++;
+            presentation.Death(s.transform.position, s.Radius, Region.scenery == RegionScenery.EmberValley ? new Color(1f,.45f,.10f) : new Color(.28f,.85f,1f));
             DropEssence(s.transform.position, s.Essence);
             DropGear(s.transform.position, ForgeGear.DropAt(kills));
             Emit(souls, s.transform.position + Vector3.up, s.elite ? 28 : 6);

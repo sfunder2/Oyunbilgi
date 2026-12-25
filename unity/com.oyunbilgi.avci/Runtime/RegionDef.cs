@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Oyunbilgi.Avci
 {
-    public enum RegionScenery { Cemetery, FrozenForest }
+    public enum RegionScenery { Cemetery, FrozenForest, EmberValley }
 
     public sealed class BossDef
     {
@@ -121,7 +121,40 @@ namespace Oyunbilgi.Avci
             }
         };
 
-        public static readonly RegionDef[] All = { Cemetery, FrozenForest };
+        // Özgün bölge: kara kaya sivrilikleri, lav çatlakları ve yanmış ağaçlar.
+        // Bölge sonu canavarı Alazhan, lav dikenleri ve genişleyen kor halkalarıyla saldırır.
+        public static readonly RegionDef EmberValley = new()
+        {
+            id = "kor-vadisi", title = "Kor Vadisi", subtitle = "Sönmeyen ocakların bekçisi Alazhan uyanıyor",
+            scenery = RegionScenery.EmberValley, seed = 90521,
+            ambientSky = new Color(.50f,.36f,.34f), ambientEquator = new Color(.40f,.26f,.22f), ambientGround = new Color(.20f,.10f,.07f),
+            fog = new Color(.22f,.09f,.06f), fogDensity = .024f,
+            sun = new Color(1f,.72f,.52f), sunIntensity = 1.7f, sunEuler = new Vector3(40f,-30f,0f),
+            rim = new Color(.62f,.62f,.95f),
+            skyTint = new Color(.7f,.3f,.2f), skyGround = new Color(.14f,.05f,.03f), skyExposure = .5f,
+            exposure = .22f, contrast = 15f, saturation = 4f, temperature = 10f, bloom = .80f,
+            groundTint = new Color(.46f,.34f,.30f), stoneTint = new Color(.52f,.40f,.38f), barkTint = new Color(.40f,.30f,.28f),
+            hearthLight = new Color(1f,.38f,.08f), hearthEmission = new Color(5f,1.3f,.1f), hearthFlame = new Color(4f,1.2f,.15f),
+            hearthIntensity = 7f, hearthFlicker = 3.2f,
+            motes = new Color(3f,.9f,.15f),
+            enemyTint = new Color(1.35f,1.30f,1.30f), enemyEmission = new Color(.035f,.028f,.03f),
+            enemyHp = 1.2f, enemyDamage = 1.1f, enemySpeed = 1f,
+            boss = new BossDef
+            {
+                id = "alazhan", title = "Alazhan", epithet = "Ocak Bekçisi",
+                hp = 760f, damage = 22f, speed = 4f, scale = 1.78f,
+                tint = new Color(1.25f,.55f,.35f), emission = new Color(.30f,.06f,.01f),
+                attackColor = new Color(1f,.45f,.06f), phaseTwoAt = .5f, phaseTwoAdds = 4,
+                patterns = new[]
+                {
+                    new BossPattern { kind = BossPatternKind.SpikeField, title = "Lav Dikenleri", windup = 1.15f, damage = 16f, radius = 1.6f, cooldown = 5.5f, count = 5 },
+                    new BossPattern { kind = BossPatternKind.DoubleRing, title = "Kor Çemberi", windup = 1.35f, damage = 21f, radius = 4.4f, cooldown = 8.5f },
+                    new BossPattern { kind = BossPatternKind.FrostNova, title = "Alaz Patlaması", windup = 1.45f, damage = 24f, radius = 5.4f, cooldown = 9f, phase = 2 },
+                }
+            }
+        };
+
+        public static readonly RegionDef[] All = { Cemetery, FrozenForest, EmberValley };
 
         public static RegionDef Find(string id)
         {

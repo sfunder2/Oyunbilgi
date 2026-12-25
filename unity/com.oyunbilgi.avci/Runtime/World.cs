@@ -63,6 +63,7 @@ namespace Oyunbilgi.Avci
             switch (region.scenery)
             {
                 case RegionScenery.FrozenForest: FrozenForestScenery.Build(root, lit, stone, bark, low, Graves, region.seed); break;
+                case RegionScenery.EmberValley: EmberValleyScenery.Build(root, lit, stone, bark, low, Graves, region.seed); break;
                 default: CemeteryScenery.Build(root, lit, stone, bark, low, Graves, region.seed); break;
             }
             Campfire(root, lit, particle, low, region, local);
@@ -130,10 +131,10 @@ namespace Oyunbilgi.Avci
             vol.isGlobal = true;
             var p = ScriptableObject.CreateInstance<VolumeProfile>();
             var tm = p.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
-            var bl = p.Add<Bloom>(true); bl.intensity.Override(low ? region.bloom * .58f : region.bloom); bl.threshold.Override(1.05f); bl.scatter.Override(0.58f);
-            var ca = p.Add<ColorAdjustments>(true); ca.postExposure.Override(region.exposure); ca.contrast.Override(region.contrast); ca.saturation.Override(region.saturation);
+            var bl = p.Add<Bloom>(true); bl.intensity.Override(low ? region.bloom * .8f : region.bloom * 1.15f); bl.threshold.Override(1.05f); bl.scatter.Override(0.58f);
+            var ca = p.Add<ColorAdjustments>(true); ca.postExposure.Override(region.exposure); ca.contrast.Override(region.contrast + 4f); ca.saturation.Override(region.saturation);
             var wb = p.Add<WhiteBalance>(true); wb.temperature.Override(region.temperature);
-            var vg = p.Add<Vignette>(true); vg.intensity.Override(0.23f); vg.smoothness.Override(0.45f);
+            var vg = p.Add<Vignette>(true); vg.intensity.Override(0.31f); vg.smoothness.Override(0.45f);
             vol.profile = p;
             owner.Own(p);
         }

@@ -3,7 +3,7 @@
 export const GRAPHICS_KEY = 'oyunbilgi.avci.graphics.v1';
 export const PRESETS = Object.freeze({
   performance: { label:'Performans', desktop:[1,1600000], touch:[.85,650000] },
-  balanced: { label:'Dengeli', desktop:[1.7,3500000], touch:[1.15,1250000] },
+  balanced: { label:'Dengeli', desktop:[1.7,3500000], touch:[1.5,1700000] },
   high: { label:'Yüksek', desktop:[2,5500000], touch:[2,2300000] },
   ultra: { label:'Ultra', desktop:[3,8300000], touch:[3,4000000] }
 });

@@ -6,7 +6,7 @@ import { CLASSES, STORAGE_KEY, findClass, readClassList, savedClass } from './cl
 import { REGIONS, readRegion, regionSearch, bossPhaseText, bossSkillText } from './region-ui.mjs';
 import { createBag } from './bag-ui.mjs';
 import { readRecord, challengeFor, challengeProgress, recordRun } from './replay.mjs?v=1';
-import { createGraphics } from './graphics.mjs?v=2';
+import { createGraphics } from './graphics.mjs?v=3';
 import { UPGRADES, readUpgradeOffer, upgradeText, enemyWarning } from './upgrade-ui.mjs';
 import { createRunBuild, classArt } from './run-build.mjs?v=1';
 const HORDE = document.body.dataset.mode === 'horde';

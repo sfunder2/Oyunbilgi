@@ -12,7 +12,7 @@ const load = () => import(path.join(root, 'public/avci-arpg/region-ui.mjs'));
 
 test('region-ui: Unity bölge mesajını doğrular, bilinmeyen bölgeyi reddeder', async () => {
   const { readRegion, REGIONS } = await load();
-  assert.deepEqual(REGIONS.map((r) => r.id), ['mezarlik', 'donmus-orman']);
+  assert.deepEqual(REGIONS.map((r) => r.id), ['mezarlik', 'donmus-orman', 'kor-vadisi']);
   const ok = readRegion(JSON.stringify({ id: 'donmus-orman', title: 'Donmuş Orman', subtitle: 'x', boss: 'Kırağan', bossEpithet: 'Ayaz Bekçisi', scripted: true }));
   assert.equal(ok.boss, 'Kırağan'); assert.equal(ok.scripted, true);
   assert.equal(readRegion(JSON.stringify({ id: 'lav', title: 'Lav', boss: 'X' })), null);
@@ -45,14 +45,14 @@ test('C#: bölge kataloğu, sayfa kataloğu ve boss desenleri birbiriyle uyumlu'
   const def = read(runtime + 'RegionDef.cs');
   const page = read('public/avci-arpg/region-ui.mjs');
   const ids = [...def.matchAll(/id = "([a-z-]+)", title = "([^"]+)", subtitle/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['mezarlik', 'donmus-orman']);
+  assert.deepEqual(ids, ['mezarlik', 'donmus-orman', 'kor-vadisi']);
   for (const id of ids) assert.ok(page.includes(`id: '${id}'`), id);
-  assert.match(def, /All = \{ Cemetery, FrozenForest \}/);
+  assert.match(def, /All = \{ Cemetery, FrozenForest, EmberValley \}/);
   // Both bosses are now scripted, with different regional telegraphs.
   assert.match(def, /id = "gece-muhafizi", title = "Gece Muhafızı", epithet = "Mezarlığın bekçisi"/);
   assert.match(def,/title = "Kıyamet Çemberi"[^}]+phase = 2/);
   const patterns = [...def.matchAll(/new BossPattern \{ kind = BossPatternKind\.(\w+), title = "([^"]+)", windup = ([\d.]+)f/g)];
-  assert.equal(patterns.length, 7);
+  assert.equal(patterns.length, 10);
   for (const [, , title, windup] of patterns) {
     assert.ok(Number(windup) * 0.88 >= 0.8, title + ' telegrafı ikinci fazda da okunabilir kalmalı');
     assert.match(title, /^[\p{L} ]{1,40}$/u, 'sayfa bossSkillText ile aynı sınır');
@@ -68,6 +68,7 @@ test('C#: dünya bölgeyi veriden kurar, mezarlık varsayılan kalır', () => {
   const frozen = read(runtime + 'FrozenForestScenery.cs');
   assert.match(world, /Region = region \?\?= Regions\.Cemetery;/);
   assert.match(world, /case RegionScenery\.FrozenForest: FrozenForestScenery\.Build\(/);
+  assert.match(world, /case RegionScenery\.EmberValley: EmberValleyScenery\.Build\(/);
   assert.match(world, /default: CemeteryScenery\.Build\(/);
   assert.match(world, /sky = new Material\(sky\)/, 'gökyüzü varlığı çalışma anında değiştirilmez');
   assert.match(game, /public partial class AvciGame/);

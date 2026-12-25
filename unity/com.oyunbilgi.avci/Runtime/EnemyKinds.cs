@@ -21,6 +21,9 @@ namespace Oyunbilgi.Avci
         public int cap = 99, lowCap = 99;
         public Color warn = new(1.4f, .16f, .045f, 1f);
         public bool Telegraphed => brain != EnemyBrain.Melee;
+        public string region;          // yalnızca bu bölgede çıkar (null: her bölge)
+        public int shots = 1;          // Cast: yelpaze halinde atılan büyü sayısı
+        public Color tint = Color.white, emission = Color.black;   // ortak modeli ayıran renk
         // Hazırlığı bölünemeyen türler: oyuncu vurarak değil, kaçarak kurtulur.
         public bool Steady => brain == EnemyBrain.Slam || brain == EnemyBrain.Burst;
     }
@@ -51,6 +54,13 @@ namespace Oyunbilgi.Avci
         { id = "gulyabani", title = "Gulyabani", model = "forge/gulyabani.glb", brain = EnemyBrain.Slam, hp = 5f, speed = .66f, damage = 2.4f, scale = 1.32f,
           windup = .95f, recover = 1f, reach = 3.1f, halfAngle = 62f, radius = .95f, knock = .18f, essence = 4, from = 70f, weight = 1.5f, cap = 3, lowCap = 2 };
 
-        public static readonly EnemyDef[] All = { Iskelet, Hortlak, KorCeset, Cazi, Gulyabani };
+        // Kor Vadisi'ne özgü: hızlı yürür ve yelpaze halinde üç kor atar.
+        public static readonly EnemyDef AlazCini = new()
+        { id = "alaz-cini", title = "Alaz Cini", model = "forge/cazi.glb", brain = EnemyBrain.Cast, hp = .9f, speed = 1.18f, damage = 1.15f, scale = 1.02f,
+          windup = .95f, recover = 1.7f, reach = 7.2f, halfAngle = 22f, essence = 3, from = 18f, weight = 3.2f, cap = 4, lowCap = 3,
+          region = "kor-vadisi", shots = 3, tint = new Color(1.5f, .55f, .25f), emission = new Color(.22f, .05f, .005f),
+          warn = new Color(1.1f, .24f, .02f, 1f) };
+
+        public static readonly EnemyDef[] All = { Iskelet, Hortlak, KorCeset, Cazi, Gulyabani, AlazCini };
     }
 }
